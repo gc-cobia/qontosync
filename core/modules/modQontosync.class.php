@@ -51,7 +51,7 @@ class modQontosync extends DolibarrModules
 		$this->langfiles = array("qontosync@qontosync");
 
 		// Prerequisites
-		$this->phpmin = array(7, 2);
+		$this->phpmin = array(8, 2);
 		$this->need_dolibarr_version = array(24, -3);
 		$this->max_dolibarr_version = array(25, -3);
 		// Changed to 1 because the module relies on JS (Select2, Modal boxes, UI interactions)
