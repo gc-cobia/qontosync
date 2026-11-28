@@ -21,6 +21,7 @@ import urllib.request
 DOLIBARR_REPO = "Dolibarr/dolibarr"
 COMMUNITY_REPO = "Dolibarr/dolibarr-community-modules"
 STABLE_TAG_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+EINVOICING_TAG_RE = re.compile(r"^einvoicing_(\d+)\.(\d+)\.(\d+)$")
 DURATION_RE = re.compile(r"^(\d+)([dh]?)$")
 USER_AGENT = "qontosync-refs-sync/1.0"
 RETRYABLE_HTTP_CODES = {429, 500, 502, 503, 504}
@@ -311,36 +312,49 @@ def sync_dolibarr(
             shutil.rmtree(staging_dir, ignore_errors=True)
 
 
+def resolve_latest_einvoicing_version() -> str:
+    """Resolve the highest stable einvoicing tag (einvoicing_X.Y.Z) and return X.Y.Z."""
+    tags = fetch_json(f"https://api.github.com/repos/{COMMUNITY_REPO}/tags?per_page=50")
+    candidates: list[tuple[tuple[int, int, int], str]] = []
+    for tag_obj in tags:
+        tag_name = str(tag_obj.get("name") or "")
+        match = EINVOICING_TAG_RE.match(tag_name)
+        if not match:
+            continue
+        version_tuple = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        candidates.append((version_tuple, f"{match.group(1)}.{match.group(2)}.{match.group(3)}"))
+
+    if not candidates:
+        raise RuntimeError(f"No stable einvoicing_X.Y.Z tag found for {COMMUNITY_REPO}")
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    return candidates[0][1]
+
+
 def sync_einvoicing(
     dev_dir: Path,
+    version_arg: str,
     force: bool,
     max_age: timedelta | None = None,
 ) -> None:
     target_dir = dev_dir / "einvoicing"
     meta = read_meta(target_dir)
-    if max_age is not None and not force:
+    if max_age is not None and not force and (version_arg == "latest" or meta.get("version") == version_arg):
         age = freshness_age(meta, target_dir / "README.md")
         if age is not None and age < max_age:
-            commit_short = str(meta.get("commit", "?"))[:10]
-            print(f"[einvoicing] Fresh ({commit_short}, age {format_age(age)}), skipping")
+            print(f"[einvoicing] Fresh ({meta.get('version', '?')}, age {format_age(age)}), skipping")
             return
 
-    commits = fetch_json(
-        f"https://api.github.com/repos/{COMMUNITY_REPO}/commits?path=einvoicing&per_page=1"
-    )
-    if not commits:
-        raise RuntimeError(f"No commits returned for einvoicing in {COMMUNITY_REPO}")
-    sha = commits[0]["sha"]
-    commit_date = commits[0]["commit"]["committer"]["date"]
+    version = resolve_latest_einvoicing_version() if version_arg == "latest" else version_arg
+    tag = f"einvoicing_{version}"
 
-    if not force and meta.get("commit") == sha and (target_dir / "README.md").is_file():
+    if not force and meta.get("version") == version and (target_dir / "README.md").is_file():
         meta["checked_at_utc"] = utc_now()
         write_meta(target_dir, meta)
-        print(f"[einvoicing] Already up to date ({sha[:10]})")
+        print(f"[einvoicing] Already up to date ({version})")
         return
 
-    tarball_url = f"https://codeload.github.com/{COMMUNITY_REPO}/tar.gz/refs/heads/main"
-    print(f"[einvoicing] Downloading main ({sha[:10]}) from {tarball_url}...")
+    tarball_url = f"https://codeload.github.com/{COMMUNITY_REPO}/tar.gz/refs/tags/{tag}"
+    print(f"[einvoicing] Downloading {version} from {tarball_url}...")
     tar_fd, tar_path_str = tempfile.mkstemp(prefix=".tmp-einvoicing-", suffix=".tar.gz", dir=dev_dir)
     os.close(tar_fd)
     tar_path = Path(tar_path_str)
@@ -350,21 +364,21 @@ def sync_einvoicing(
         download_file(tarball_url, tar_path)
         count = safe_extract_tar(tar_path, staging_dir, strip_subpath="einvoicing")
         if not (staging_dir / "README.md").is_file():
-            raise RuntimeError("Extracted einvoicing directory appears incomplete (missing README.md)")
+            raise RuntimeError(f"Extracted einvoicing {version} appears incomplete (missing README.md)")
         atomic_replace_dir(staging_dir, target_dir, dev_dir, "einvoicing")
         now = utc_now()
         write_meta(
             target_dir,
             {
                 "repo": COMMUNITY_REPO,
-                "branch": "main",
-                "commit": sha,
-                "commit_date": commit_date,
+                "tag": tag,
+                "version": version,
+                "tarball_url": tarball_url,
                 "synced_at_utc": now,
                 "checked_at_utc": now,
             },
         )
-        print(f"[einvoicing] Synced {sha[:10]} ({count} entries)")
+        print(f"[einvoicing] Synced {version} ({count} entries)")
     finally:
         tar_path.unlink(missing_ok=True)
         if staging_dir.exists():
@@ -401,6 +415,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="Dolibarr tag to fetch (default: 'latest' stable X.Y.Z release)",
     )
     parser.add_argument(
+        "--einvoicing-version",
+        default="latest",
+        help="EInvoicing tag version to fetch (default: 'latest' stable X.Y.Z tag)",
+    )
+    parser.add_argument(
         "--if-older-than",
         default=None,
         type=parse_max_age,
@@ -429,7 +448,7 @@ def main(argv: list[str] | None = None) -> int:
     if "dolibarr" in selected:
         sync_dolibarr(dev_dir, args.dolibarr_version, args.force, args.if_older_than)
     if "einvoicing" in selected:
-        sync_einvoicing(dev_dir, args.force, args.if_older_than)
+        sync_einvoicing(dev_dir, args.einvoicing_version, args.force, args.if_older_than)
     return 0
 
 

@@ -13,7 +13,7 @@ Local development references live under `dev/` at the `qontosync` repository roo
 
 - `dev/docs-qonto/` — Local mirror of `https://docs.qonto.com/llms.txt` (complete per-endpoint OpenAPI 3.1.1 `.md` specs).
 - `dev/dolibarr/` — Latest stable non-dev Dolibarr release from GitHub (also exposes official Dolibarr skills via `.agents/skills.json`).
-- `dev/einvoicing/` — Latest `einvoicing` module from `Dolibarr/dolibarr-community-modules`.
+- `dev/einvoicing/` — Latest stable release of the `einvoicing` module from `Dolibarr/dolibarr-community-modules` (fetched via the highest `einvoicing_X.Y.Z` tag).
 
 ## Bootstrap or Refresh References
 
@@ -30,6 +30,7 @@ Manual / targeted options:
 - Check and update immediately regardless of age: `python3 dev/sync-refs.py`
 - Sync only specific targets: `python3 dev/sync-refs.py --only qonto`, `--only dolibarr,einvoicing`, etc.
 - Pin a Dolibarr tag if needed: `python3 dev/sync-refs.py --only dolibarr --dolibarr-version 24.0.4`.
+- Pin an EInvoicing version if needed: `python3 dev/sync-refs.py --only einvoicing --einvoicing-version 1.4.0`.
 - Force re-download: add `--force`.
 
 Note: After bootstrapping `dev/dolibarr/` on a fresh clone, start a new conversation if you need `.agents/skills.json` to load the newly downloaded Dolibarr skills (`skill-doli-devmodule`, `skill-doli-dev`, `skill-doli-code-review`, `skill-doli-translation`, `skill-doli-test-*`).

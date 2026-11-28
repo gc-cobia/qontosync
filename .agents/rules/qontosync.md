@@ -1,0 +1,37 @@
+---
+trigger: always_on
+---
+
+# QontoSync Project Rules
+
+These rules apply to the entire QontoSync repository and override conflicting instructions from generic Dolibarr skills (`skill-doli-*`).
+
+## Platform & PHP
+- Target **Dolibarr 24–25** (required dependency: `modBanque`) and **PHP 8.2+**.
+- PHP 8.x syntax is allowed. Only add `declare(strict_types=1);` on new, self-contained classes where all external inputs/returns are strictly typed (Dolibarr core APIs and DB rows often return strings or `null`).
+- Never commit or push unless the user explicitly asks.
+
+## Architecture
+- Preserve QontoSync's decoupled architecture:
+  - Entry pages (`reconciliation.php`, `statements.php`, `supplier_invoices.php`, `admin/*.php`) handle auth/permissions and render `tpl/*.tpl.php` with versioned `js/*.js` assets (`qontosyncVersionedAssets()`).
+  - Interactive actions go through the JSON router `ajax/router.php` -> `ajax/*.ctrl.php` controllers -> domain classes in `class/`.
+  - Do not refactor existing AJAX/JS/template flows into monolithic `/* Actions */` + `/* Views */` PHP pages.
+
+## Security & Dolibarr APIs
+- Always enforce multi-entity / bank-account ownership checks via `QontoAccountTrait::isAccountAllowed()` before reading or mutating account data.
+- Enforce Dolibarr permissions (`$user->hasRight('qontosync', ...)`), `socid === 0` checks, and CSRF validation (`currentToken()`).
+- Prevent SQL injection strictly: cast integers with `(int)`, floats with `(float)`, escape strings with `$this->db->escape()`, and always use `$this->db->prefix()`.
+- Escape dynamic HTML output and attributes with `dol_escape_htmltag()`.
+- Prefer Dolibarr wrappers and helpers: `getURLContent()` (never raw cURL), `isModEnabled()`, `getDolGlobalString()`, `getDolGlobalInt()`, `getDolGlobalBool()`, `GETPOST()`, `GETPOSTINT()`.
+
+## Translations (Overrides Dolibarr Core Transifex Rule)
+- QontoSync does **not** use Transifex.
+- Use PascalCase translation keys and keep all four locale files synchronized when adding or updating keys:
+  - `langs/en_US/qontosync.lang`
+  - `langs/fr_FR/qontosync.lang`
+  - `langs/es_ES/qontosync.lang`
+  - `langs/de_DE/qontosync.lang`
+
+## Local References & Packaging
+- Consult local references (`dev/docs-qonto/`, `dev/dolibarr/`, `dev/einvoicing/`) per `.agents/skills/qontosync/SKILL.md` before searching the web.
+- Keep all dev-only tooling inside `.agents/` or `dev/` so `dev/packager.sh` cleanly excludes them from release zips.
