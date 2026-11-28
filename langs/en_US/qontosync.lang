@@ -8,9 +8,6 @@ PermissionQontoSyncReconciliationUnlink=Bank reconciliation: unlink reconciled t
 PermissionQontoSyncReconciliationCreateVarious=Bank reconciliation: create various payments
 PermissionQontoSyncStatementsRead=Bank statements: view monthly statements comparison
 PermissionQontoSyncStatementsImport=Bank statements: import and synchronize PDF statements into EDM
-PermissionQontoSyncSupplierInvoicesRead=Supplier invoices: view Qonto supplier invoices list
-PermissionQontoSyncSupplierInvoicesReadPdf=Supplier invoices: open and download PDF attachments
-PermissionQontoSyncSupplierInvoicesImport=Supplier invoices: import and synchronize invoices into Dolibarr
 
 # Parameters
 QontoAPIKey=Qonto API Key (Secret Key)
@@ -27,24 +24,6 @@ BankStatementFormat=Bank statement format
 QontoSyncStatementFormat=Custom formatting mask
 QontoSyncStatementFormatTooltip=Define the name of the bank statements (num_releve). Everything inside {} is parsed using standard PHP date() tokens (e.g., Y=4-digit year, y=2-digit year, m=Month with zero, d=Day). Ex: QONTO-{Y}-{m} or {Y-m} or STATEMENT-{Y}
 ReferenceBadgeColor=Reference badge color
-QontoSuppliersParam=Supplier parameters
-QontoEInvoicingAutoThirdparty=Automatic creation of suppliers
-QontoEInvoicingAutoThirdpartyTooltip=Automatically create the supplier in Dolibarr if it does not exist when importing an invoice.
-QontoEInvoicingCompleteThirdparty=Complete existing supplier information
-QontoEInvoicingCompleteThirdpartyTooltip=Complete missing contact details and identifiers on existing supplier records when importing an e-invoice.
-QontoEInvoicingAutoProduct=Automatic creation of products and services
-QontoEInvoicingAutoProductTooltip=Automatically create unknown products or services in Dolibarr when importing a supplier invoice.
-QontoEInvoicingFreeLines=Import lines without known product as free lines
-QontoEInvoicingFreeLinesTooltip=When automatic product creation is disabled and no product matches, import the line as a free description line (no linked product).
-QontoEInvoicingCatchallProduct=Use a catch-all fallback product/service
-QontoEInvoicingCatchallProductTooltip=Assign a fallback product or service to lines where no product could be resolved (when automatic product creation is disabled).
-QontoEInvoicingCatchallProductId=Catch-all fallback product/service
-QontoEInvoicingCatchallProductIdTooltip=Product or service used as last resort when no matching product or vendor default routing was found.
-QontoEInvoicingCatchallProductLocked=Enable the option above to select the fallback product/service.
-QontoEInvoicingAutoImport=Automatic import of purchase invoices
-QontoEInvoicingAutoImportTooltip=Automatically import electronic purchase invoices from Qonto during synchronization.
-QontoEInvoicingAutoValidate=Automatic validation of purchase invoices
-QontoEInvoicingAutoValidateTooltip=Automatically validate purchase invoices created during import.
 
 # Messages
 SetupSaved=Setup has been saved.
@@ -62,7 +41,6 @@ QontoSyncAllReconciled=All transactions for this period are already reconciled.
 
 # Actions & Results
 InvalidToken=Invalid security token
-SessionExpired=Session expired or permission denied
 TransactionSuccessfullyLinked=Transaction successfully linked
 VariousPaymentCreatedSuccessfully=Various payment created successfully
 TransactionSuccessfullyUnlinked=Transaction successfully unlinked
@@ -120,28 +98,33 @@ UnlinkTransaction=Unlink transaction
 ConfirmUnlinkTransaction=Are you sure you want to unlink this Qonto transaction from its Dolibarr bank entry?
 TransactionSuccessfullyUnlinked=Transaction successfully unlinked.
 
-# Supplier E-Invoicing Import
-QontoEInvoicingNotEnabled=E-invoicing is not enabled in QontoSync configuration.
-QontoEInvoicingModuleRequired=The community module EInvoicing must be installed and enabled to import supplier invoices.
-QontoEInvoicingNoAttachment=No attachment (Factur-X / XML) found on this Qonto invoice.
-QontoEInvoicingUnsupportedProtocol=E-invoicing protocol not supported by EInvoicing (%s).
-QontoEInvoicingUnknownFormat=Unrecognized file format (the document must be a Factur-X PDF or a CII XML file).
-QontoEInvoicingPdfNotFacturX=The PDF file retrieved from Qonto is a standard PDF and does not contain an embedded Factur-X XML.
-QontoEInvoicingImportError=Error while importing supplier invoice via EInvoicing.
-QontoEInvoicingInvoiceNotFound=Qonto invoice not found.
-QontoEInvoicingInvoiceImported=Supplier invoice successfully imported into Dolibarr (#%s).
-QontoEInvoicingInvoiceLinked=Supplier invoice (#%s) successfully linked to Qonto.
-QontoEInvoicingLinkError=Error while linking supplier invoice to Qonto.
-QontoEInvoicingWarningLinkFailed=Warning: invoice #%s was created but its Qonto UUID (%s) could not be saved.
-QontoEInvoicingWarningAutoValidateFailed=Warning: automatic validation of invoice %s failed (%s).
-QontoEInvoicingBatchCompleted=Synchronization completed: %s invoice(s) successfully processed, %s failed.
-QontoEInvoicingImportAll=Sync all
-QontoEInvoicingLinkVerb=Link
-QontoEInvoicingStatusImported=Imported
-QontoEInvoicingStatusMatched=Exists in DB
-QontoEInvoicingStatusMatchedTooltip=Existing invoice in database without Qonto UUID
-QontoEInvoicingStatusNotImported=Not imported
-QontoEInvoicingImportedPrivateNote=Imported from Qonto (Electronic invoice)
-QontoEInvoicingSearching=Fetching Qonto supplier invoices...
-ErrorFetchingSupplierInvoices=Error fetching supplier invoices from Qonto
-NoSupplierInvoicesFound=No supplier invoices found on Qonto.
+# Qonto provider for the EInvoicing module
+QontoPDPDescription=Qonto accredited platform: reception of supplier e-invoices
+QontoPDPCredentialsInfo=The Qonto credentials (organization slug, API key, sandbox mode) are managed in the %s page.
+QontoPDPReceptionOnlyInfo=Reception only: the supplier e-invoices received on Qonto are imported into Dolibarr, and the refusal and payment statuses are sent back to Qonto. Customer invoices are not sent through Qonto.
+QontoPDPSandboxWarning=QontoSync is in sandbox mode: Qonto provides no e-invoicing in its sandbox, so nothing can be received. Disable the sandbox mode in the QontoSync setup.
+QontoPDPLiveNoEffect=Qonto has a single environment, chosen by the sandbox mode of QontoSync: the "real mode" setting of EInvoicing has no effect on this provider.
+QontoPDPConfigMissing=Qonto organization slug or API key missing: fill them in the QontoSync setup.
+QontoPDPNoTokenNeeded=Qonto needs no access token: the API key of QontoSync is used.
+QontoPDPSendInvoiceNotSupported=Sending customer invoices is not supported by Qonto in this provider (reception of supplier invoices only).
+QontoPDPHealthFailed=Unable to reach the Qonto API
+QontoPDPHealthSandbox=Qonto API reachable, but e-invoicing is not available in sandbox mode: disable the sandbox mode in the QontoSync setup to receive e-invoices.
+QontoPDPHealthSettingsFailed=Unable to read the Qonto e-invoicing settings
+QontoPDPReceivingNotEnabled=Warning: the reception of e-invoices is not enabled on your Qonto organization.
+QontoPDPOrganization=Organization
+QontoPDPEnvironment=Environment
+QontoPDPReceivingStatus=Reception status
+QontoPDPSendingStatus=Sending status
+QontoPDPStatusOnlySupplierInvoices=Qonto only supports lifecycle statuses on supplier invoices.
+QontoPDPInvoiceUnknown=The Qonto identifier of supplier invoice %s is unknown: it was not imported from Qonto.
+QontoPDPRejectReasonRequired=A reason is required to refuse an e-invoice on Qonto.
+QontoPDPRejectReasonNotSupported=The reason %s cannot be used to refuse an invoice on Qonto. Choose another reason.
+QontoPDPStatusNotSupported=The status "%s" is not supported by the Qonto API (only Refused, Payment sent and Paid are).
+QontoPDPStatusSendFailed=Failed to send the status to %s. Status code: %s. Message: %s
+QontoPDPAlreadyImported=Supplier invoice %s was already imported from Qonto by QontoSync.
+QontoPDPNoAttachment=No attachment (Factur-X / XML) found on this Qonto invoice.
+QontoPDPUnsupportedProtocol=E-invoicing protocol not supported by EInvoicing (%s).
+QontoPDPUnknownFormat=Unrecognized file format (the document must be a Factur-X PDF or a CII / UBL XML file).
+QontoPDPPdfNotFacturX=The PDF file retrieved from Qonto is a standard PDF and does not contain an embedded Factur-X XML.
+QontoPDPFormatNotSupportedAction=Check the document of this invoice on Qonto: it must be a Factur-X PDF or a CII / UBL XML file. Ask the supplier to send a compliant e-invoice.
+QontoPDPFormatNotSupported=The invoice %s received on Qonto could not be read: its document is neither a Factur-X PDF nor a CII / UBL XML file. It was not imported and will be retried on the next synchronization.

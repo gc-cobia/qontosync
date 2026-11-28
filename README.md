@@ -24,12 +24,22 @@ Manual bank reconciliation module between Qonto and Dolibarr, operating in real 
 - **Custom Statement References**: Define your own bank statement reference format using date patterns (e.g. `QONTO-{Y}-{m}`).
 - **Visual Preferences**: Customize badge colors for light and dark themes.
 
+### Supplier E-Invoices (EInvoicing provider)
+QontoSync registers **Qonto** as an access point (PDP) of the community module [EInvoicing](https://github.com/Dolibarr/einvoicing). The legacy QontoSync supplier invoices page is gone: everything is configured and run from EInvoicing.
+- **Reception only**: the supplier e-invoices received by the Qonto accredited platform are imported as Dolibarr supplier invoices (Factur-X PDF, CII or UBL XML). Sending customer invoices through Qonto is not supported by this provider.
+- **Statuses sent back to Qonto**: a refusal (with an AFNOR reason code) rejects the invoice on Qonto, and "payment sent" / "paid" mark it as paid. The other lifecycle statuses (such as "approved") have no equivalent in the Qonto API.
+- **Setup**: enable EInvoicing, go to its setup page (**Setup > Modules > E-invoicing**) and select **Qonto** as the platform partner. There is no credential to enter there: the Qonto slug, API key and sandbox mode stay in the QontoSync setup. The import options (automatic creation of suppliers and products, free lines, catch-all product...) are the `EINVOICING_*` settings of EInvoicing.
+- **Synchronization**: use the synchronize button of the EInvoicing document list, or its scheduled job (cron). The imported invoices keep the Qonto identifier in their external reference, so QontoSync bank reconciliation still links them.
+- **Sandbox**: Qonto has no e-invoicing in its sandbox. With the sandbox mode enabled, nothing can be received. Qonto has a single environment (chosen by the QontoSync sandbox mode), the "real mode" switch of EInvoicing has no effect on this provider.
+- **Migration from QontoSync 1.x**: on module re-activation, the former supplier import settings (`QONTOSYNC_EI_SUPP_*`) are copied to the matching `EINVOICING_*` settings when those are not defined yet, then removed. Invoices already imported are recognized and not imported twice.
+
 ## Prerequisites
 
 The following native Dolibarr module must be enabled:
 - **Bank & Cash** (`modBanque`)
 
 The following modules are optional (the module checks if they are enabled before proposing their documents):
+- **EInvoicing** community module (only to import supplier e-invoices from Qonto)
 - **Invoices** (`modFacture`)
 - **Supplier Invoices** (`modFournisseur`)
 - **Taxes** (`modTax`)

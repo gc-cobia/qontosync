@@ -8,9 +8,6 @@ PermissionQontoSyncReconciliationUnlink=Bankabgleich: verknüpfte Transaktionen 
 PermissionQontoSyncReconciliationCreateVarious=Bankabgleich: sonstige Zahlungen erstellen
 PermissionQontoSyncStatementsRead=Kontoauszüge: monatlichen Auszugsvergleich anzeigen
 PermissionQontoSyncStatementsImport=Kontoauszüge: PDF-Auszüge ins DMS importieren und synchronisieren
-PermissionQontoSyncSupplierInvoicesRead=Lieferantenrechnungen: Liste der Qonto-Lieferantenrechnungen anzeigen
-PermissionQontoSyncSupplierInvoicesReadPdf=Lieferantenrechnungen: PDF-Anhänge öffnen und herunterladen
-PermissionQontoSyncSupplierInvoicesImport=Lieferantenrechnungen: Rechnungen in Dolibarr importieren und synchronisieren
 
 # Parameters
 QontoAPIKey=Qonto API-Schlüssel (Secret Key)
@@ -46,7 +43,6 @@ QontoSyncAllReconciled=Alle Transaktionen für diesen Zeitraum sind bereits abge
 
 # Actions & Results
 InvalidToken=Ungültiges Sicherheits-Token
-SessionExpired=Sitzung abgelaufen oder Berechtigung verweigert
 PermissionDenied=Berechtigung verweigert
 InvalidParameters=Ungültige Parameter
 TransactionSuccessfullyLinked=Transaktion erfolgreich verknüpft
@@ -95,28 +91,33 @@ UnlinkTransaction=Transaktion entkoppeln
 ConfirmUnlinkTransaction=Sind Sie sicher, dass Sie die Verknüpfung dieser Qonto-Transaktion mit der Bankbuchung in Dolibarr aufheben möchten?
 TransactionSuccessfullyUnlinked=Verknüpfung der Transaktion erfolgreich aufgehoben.
 
-# Supplier E-Invoicing Import
-QontoEInvoicingNotEnabled=Die elektronische Rechnungsstellung ist in der QontoSync-Konfiguration nicht aktiviert.
-QontoEInvoicingModuleRequired=Das Community-Modul EInvoicing muss installiert und aktiviert sein, um Lieferantenrechnungen zu importieren.
-QontoEInvoicingNoAttachment=Kein Anhang (Factur-X / XML) für diese Qonto-Rechnung gefunden.
-QontoEInvoicingUnsupportedProtocol=E-Rechnungsprotokoll wird von EInvoicing nicht unterstützt (%s).
-QontoEInvoicingUnknownFormat=Unbekanntes Dateiformat (das Dokument muss eine Factur-X-PDF- oder eine CII-XML-Datei sein).
-QontoEInvoicingPdfNotFacturX=Die von Qonto abgerufene PDF-Datei ist ein Standard-PDF und enthält kein eingebettetes Factur-X-XML.
-QontoEInvoicingImportError=Fehler beim Importieren der Lieferantenrechnung über EInvoicing.
-QontoEInvoicingInvoiceNotFound=Qonto-Rechnung nicht gefunden.
-QontoEInvoicingInvoiceImported=Lieferantenrechnung erfolgreich in Dolibarr importiert (#%s).
-QontoEInvoicingInvoiceLinked=Lieferantenrechnung (#%s) erfolgreich mit Qonto verknüpft.
-QontoEInvoicingLinkError=Fehler beim Verknüpfen der Lieferantenrechnung mit Qonto.
-QontoEInvoicingWarningLinkFailed=Warnung: Rechnung #%s wurde erstellt, aber ihre Qonto-UUID (%s) konnte nicht gespeichert werden.
-QontoEInvoicingWarningAutoValidateFailed=Warnung: Automatische Validierung der Rechnung %s fehlgeschlagen (%s).
-QontoEInvoicingBatchCompleted=Synchronisation abgeschlossen: %s Rechnung(en) erfolgreich verarbeitet, %s fehlgeschlagen.
-QontoEInvoicingImportAll=Alle synchronisieren
-QontoEInvoicingLinkVerb=Verknüpfen
-QontoEInvoicingStatusImported=Importiert
-QontoEInvoicingStatusMatched=In DB vorhanden
-QontoEInvoicingStatusMatchedTooltip=Vorhandene Rechnung in der Datenbank ohne Qonto-UUID
-QontoEInvoicingStatusNotImported=Nicht importiert
-QontoEInvoicingImportedPrivateNote=Aus Qonto importiert (Elektronische Rechnung)
-QontoEInvoicingSearching=Qonto-Lieferantenrechnungen werden abgerufen...
-ErrorFetchingSupplierInvoices=Fehler beim Abrufen der Lieferantenrechnungen von Qonto
-NoSupplierInvoicesFound=Keine Lieferantenrechnungen auf Qonto gefunden.
+# Qonto provider for the EInvoicing module
+QontoPDPDescription=Zugelassene Qonto-Plattform: Empfang von E-Rechnungen von Lieferanten
+QontoPDPCredentialsInfo=Die Qonto-Zugangsdaten (Organisations-Slug, API-Schlüssel, Sandbox-Modus) werden auf der Seite %s verwaltet.
+QontoPDPReceptionOnlyInfo=Nur Empfang: Die bei Qonto eingegangenen E-Rechnungen von Lieferanten werden in Dolibarr importiert, und die Status für Ablehnung und Zahlung werden an Qonto zurückgesendet. Kundenrechnungen werden nicht über Qonto versendet.
+QontoPDPSandboxWarning=QontoSync befindet sich im Sandbox-Modus: Qonto bietet in seiner Sandbox keine E-Rechnung an, daher kann nichts empfangen werden. Deaktivieren Sie den Sandbox-Modus in der QontoSync-Konfiguration.
+QontoPDPLiveNoEffect=Qonto hat nur eine Umgebung, die durch den Sandbox-Modus von QontoSync festgelegt wird: Die Einstellung "Echtbetrieb" von EInvoicing hat keine Wirkung auf diesen Anbieter.
+QontoPDPConfigMissing=Qonto-Organisations-Slug oder API-Schlüssel fehlt: Tragen Sie ihn in der QontoSync-Konfiguration ein.
+QontoPDPNoTokenNeeded=Qonto benötigt kein Zugriffstoken: Es wird der API-Schlüssel von QontoSync verwendet.
+QontoPDPSendInvoiceNotSupported=Der Versand von Kundenrechnungen wird von Qonto in diesem Anbieter nicht unterstützt (nur Empfang von Lieferantenrechnungen).
+QontoPDPHealthFailed=Die Qonto-API ist nicht erreichbar
+QontoPDPHealthSandbox=Qonto-API erreichbar, aber die E-Rechnung ist im Sandbox-Modus nicht verfügbar: Deaktivieren Sie den Sandbox-Modus in der QontoSync-Konfiguration, um E-Rechnungen zu empfangen.
+QontoPDPHealthSettingsFailed=Die E-Rechnungs-Einstellungen von Qonto konnten nicht gelesen werden
+QontoPDPReceivingNotEnabled=Warnung: Der Empfang von E-Rechnungen ist für Ihre Qonto-Organisation nicht aktiviert.
+QontoPDPOrganization=Organisation
+QontoPDPEnvironment=Umgebung
+QontoPDPReceivingStatus=Empfangsstatus
+QontoPDPSendingStatus=Sendestatus
+QontoPDPStatusOnlySupplierInvoices=Qonto unterstützt Lebenszyklus-Status nur für Lieferantenrechnungen.
+QontoPDPInvoiceUnknown=Die Qonto-Kennung der Lieferantenrechnung %s ist unbekannt: Sie wurde nicht aus Qonto importiert.
+QontoPDPRejectReasonRequired=Für die Ablehnung einer E-Rechnung bei Qonto ist ein Grund erforderlich.
+QontoPDPRejectReasonNotSupported=Der Grund %s kann nicht zur Ablehnung einer Rechnung bei Qonto verwendet werden. Wählen Sie einen anderen Grund.
+QontoPDPStatusNotSupported=Der Status "%s" wird von der Qonto-API nicht unterstützt (nur Abgelehnt, Zahlung gesendet und Bezahlt).
+QontoPDPStatusSendFailed=Der Status konnte nicht an %s gesendet werden. Statuscode: %s. Meldung: %s
+QontoPDPAlreadyImported=Die Lieferantenrechnung %s wurde bereits von QontoSync aus Qonto importiert.
+QontoPDPNoAttachment=Kein Anhang (Factur-X / XML) für diese Qonto-Rechnung gefunden.
+QontoPDPUnsupportedProtocol=E-Rechnungsprotokoll wird von EInvoicing nicht unterstützt (%s).
+QontoPDPUnknownFormat=Unbekanntes Dateiformat (das Dokument muss eine Factur-X-PDF- oder eine CII-/UBL-XML-Datei sein).
+QontoPDPPdfNotFacturX=Die von Qonto abgerufene PDF-Datei ist ein Standard-PDF und enthält kein eingebettetes Factur-X-XML.
+QontoPDPFormatNotSupportedAction=Prüfen Sie das Dokument dieser Rechnung bei Qonto: Es muss eine Factur-X-PDF oder eine CII-/UBL-XML-Datei sein. Bitten Sie den Lieferanten, eine konforme E-Rechnung zu senden.
+QontoPDPFormatNotSupported=Die bei Qonto eingegangene Rechnung %s konnte nicht gelesen werden: Ihr Dokument ist weder eine Factur-X-PDF noch eine CII-/UBL-XML-Datei. Sie wurde nicht importiert und wird bei der nächsten Synchronisierung erneut versucht.

@@ -33,7 +33,7 @@ class modQontosync extends DolibarrModules
 		$this->family = 'financial';
 		$this->module_position = '50';
 		$this->name = preg_replace('/^mod/i', '', get_class($this));
-		$this->description = "Manual bank reconciliation module between Qonto API and Dolibarr.";
+		$this->description = "Manual bank reconciliation module between Qonto API and Dolibarr, and Qonto provider for the EInvoicing module (supplier e-invoices reception).";
 		$this->version = '1.5';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'qonto.svg@qontosync';
@@ -70,7 +70,7 @@ class modQontosync extends DolibarrModules
 			'theme' => 0,
 			'css' => array(),
 			'js' => array(),
-			'hooks' => array(),
+			'hooks' => array('einvoicingproviders'),
 			'moduleforexternal' => 0,
 			'websitetemplates' => 0,
 			'captcha' => 0
@@ -107,24 +107,6 @@ class modQontosync extends DolibarrModules
 			// Badge color
 			array('QONTOSYNC_BADGE_COLOR', 'chaine', '#1e40af', 'Badge color for linked transactions', 0),
 			array('QONTOSYNC_BADGE_COLOR_DARK', 'chaine', '#1e3a8a', 'Badge color for linked transactions (dark mode)', 0),
-
-			/**
-			 * E-Invoicing Settings
-			 */
-			// Global settings
-			array('QONTOSYNC_EI_ENABLED', 'chaine', '0', 'Enable Qonto E-Invoicing', 0),
-			// Supplier settings
-			array('QONTOSYNC_EI_SUPP_AUTO_THIRDPARTY', 'chaine', '0', 'Automatically create unknown thirdparties upon supplier e-invoicing import', 0),
-			array('QONTOSYNC_EI_SUPP_COMPLETE_THIRDPARTY', 'chaine', '0', 'Complete existing thirdparty info upon supplier e-invoicing import', 0),
-			array('QONTOSYNC_EI_SUPP_AUTO_PRODUCT', 'chaine', '0', 'Automatically create unknown products/services upon supplier e-invoicing import', 0),
-			array('QONTOSYNC_EI_SUPP_FREE_LINES', 'chaine', '0', 'Import unknown products as free description lines upon supplier e-invoicing import', 0),
-			array('QONTOSYNC_EI_SUPP_CATCHALL_PRODUCT', 'chaine', '0', 'Use a catch-all product for unknown lines upon supplier e-invoicing import', 0),
-			array('QONTOSYNC_EI_SUPP_CATCHALL_PRODUCT_ID', 'chaine', '', 'Catch-all product ID for supplier e-invoicing import', 0),
-			array('QONTOSYNC_EI_SUPP_AUTO_IMPORT', 'chaine', '0', 'Automatically import supplier e-invoices upon synchronization', 0),
-			array('QONTOSYNC_EI_SUPP_AUTO_VALIDATE', 'chaine', '0', 'Automatically validate supplier e-invoices upon import', 0),
-			// Customer settings
-			array('QONTOSYNC_EI_CUST_AUTO_EXPORT', 'chaine', '0', 'Automatically export customer e-invoices upon synchronization', 0),
-			array('QONTOSYNC_EI_CUST_AUTO_UPDATE', 'chaine', '0', 'Automatically update customer e-invoices upon export', 0),
 		);
 
         // Permissions
@@ -183,31 +165,6 @@ class modQontosync extends DolibarrModules
 		$this->rights[$r][4] = 'statements';
 		$this->rights[$r][5] = 'import';
 
-		// Supplier invoices page & functions
-		$r++;
-		$this->rights[$r][0] = ($this->numero * 100) + 7;
-		$this->rights[$r][1] = 'PermissionQontoSyncSupplierInvoicesRead';
-		$this->rights[$r][2] = 'r';
-		$this->rights[$r][3] = 0;
-		$this->rights[$r][4] = 'supplier_invoices';
-		$this->rights[$r][5] = 'read';
-
-		$r++;
-		$this->rights[$r][0] = ($this->numero * 100) + 8;
-		$this->rights[$r][1] = 'PermissionQontoSyncSupplierInvoicesReadPdf';
-		$this->rights[$r][2] = 'r';
-		$this->rights[$r][3] = 0;
-		$this->rights[$r][4] = 'supplier_invoices';
-		$this->rights[$r][5] = 'read_pdf';
-
-		$r++;
-		$this->rights[$r][0] = ($this->numero * 100) + 9;
-		$this->rights[$r][1] = 'PermissionQontoSyncSupplierInvoicesImport';
-		$this->rights[$r][2] = 'w';
-		$this->rights[$r][3] = 0;
-		$this->rights[$r][4] = 'supplier_invoices';
-		$this->rights[$r][5] = 'import';
-
 		// Main menu entries
 		$this->menu = array();
 		$r = 0;
@@ -221,7 +178,7 @@ class modQontosync extends DolibarrModules
             'langs'     => 'qontosync@qontosync',           
             'position'  => 2000,                            
             'enabled'   => "isModEnabled('qontosync')",     
-            'perms'     => '$user->hasRight(\'qontosync\', \'reconciliation\', \'read\') || $user->hasRight(\'qontosync\', \'statements\', \'read\') || (getDolGlobalInt(\'QONTOSYNC_EI_ENABLED\') && $user->hasRight(\'qontosync\', \'supplier_invoices\', \'read\'))',
+            'perms'     => '$user->hasRight(\'qontosync\', \'reconciliation\', \'read\') || $user->hasRight(\'qontosync\', \'statements\', \'read\')',
             'target'    => '',
             'user'      => 2,                               
             'titre'     => 'QontoSync',
@@ -261,21 +218,6 @@ class modQontosync extends DolibarrModules
         );
         $r++;
 
-        $this->menu[$r] = array(
-            'fk_menu'   => 'fk_mainmenu=bank,fk_leftmenu=qontosync_main', 
-            'type'      => 'left',
-            'mainmenu'  => 'bank',
-            'leftmenu'  => 'qontosync_supplier_invoices',
-            'url'       => '/qontosync/supplier_invoices.php',
-            'langs'     => 'qontosync@qontosync',
-            'position'  => 2003,
-            'enabled'   => "isModEnabled('qontosync') && getDolGlobalInt('QONTOSYNC_EI_ENABLED')",
-            'perms'     => '$user->hasRight(\'qontosync\', \'supplier_invoices\', \'read\')',
-            'target'    => '',
-            'user'      => 2,
-            'titre'     => 'SupplierInvoices'
-        );
-        $r++;
 	}
 
 	/**
@@ -294,8 +236,57 @@ class modQontosync extends DolibarrModules
 
 		// Extrafield bank
 		$result = $extrafields->addExtraField('qonto_id', 'Qonto Transaction ID', 'varchar', 100, 255, 'bank', 1, 0, '', '', 1, '', '5', 'Qonto Transaction ID to avoid duplicates', '', 0, 'qontosync', "isModEnabled('qontosync')");
-		$sql = array();
+
+		// The supplier e-invoices import moved to the EInvoicing module (Qonto is one of its providers)
+		$this->migrateLegacyEInvoicingSettings();
+
+		// Rights of the removed "supplier invoices" page (424019 07 to 09)
+		$legacyRights = array(($this->numero * 100) + 7, ($this->numero * 100) + 8, ($this->numero * 100) + 9);
+		$sql = array(
+			"DELETE FROM ".$this->db->prefix()."user_rights WHERE fk_id IN (".implode(',', array_map('intval', $legacyRights)).")",
+			"DELETE FROM ".$this->db->prefix()."usergroup_rights WHERE fk_id IN (".implode(',', array_map('intval', $legacyRights)).")",
+		);
 		return $this->_init($sql, $options);
+	}
+
+	/**
+	 * One-shot migration of the supplier e-invoicing settings QontoSync had before becoming an EInvoicing provider.
+	 *
+	 * Each QONTOSYNC_EI_SUPP_* setting is copied to the matching EINVOICING_* constant of the current entity, but
+	 * only if that constant is not defined yet (an existing EInvoicing setup is never overwritten). Then every
+	 * QONTOSYNC_EI_* constant of the entity is deleted.
+	 *
+	 * @return void
+	 */
+	protected function migrateLegacyEInvoicingSettings()
+	{
+		global $conf;
+
+		if (!function_exists('dolibarr_set_const')) {
+			require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
+		}
+
+		$map = array(
+			'QONTOSYNC_EI_SUPP_AUTO_THIRDPARTY'      => 'EINVOICING_THIRDPARTIES_AUTO_GENERATION',
+			'QONTOSYNC_EI_SUPP_COMPLETE_THIRDPARTY'  => 'EINVOICING_THIRDPARTIES_COMPLETE_INFO',
+			'QONTOSYNC_EI_SUPP_AUTO_PRODUCT'         => 'EINVOICING_PRODUCTS_AUTO_GENERATION',
+			'QONTOSYNC_EI_SUPP_FREE_LINES'           => 'EINVOICING_IMPORT_AS_FREE_LINES',
+			'QONTOSYNC_EI_SUPP_CATCHALL_PRODUCT'     => 'EINVOICING_DEFAULT_PRODUCT_CATCHALL',
+			'QONTOSYNC_EI_SUPP_CATCHALL_PRODUCT_ID'  => 'EINVOICING_DEFAULT_PRODUCT_CATCHALL_ID',
+		);
+
+		foreach ($map as $legacyName => $newName) {
+			if (isset($conf->global->$legacyName) && !isset($conf->global->$newName)) {
+				dolibarr_set_const($this->db, $newName, (string) $conf->global->$legacyName, 'chaine', 0, '', $conf->entity);
+			}
+		}
+
+		$sql = "DELETE FROM ".$this->db->prefix()."const";
+		$sql .= " WHERE name LIKE 'QONTOSYNC\_EI\_%'";
+		$sql .= " AND entity = ".((int) $conf->entity);
+		if (!$this->db->query($sql)) {
+			dol_syslog(__METHOD__.": Failed to delete the legacy QONTOSYNC_EI_* constants: ".$this->db->lasterror(), LOG_WARNING);
+		}
 	}
 
 	/**

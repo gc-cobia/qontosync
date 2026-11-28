@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.5]
+
+### Added
+- Qonto is now a PDP / access point provider of the community module EInvoicing (hook `einvoicingproviders`, provider `QONTO`, class `QontoPDPProvider`). Reception only: supplier e-invoices received on Qonto are synchronized by EInvoicing (manual sync button and cron), imported as supplier invoices (Factur-X PDF, CII or UBL XML), and linked to Qonto through `ref_ext`.
+- Supplier lifecycle statuses sent to Qonto: refusal (`/reject`, with an AFNOR reason code) and payment sent / paid (`/mark_as_paid`).
+- `QontoApi::request()`: generic authenticated call (GET, POST, PUT, PATCH, DELETE, JSON body, trace id) on top of `getURLContent()`, plus `getSupplierInvoice()`, `rejectSupplierInvoice()`, `markSupplierInvoiceAsPaid()` and `getOrganization()`.
+
+### Changed
+- Qonto credentials stay in the QontoSync setup and are the only authentication of the provider (no OAuth token).
+- A failed call of `QontoApi` no longer blocks the following ones: only a missing slug / API key does.
+- On activation, the former `QONTOSYNC_EI_SUPP_*` import settings are copied to the matching `EINVOICING_*` settings (when not already defined), then every `QONTOSYNC_EI_*` constant is deleted.
+
+### Removed
+- The QontoSync supplier invoices page, its menu entry, its permissions (`supplier_invoices`: read, read_pdf, import), its AJAX controller, its JavaScript and template, and the QontoSync e-invoicing setup tab (`QONTOSYNC_EI_*` settings). Supplier e-invoices are now configured in EInvoicing (Setup > E-invoicing).
+
 ## [1.4]
 
 ### Added

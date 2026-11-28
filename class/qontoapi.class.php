@@ -35,6 +35,8 @@ class QontoApi
 	private $sandboxToken;
 	/** @var string */
 	private $baseUrl;
+	/** @var bool True when slug or API key is missing (the only error that blocks every request) */
+	private $configMissing = false;
 
 	/**
 	 * QontoApi constructor (falls back to Dolibarr module constants when empty/null).
@@ -75,6 +77,7 @@ class QontoApi
 
 		// Check if slug or API key is missing
 		if (empty($this->slug) || empty($this->apiKey)) {
+			$this->configMissing = true;
 			$this->error = "ErrorConfigParameterMissing";
 			dol_syslog(__METHOD__ . ": Configuration parameter missing (slug or API key)", LOG_ERR);
 		} else {
@@ -83,26 +86,111 @@ class QontoApi
 	}
 
 	/**
-	 * Send an authenticated GET request to the Qonto API via getURLContent().
+	 * Tell whether the credentials needed to call the Qonto API (slug and API key) are set.
 	 *
-	 * @param string        $endpoint API endpoint path (e.g. "/v2/organization")
-	 * @return string|false           Raw JSON response string, or false on error
+	 * @return bool True if the API can be called
 	 */
-	private function sendRequest(string $endpoint)
+	public function isConfigured(): bool
+	{
+		return !$this->configMissing;
+	}
+
+	/**
+	 * Tell whether the API is used against the sandbox.
+	 *
+	 * @return bool True in sandbox mode
+	 */
+	public function isSandbox(): bool
+	{
+		return $this->sandbox;
+	}
+
+	/**
+	 * Build a query string. Lists are sent as "key[]=a&key[]=b" and nested arrays as "key[sub]=a",
+	 * the way the Qonto API (Rack/Rails style) parses them. Keys already carrying brackets are kept as is.
+	 *
+	 * @param array  $params Query parameters
+	 * @param string $prefix Key prefix (recursion)
+	 * @return string        Query string without leading "?"
+	 */
+	private function buildQuery(array $params, string $prefix = ''): string
+	{
+		$parts = [];
+		foreach ($params as $key => $value) {
+			if ($value === null) {
+				continue;
+			}
+			if ($prefix === '') {
+				$name = (string) $key;
+			} else {
+				$name = is_int($key) ? $prefix . '[]' : $prefix . '[' . $key . ']';
+			}
+			if (is_array($value)) {
+				$sub = $this->buildQuery($value, $name);
+				if ($sub !== '') {
+					$parts[] = $sub;
+				}
+			} else {
+				if (is_bool($value)) {
+					$value = $value ? 'true' : 'false';
+				}
+				$parts[] = str_replace(['%5B', '%5D'], ['[', ']'], rawurlencode($name)) . '=' . rawurlencode((string) $value);
+			}
+		}
+		return implode('&', $parts);
+	}
+
+	/**
+	 * Send an authenticated request to the Qonto API via getURLContent().
+	 *
+	 * Only a missing configuration (slug / API key) blocks the request: the error of a previous failed
+	 * call is reset, so the next call runs.
+	 *
+	 * @param string            $method       HTTP method (GET, POST, PUT, PATCH, DELETE)
+	 * @param string            $endpoint     API endpoint path (e.g. "/v2/organization"), may already hold a query string
+	 * @param array             $query        Query parameters (see buildQuery())
+	 * @param array|string|null $body         Request body: array (sent as JSON), raw string or null
+	 * @param string[]          $extraHeaders Additional "Name: value" header lines
+	 * @return array{status_code:int,content:string,data:?array,trace_id:string,error:string} Result, status_code 0 on transport error, error empty on success (HTTP 2xx)
+	 */
+	public function request(string $method, string $endpoint, array $query = [], $body = null, array $extraHeaders = []): array
 	{
 		if (!function_exists('getURLContent')) require_once DOL_DOCUMENT_ROOT.'/core/lib/geturl.lib.php';
 
 		$this->traceId = ''; // Init trace ID
+		$result = ['status_code' => 0, 'content' => '', 'data' => null, 'trace_id' => '', 'error' => ''];
 
-		// 1. Guard clause: If a configuration error was already detected, skip execution
-		if (!empty($this->error)) {
-			dol_syslog(__METHOD__ . ": Request aborted due to previous error: " . $this->error, LOG_WARNING);
-			return false;
+		// 1. Guard clause: without slug / API key nothing can be sent. Any other previous error is forgotten.
+		if ($this->configMissing) {
+			$this->error = "ErrorConfigParameterMissing";
+			dol_syslog(__METHOD__ . ": Request aborted: " . $this->error, LOG_WARNING);
+			$result['error'] = $this->error;
+			return $result;
+		}
+		$this->error = '';
+
+		$method = strtoupper($method);
+		$curlMethods = [
+			'GET'    => 'GET',
+			'POST'   => 'POSTALREADYFORMATED',
+			'PUT'    => 'PUTALREADYFORMATED',
+			'PATCH'  => 'PATCHALREADYFORMATED',
+			'DELETE' => 'DELETE',
+		];
+		if (!isset($curlMethods[$method])) {
+			$this->error = 'ErrorBadParameters';
+			$result['error'] = $this->error;
+			dol_syslog(__METHOD__ . ": Unsupported HTTP method " . $method, LOG_ERR);
+			return $result;
 		}
 
 		// 2. Build the full URL
 		$url = $this->baseUrl . $endpoint;
-		dol_syslog(__METHOD__ . ": Sending GET request to " . $url, LOG_DEBUG);
+		$queryString = $this->buildQuery($query);
+		if ($queryString !== '') {
+			$url .= (strpos($url, '?') === false ? '?' : '&') . $queryString;
+		}
+		dol_syslog(__METHOD__ . ": Sending " . $method . " request to " . $url, LOG_DEBUG);
 
 		// 3. Build the HTTP headers dynamically using credentials and staging token if Sandbox is active
 		$headers = [
@@ -112,6 +200,19 @@ class QontoApi
 		];
 		if ($this->sandbox && !empty($this->sandboxToken)) {
 			$headers[] = "X-Qonto-Staging-Token: " . $this->sandboxToken;
+		}
+
+		$payload = '';
+		if ($body !== null && $body !== '') {
+			if (is_array($body)) {
+				$payload = (string) json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+				$headers[] = "Content-Type: application/json";
+			} else {
+				$payload = (string) $body;
+			}
+		}
+		foreach ($extraHeaders as $extraHeader) {
+			$headers[] = $extraHeader;
 		}
 
 		// 4. Capture the response headers (Trace-ID) through a header callback
@@ -128,38 +229,38 @@ class QontoApi
 		];
 
 		// 5. Execute the HTTP request through the Dolibarr core function
-		//    GET, no redirection, HTTPS only, external URL only, SSL check forced, timeouts 10s/30s
-		$result = getURLContent($url, 'GET', '', 0, $headers, ['https'], 0, 1, 10, 30, $curlOptions);
+		//    No redirection, HTTPS only, external URL only, SSL check forced, timeouts 10s/30s
+		$response = getURLContent($url, $curlMethods[$method], $payload, 0, $headers, ['https'], 0, 1, 10, 30, $curlOptions);
 
 		// 6. Transport-level errors (DNS, timeout, SSRF/URL refused by the core...).
 		//    getURLContent() sets curl_error_no != 0 in those cases.
-		if (!empty($result['curl_error_no'])) {
-			$this->error = !empty($result['curl_error_msg']) ? $result['curl_error_msg'] : 'cURL error ' . $result['curl_error_no'];
+		if (!empty($response['curl_error_no'])) {
+			$this->error = !empty($response['curl_error_msg']) ? $response['curl_error_msg'] : 'cURL error ' . $response['curl_error_no'];
 			dol_syslog(__METHOD__ . ": cURL error: " . $this->error, LOG_ERR);
-			return false;
+			$result['error'] = $this->error;
+			return $result;
 		}
 
-		$httpcode = (int) $result['http_code'];
-		$response = (string) $result['content'];
+		$httpcode = (int) $response['http_code'];
+		$content = (string) $response['content'];
+		$decoded = ($content !== '') ? json_decode($content, true) : null;
 
-		// 7. Handle API-level response status codes
-		if ($httpcode == 200) {
-			if (!empty($responseHeaders['x-tyk-trace-id'])) {
-				$this->traceId = $responseHeaders['x-tyk-trace-id'];
-			}
-			dol_syslog(__METHOD__ . ": Request successful (200). Trace-ID: " . $this->traceId, LOG_DEBUG);
-			return $response;
-		}
+		$result['status_code'] = $httpcode;
+		$result['content'] = $content;
+		$result['data'] = is_array($decoded) ? $decoded : null;
 
-		// Try to extract the Trace-ID from the HTTP header
+		// 7. Trace-ID: from the HTTP header, else from the JSON body of the error
 		if (!empty($responseHeaders['x-tyk-trace-id'])) {
 			$this->traceId = $responseHeaders['x-tyk-trace-id'];
-		} else {
-			// If absent from the header, look in the JSON body of the error
-			$data = json_decode($response, true);
-			if (is_array($data) && isset($data['trace_id'])) {
-				$this->traceId = $data['trace_id'];
-			}
+		} elseif (is_array($decoded) && isset($decoded['trace_id']) && is_string($decoded['trace_id'])) {
+			$this->traceId = $decoded['trace_id'];
+		}
+		$result['trace_id'] = $this->traceId;
+
+		// 8. Success: any 2xx (200 / 201 / 204)
+		if ($httpcode >= 200 && $httpcode < 300) {
+			dol_syslog(__METHOD__ . ": Request successful (" . $httpcode . "). Trace-ID: " . $this->traceId, LOG_DEBUG);
+			return $result;
 		}
 
 		// Format the HTTP code as a clean translation key pattern
@@ -169,13 +270,31 @@ class QontoApi
 		if (!empty($this->traceId)) {
 			$this->error .= " (Trace-ID: " . $this->traceId . ")";
 		}
+		$result['error'] = $this->error;
 
 		// Log in Dolibarr (SYSLOG)
 		dol_syslog(__METHOD__ . ": API Error HTTP " . $httpcode . " on URL " . $url, LOG_ERR);
 		dol_syslog(__METHOD__ . ": Trace-ID: " . $this->traceId, LOG_ERR);
-		dol_syslog(__METHOD__ . ": API error response (truncated): " . substr($response, 0, 200), LOG_ERR);
+		dol_syslog(__METHOD__ . ": API error response (truncated): " . substr($content, 0, 200), LOG_ERR);
 
-		return false;
+		return $result;
+	}
+
+	/**
+	 * Send an authenticated GET request to the Qonto API.
+	 *
+	 * @param string        $endpoint API endpoint path (e.g. "/v2/organization")
+	 * @return string|false           Raw JSON response string, or false on error
+	 */
+	private function sendRequest(string $endpoint)
+	{
+		$result = $this->request('GET', $endpoint);
+
+		if ($result['error'] !== '') {
+			return false;
+		}
+
+		return $result['content'];
 	}
 
 	/**
@@ -372,7 +491,7 @@ class QontoApi
 	/**
 	 * Get supplier invoices list from Qonto API (auto-paginated).
 	 *
-	 * @param array        $parameters Query parameters (filter[status], per_page, etc.)
+	 * @param array        $parameters Query parameters (e.g. ['filter' => ['source' => ['e_invoicing']], 'per_page' => 100])
 	 * @return array|false             Array of supplier invoices, or false on error
 	 */
 	public function getSupplierInvoices(array $parameters = [])
@@ -382,7 +501,7 @@ class QontoApi
 		}
 
 		$base_endpoint = "/v2/supplier_invoices";
-		$base_endpoint .= "?" . http_build_query($parameters);
+		$base_endpoint .= "?" . $this->buildQuery($parameters);
 
 		$invoices = [];
 		$current_page = 1;
@@ -413,6 +532,86 @@ class QontoApi
 		dol_syslog(__METHOD__ . ": Retrieve supplier invoices from Qonto." , LOG_DEBUG);
 
 		return $invoices;
+	}
+
+	/**
+	 * Retrieve the organization attached to the API key (GET /v2/organization).
+	 *
+	 * @return array|false Organization data array, or false on error
+	 */
+	public function getOrganization()
+	{
+		$response = $this->sendRequest("/v2/organization");
+		if ($response === false) {
+			return false;
+		}
+
+		$data = json_decode($response, true);
+
+		return (is_array($data) && isset($data['organization']) && is_array($data['organization'])) ? $data['organization'] : false;
+	}
+
+	/**
+	 * Retrieve a single supplier invoice by its ID.
+	 *
+	 * @param string $id UUID of the supplier invoice
+	 * @return array|false Supplier invoice data array, or false on error
+	 */
+	public function getSupplierInvoice(string $id)
+	{
+		$response = $this->sendRequest("/v2/supplier_invoices/" . rawurlencode(trim($id)));
+		if ($response === false) {
+			return false;
+		}
+
+		$data = json_decode($response, true);
+
+		return (is_array($data) && isset($data['supplier_invoice']) && is_array($data['supplier_invoice'])) ? $data['supplier_invoice'] : false;
+	}
+
+	/**
+	 * Reject a supplier invoice (POST /v2/supplier_invoices/{id}/reject).
+	 *
+	 * @param string $id         UUID of the supplier invoice
+	 * @param string $note       Note explaining the rejection
+	 * @param string $reasonCode AFNOR reason code (mandatory for French e-invoices, empty to omit)
+	 * @return array|false       Updated supplier invoice, or false on error
+	 */
+	public function rejectSupplierInvoice(string $id, string $note, string $reasonCode = '')
+	{
+		$supplierInvoice = ['declined_note' => $note];
+		if ($reasonCode !== '') {
+			$supplierInvoice['declined_reason_code'] = $reasonCode;
+		}
+
+		$result = $this->request('POST', "/v2/supplier_invoices/" . rawurlencode(trim($id)) . "/reject", [], ['supplier_invoice' => $supplierInvoice]);
+		if ($result['error'] !== '') {
+			return false;
+		}
+
+		return (is_array($result['data']) && isset($result['data']['supplier_invoice'])) ? $result['data']['supplier_invoice'] : [];
+	}
+
+	/**
+	 * Mark a supplier invoice as paid (POST /v2/supplier_invoices/{id}/mark_as_paid).
+	 *
+	 * @param string $id   UUID of the supplier invoice
+	 * @param string $date Payment date (YYYY-MM-DD), empty for today
+	 * @return array|false Updated supplier invoice, or false on error
+	 */
+	public function markSupplierInvoiceAsPaid(string $id, string $date = '')
+	{
+		$supplierInvoice = [];
+		if ($date !== '') {
+			$supplierInvoice['payment_date'] = $date;
+		}
+
+		$result = $this->request('POST', "/v2/supplier_invoices/" . rawurlencode(trim($id)) . "/mark_as_paid", [], ['supplier_invoice' => (object) $supplierInvoice]);
+		if ($result['error'] !== '') {
+			return false;
+		}
+
+		return (is_array($result['data']) && isset($result['data']['supplier_invoice'])) ? $result['data']['supplier_invoice'] : [];
 	}
 
 	/**

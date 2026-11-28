@@ -24,12 +24,22 @@ Module de rapprochement bancaire manuel entre Qonto et Dolibarr, fonctionnant en
 - **Format personnalisé des relevés** : Définissez votre propre format de référence de relevé bancaire à l'aide de motifs de date (ex. `QONTO-{Y}-{m}`).
 - **Préférences visuelles** : Personnalisez la couleur des badges pour les thèmes clair et sombre.
 
+### Factures électroniques fournisseurs (fournisseur EInvoicing)
+QontoSync déclare **Qonto** comme plateforme agréée (PDP) du module communautaire [EInvoicing](https://github.com/Dolibarr/einvoicing). L'ancienne page des factures fournisseurs de QontoSync a disparu : tout se configure et se lance depuis EInvoicing.
+- **Réception uniquement** : les factures électroniques fournisseurs reçues par la plateforme agréée Qonto sont importées comme factures fournisseurs Dolibarr (PDF Factur-X, XML CII ou UBL). L'envoi de factures clients via Qonto n'est pas pris en charge par ce fournisseur.
+- **Statuts renvoyés à Qonto** : un refus (avec un code motif AFNOR) rejette la facture sur Qonto, et « paiement transmis » / « encaissée » la marquent comme payée. Les autres statuts du cycle de vie (comme « approuvée ») n'ont pas d'équivalent dans l'API Qonto.
+- **Configuration** : activez EInvoicing, ouvrez sa page de configuration (**Configuration > Modules > Facturation électronique**) et sélectionnez **Qonto** comme plateforme partenaire. Aucun identifiant n'est à saisir à cet endroit : le slug, la clé API et le mode sandbox Qonto restent dans la configuration de QontoSync. Les options d'import (création automatique des fournisseurs et produits, lignes libres, produit générique...) sont les réglages `EINVOICING_*` d'EInvoicing.
+- **Synchronisation** : utilisez le bouton de synchronisation de la liste des documents d'EInvoicing, ou sa tâche planifiée (cron). Les factures importées conservent l'identifiant Qonto dans leur référence externe, le rapprochement bancaire de QontoSync continue donc de les lier.
+- **Sandbox** : Qonto ne propose pas la facturation électronique dans sa sandbox. Avec le mode sandbox activé, rien ne peut être reçu. Qonto n'a qu'un seul environnement (choisi par le mode sandbox de QontoSync), le commutateur « mode réel » d'EInvoicing n'a aucun effet sur ce fournisseur.
+- **Migration depuis QontoSync 1.x** : à la réactivation du module, les anciens réglages d'import fournisseur (`QONTOSYNC_EI_SUPP_*`) sont copiés vers les réglages `EINVOICING_*` correspondants lorsque ceux-ci ne sont pas encore définis, puis supprimés. Les factures déjà importées sont reconnues et ne sont pas importées une seconde fois.
+
 ## Prérequis
 
 Le module natif suivant de Dolibarr doit être activé :
 - **Banques et Caisses** (`modBanque`)
 
 Les modules suivants sont optionnels (le module vérifie s'ils sont activés avant de proposer leurs documents) :
+- Module communautaire **EInvoicing** (uniquement pour importer les factures électroniques fournisseurs depuis Qonto)
 - **Factures clients** (`modFacture`)
 - **Factures fournisseurs** (`modFournisseur`)
 - **Taxes, charges sociales et dividendes** (`modTax`)

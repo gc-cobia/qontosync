@@ -1,0 +1,1420 @@
+<?php
+/*
+ * QontoSync dolibarr module
+ * @file       class/providers/QontoPDPProvider.class.php
+ * @author     Gaëtan COURTOIS
+ * @license    GPLv3
+ */
+
+if (!defined('DOL_DOCUMENT_ROOT')) {
+	http_response_code(403);
+	exit('Access Forbidden');
+}
+
+dol_include_once('einvoicing/class/providers/AbstractPDPProvider.class.php');
+dol_include_once('einvoicing/class/protocols/ProtocolManager.class.php');
+dol_include_once('einvoicing/class/einvoicing.class.php');
+dol_include_once('einvoicing/lib/einvoicing.lib.php');
+// Needed by AbstractPDPProvider::logCall(), which records the API calls.
+dol_include_once('einvoicing/class/call.class.php');
+dol_include_once('/qontosync/class/qontoapi.class.php');
+dol_include_once('/qontosync/class/qontoged.class.php');
+
+/**
+ * Qonto as a PDP / Access Point provider of the community module EInvoicing.
+ *
+ * Reception only: the supplier e-invoices received by the Qonto accredited platform are imported, and the
+ * supplier lifecycle statuses Qonto supports (rejection, payment) are sent back. Customer invoices are not
+ * sent through Qonto by this provider.
+ *
+ * There is no OAuth here: the authentication is the Qonto API key managed by QontoSync (QontoApi), which
+ * stays the single owner of the credentials and of every HTTP call to Qonto.
+ */
+class QontoPDPProvider extends AbstractPDPProvider
+{
+	/**
+	 * @var string		Name
+	 */
+	public $name = 'Qonto';
+
+	/**
+	 * @var string		Help to get credentials and set up the provider configuration.
+	 */
+	public $helpToGetCredentials = '';
+
+	/**
+	 * Highest number of list pages (100 invoices each) a single synchronization walks through.
+	 * A backstop reported to the operator, not a business rule.
+	 *
+	 * @const int
+	 */
+	const MAX_SYNC_BATCHES = 50;
+
+	/**
+	 * Reason codes Qonto accepts to reject a French e-invoice (AFNOR codes).
+	 *
+	 * @const string[]
+	 */
+	const QONTO_REJECT_REASON_CODES = array(
+		'TX_TVA_ERR', 'MONTANTTOTAL_ERR', 'CALCUL_ERR', 'NON_CONFORME', 'DOUBLON', 'DEST_ERR', 'TRANSAC_INC',
+		'EMMET_INC', 'CONTRAT_TERM', 'DOUBLE_FACT', 'CMD_ERR', 'ADR_ERR', 'REF_CT_ABSENT'
+	);
+
+	/** @var QontoApi|null Client of the Qonto API (credentials of QontoSync) */
+	private $qontoApi = null;
+
+	/** @var QontoGed|null Downloader of the pre-signed attachment URLs */
+	private $qontoGed = null;
+
+
+	/**
+	 * Constructor
+	 *
+	 * No token to load (the Qonto API key is the credential), and no protocol loaded here.
+	 *
+	 * @param DoliDB $db Database handler
+	 */
+	public function __construct($db)
+	{
+		global $langs;
+
+		parent::__construct($db);
+
+		$langs->load('qontosync@qontosync');
+
+		$this->config = array(
+			'provider_url'  => 'https://qonto.com',
+			'prod_auth_url' => '',
+			'test_auth_url' => '',
+			'prod_api_url'  => QontoApi::BASE_URL_PROD,
+			'test_api_url'  => QontoApi::BASE_URL_SANDBOX,
+			'dol_prefix'    => 'EINVOICING_QONTO',
+			'has_validator' => 0,
+			'live'          => getDolGlobalInt('EINVOICING_LIVE', 0),
+		);
+
+		$this->tokenData = array();
+	}
+
+	/**
+	 * Get the Qonto API client (created on first use).
+	 *
+	 * @return QontoApi
+	 */
+	private function getApi()
+	{
+		if ($this->qontoApi === null) {
+			$this->qontoApi = new QontoApi();
+		}
+
+		return $this->qontoApi;
+	}
+
+	/**
+	 * Get the downloader of Qonto attachments (created on first use).
+	 *
+	 * @return QontoGed
+	 */
+	private function getGed()
+	{
+		if ($this->qontoGed === null) {
+			$this->qontoGed = new QontoGed($this->db);
+		}
+
+		return $this->qontoGed;
+	}
+
+
+	/**
+	 * Set the setup factory specific to the provider.
+	 *
+	 * No credential field: the Qonto credentials are managed in the setup of QontoSync.
+	 *
+	 * @param FormSetup $formSetup 			The form setup object to initialize
+	 * @param string 	$prefix 			The prefix for configuration keys ('EINVOICING_QONTO_' here)
+	 * @param string 	$prefixenv 			'prod' or 'test', depending on EINVOICING_LIVE
+	 * @param array 	$providersConfig 	The array containing providers configuration
+	 * @param array 	$TFieldProtocols 	The array of available protocols to set in the select field
+	 * @param array 	$TFieldProfiles 	The array of available profiles to set in the select field
+	 * @return void
+	 */
+	public function initFormSetup(&$formSetup, $prefix, $prefixenv, $providersConfig, $TFieldProtocols, $TFieldProfiles)
+	{
+		global $langs;
+
+		$langs->loadLangs(array('qontosync@qontosync', 'einvoicing@einvoicing'));
+
+		$setupUrl = dol_buildpath('/qontosync/admin/setup.php', 1);
+
+		// Shown by admin/setup.php above the form of the provider
+		$this->helpToGetCredentials = '<div class="formborderx info">';
+		$this->helpToGetCredentials .= img_picto('', 'url', 'class="pictofixedwidth"').'<a href="https://app.qonto.com" target="_new" rel="noopener noreferrer">https://app.qonto.com</a>';
+		$this->helpToGetCredentials .= '</div><br>';
+
+		$html = '<div>'.img_picto('', 'setup', 'class="pictofixedwidth"').$langs->trans('QontoPDPCredentialsInfo', '<a href="'.dol_escape_htmltag($setupUrl).'">'.dol_escape_htmltag($langs->transnoentitiesnoconv('QontoSyncSetup')).'</a>').'</div>';
+		$html .= '<div class="margintoponly opacitymedium">'.$langs->trans('QontoPDPReceptionOnlyInfo').'</div>';
+		if (getDolGlobalInt('QONTOSYNC_SANDBOX')) {
+			$html .= '<div class="margintoponly warning">'.img_picto('', 'warning', 'class="pictofixedwidth"').$langs->trans('QontoPDPSandboxWarning').'</div>';
+		}
+		$html .= '<div class="margintoponly opacitymedium">'.$langs->trans('QontoPDPLiveNoEffect').'</div>';
+
+		$item = $formSetup->newItem($prefix.'INFO');
+		$item->nameText = 'Qonto';
+		$item->cssClass = 'minwidth500';
+		$item->fieldOverride = $html;
+		$item->setValueFromPostCallBack(function () {
+			return 0;	// Display only, nothing to save
+		});
+
+		// Actions read by admin/setup.php (call<prefix>HEALTHCHECK, call<prefix>REMOTEINFO)
+		$item = $formSetup->newItem($prefix.'ACTIONS');
+		$item->nameText = "&nbsp;";
+		$item->cssClass = 'minwidth500';
+		$item->fieldOverride = '<a class="reposition" href="'.$_SERVER["PHP_SELF"].'?action=call'.$prefix.'HEALTHCHECK&token='.newToken().'"><i class="fa fa-heartbeat pictofixedwidth centerimp"></i>'.$langs->trans('testConnection').' (Healthcheck)</a>';
+		$item->fieldOverride .= ' - <a class="reposition" href="'.$_SERVER["PHP_SELF"].'?action=call'.$prefix.'REMOTEINFO&token='.newToken().'"><i class="fa fa-info-circle pictofixedwidth centerimp"></i>'.$langs->trans('showRemoteInfo').'</a><br>';
+		$item->setValueFromPostCallBack(function () {
+			return 0;	// Display only, nothing to save
+		});
+	}
+
+
+	/**
+	 * Validate configuration parameters before API calls.
+	 *
+	 * Qonto has no token: the configuration is valid as soon as the slug and the API key of QontoSync are set.
+	 * Same answer whatever the mode.
+	 *
+	 * @param 	int		$mode 	Not used (0 or 1)
+	 * @return 	bool 			True if configuration is valid.
+	 */
+	public function validateConfiguration($mode = 1)
+	{
+		global $langs;
+
+		if (!$this->getApi()->isConfigured()) {
+			$this->errors[] = $langs->trans('QontoPDPConfigMissing');
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * A Qonto API key never expires, so there is never a token to refresh.
+	 *
+	 * @return boolean	Always false
+	 */
+	public function isTokenExpired()
+	{
+		return false;
+	}
+
+	/**
+	 * There is no access token with Qonto: the API key of QontoSync is used.
+	 *
+	 * @return string|null 		Always null
+	 */
+	public function getAccessToken()
+	{
+		global $langs;
+
+		$this->error = $langs->trans('QontoPDPNoTokenNeeded');
+		$this->errors[] = $this->error;
+
+		return null;
+	}
+
+	/**
+	 * There is no access token with Qonto: the API key of QontoSync is used.
+	 *
+	 * @return string|null 		Always null
+	 */
+	public function refreshAccessToken()
+	{
+		return $this->getAccessToken();
+	}
+
+
+	/**
+	 * Perform a health check call for the provider endpoint.
+	 *
+	 * @return array{status_code:int,message:string}	Result of the check
+	 */
+	public function checkHealth()
+	{
+		global $langs;
+
+		$api = $this->getApi();
+
+		if (!$api->isConfigured()) {
+			return $this->healthFailure(400, $langs->trans('QontoPDPConfigMissing'));
+		}
+
+		if ($api->testConnection() === false) {
+			return $this->healthFailure(502, $langs->trans('QontoPDPHealthFailed').' ('.$api->error.')');
+		}
+
+		if ($api->isSandbox()) {
+			// The e-invoicing endpoints do not exist in the Qonto sandbox: the connection works, the reception does not.
+			return $this->healthFailure(412, $langs->trans('QontoPDPHealthSandbox'));
+		}
+
+		$settings = $api->getEInvoicingSettings();
+		if (!is_array($settings)) {
+			return $this->healthFailure(502, $langs->trans('QontoPDPHealthSettingsFailed').' ('.$api->error.')');
+		}
+
+		list($receiving, $sending) = $this->extractEInvoicingStatuses($settings);
+
+		$message = $langs->trans('APApiReachable', $this->name).' - receiving_status: '.dol_escape_htmltag($receiving).' / sending_status: '.dol_escape_htmltag($sending);
+		if (strtolower($receiving) !== 'enabled') {
+			$message .= ' - '.$langs->trans('QontoPDPReceivingNotEnabled');
+		}
+
+		return array('status_code' => 200, 'message' => $message);
+	}
+
+	/**
+	 * Build a failed health check result. The setup page only prints a generic message for a failure,
+	 * so the cause is also pushed to the event messages.
+	 *
+	 * @param int    $statusCode Status code to report
+	 * @param string $message    Cause
+	 * @return array{status_code:int,message:string}
+	 */
+	private function healthFailure($statusCode, $message)
+	{
+		$this->errors[] = $message;
+		setEventMessages($message, null, 'errors');
+
+		return array('status_code' => $statusCode, 'message' => $message);
+	}
+
+	/**
+	 * Read the receiving and sending statuses from the answer of the e-invoicing settings endpoint.
+	 *
+	 * @param array $settings Decoded answer
+	 * @return string[]       array(receiving_status, sending_status)
+	 */
+	private function extractEInvoicingStatuses(array $settings)
+	{
+		$source = isset($settings['einvoicing_settings']) && is_array($settings['einvoicing_settings']) ? $settings['einvoicing_settings'] : $settings;
+
+		return array((string) ($source['receiving_status'] ?? ''), (string) ($source['sending_status'] ?? ''));
+	}
+
+	/**
+	 * Retrieve and format remote account/company information from Qonto, for display to the user.
+	 *
+	 * @return array{status_code:int,message:string}
+	 */
+	public function getRemoteInfo()
+	{
+		global $langs;
+
+		$api = $this->getApi();
+
+		if (!$api->isConfigured()) {
+			return array('status_code' => 400, 'message' => $langs->trans('QontoPDPConfigMissing'));
+		}
+
+		$organization = $api->getOrganization();
+		if (!is_array($organization)) {
+			return array('status_code' => 502, 'message' => $langs->trans('QontoPDPHealthFailed').' ('.dol_escape_htmltag($api->error).')');
+		}
+
+		$lines = array();
+		$name = (string) ($organization['legal_name'] ?? ($organization['name'] ?? ''));
+		$lines[] = $langs->trans('QontoPDPOrganization').': <b>'.dol_escape_htmltag($name !== '' ? $name : (string) ($organization['slug'] ?? '')).'</b>'
+			.(!empty($organization['slug']) ? ' ('.dol_escape_htmltag((string) $organization['slug']).')' : '')
+			.(!empty($organization['legal_country']) ? ' - '.dol_escape_htmltag((string) $organization['legal_country']) : '');
+
+		$lines[] = $langs->trans('QontoPDPEnvironment').': '.dol_escape_htmltag($api->isSandbox() ? 'Sandbox' : 'Production');
+
+		if ($api->isSandbox()) {
+			$lines[] = $langs->trans('QontoPDPHealthSandbox');
+		} else {
+			$settings = $api->getEInvoicingSettings();
+			if (is_array($settings)) {
+				list($receiving, $sending) = $this->extractEInvoicingStatuses($settings);
+				$lines[] = $langs->trans('QontoPDPReceivingStatus').': <b>'.dol_escape_htmltag($receiving !== '' ? $receiving : '-').'</b>';
+				$lines[] = $langs->trans('QontoPDPSendingStatus').': <b>'.dol_escape_htmltag($sending !== '' ? $sending : '-').'</b>';
+			} else {
+				$lines[] = $langs->trans('QontoPDPHealthSettingsFailed').' ('.dol_escape_htmltag($api->error).')';
+			}
+		}
+
+		return array('status_code' => 200, 'message' => implode('<br>', $lines));
+	}
+
+
+	/**
+	 * Call the Qonto API (every HTTP call of this provider goes through here, so the call log is complete).
+	 *
+	 * @param string 						$resource 	    Resource relative URL, without leading slash (e.g. 'v2/supplier_invoices?per_page=100')
+	 * @param 'POST'|'GET'|'HEAD'|'PUT'|'PUTALREADYFORMATED'|'POSTALREADYFORMATED'|'DELETE'|'PATCH' $method	HTTP method
+	 * @param string|array|false 			$options 	    Body of the request (array, or JSON encoded string)
+	 * @param array<string, string>			$extraHeaders   Optional additional headers (name => value)
+	 * @param string|null					$callType       Functional type of the API call for logging purposes
+	 * @return array{status_code:int,response:null|string|array<string,mixed>,call_id:null|string,errorMessage?:string}
+	 */
+	public function callApi($resource, $method, $options = false, $extraHeaders = [], $callType = '')
+	{
+		$method = strtoupper((string) $method);
+		$method = preg_replace('/ALREADYFORMATED$/', '', $method);
+
+		$headers = array();
+		foreach ((array) $extraHeaders as $headerName => $headerValue) {
+			$headers[] = $headerName.': '.$headerValue;
+		}
+
+		$body = null;
+		if (is_array($options)) {
+			$body = $options;
+		} elseif (is_string($options) && $options !== '') {
+			$body = $options;
+			$headers[] = 'Content-Type: application/json';
+		}
+
+		$result = $this->getApi()->request($method, '/'.ltrim((string) $resource, '/'), array(), $body, $headers);
+
+		$response = ($result['data'] !== null) ? $result['data'] : $result['content'];
+
+		// Record the call, so it shows up in the "API calls" list of the module. The Qonto trace id is kept
+		// as request id, it is what Qonto support asks for.
+		$logres = $this->logCall($callType ?: 'qonto_api', (string) $resource, $method, (is_array($body) ? $body : (string) $body), $response, (int) $result['status_code'], (string) $result['trace_id']);
+
+		$return = array('status_code' => (int) $result['status_code'], 'response' => $response, 'call_id' => $logres['call_id'] ?? null);
+		if ($result['error'] !== '') {
+			$return['errorMessage'] = $this->extractErrorMessage($result);
+		}
+
+		return $return;
+	}
+
+	/**
+	 * Build a readable error message from a failed call of QontoApi::request().
+	 *
+	 * @param array{status_code:int,content:string,data:?array,trace_id:string,error:string} $result Result of the call
+	 * @return string
+	 */
+	private function extractErrorMessage(array $result)
+	{
+		$detail = '';
+		$data = $result['data'];
+		if (is_array($data)) {
+			if (!empty($data['errors']) && is_array($data['errors'])) {
+				$messages = array();
+				foreach ($data['errors'] as $err) {
+					if (is_array($err)) {
+						$messages[] = trim((string) ($err['detail'] ?? ($err['message'] ?? ($err['code'] ?? ''))));
+					} elseif (is_string($err)) {
+						$messages[] = $err;
+					}
+				}
+				$detail = implode(' | ', array_filter($messages));
+			} elseif (!empty($data['message']) && is_string($data['message'])) {
+				$detail = $data['message'];
+			} elseif (!empty($data['error']) && is_string($data['error'])) {
+				$detail = $data['error'];
+			}
+		}
+
+		return trim($result['error'].($detail !== '' ? ' - '.$detail : ''));
+	}
+
+
+	/**
+	 * Send an electronic invoice. Not supported: this provider only receives supplier e-invoices.
+	 *
+	 * @param  Facture $object 	Invoice object
+	 * @return string|false		Always false
+	 */
+	public function sendInvoice($object)
+	{
+		global $langs;
+
+		$this->errors[] = $langs->trans('QontoPDPSendInvoiceNotSupported');
+
+		return false;
+	}
+
+
+	/**
+	 * Get the Qonto UUID of a supplier invoice: the flow id of the document EInvoicing stored for it,
+	 * else the ref_ext of the invoice (set by the former QontoSync import and by this provider).
+	 *
+	 * @param  FactureFournisseur $object Supplier invoice
+	 * @return string                      UUID, empty if unknown
+	 */
+	private function findQontoUuid($object)
+	{
+		global $conf;
+
+		$uuidRegex = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+
+		$sql = "SELECT flow_id FROM ".$this->db->prefix()."einvoicing_document";
+		$sql .= " WHERE fk_element_type = 'invoice_supplier'";
+		$sql .= " AND fk_element_id = ".((int) $object->id);
+		$sql .= " AND provider = '".$this->db->escape($this->getProviderCode())."'";
+		$sql .= " AND entity = ".((int) $conf->entity);
+		$sql .= " ORDER BY rowid DESC";
+		$sql .= $this->db->plimit(1);
+
+		$resql = $this->db->query($sql);
+		if ($resql) {
+			$obj = $this->db->fetch_object($resql);
+			$this->db->free($resql);
+			if ($obj && preg_match($uuidRegex, (string) $obj->flow_id)) {
+				return (string) $obj->flow_id;
+			}
+		} else {
+			dol_syslog(__METHOD__." ".$this->db->lasterror(), LOG_ERR);
+		}
+
+		$refExt = trim((string) ($object->ref_ext ?? ''));
+		if ($refExt !== '' && preg_match($uuidRegex, $refExt)) {
+			return $refExt;
+		}
+
+		return '';
+	}
+
+	/**
+	 * Provider code stored in the tables of EInvoicing ('QONTO').
+	 *
+	 * @return string
+	 */
+	private function getProviderCode()
+	{
+		return (string) preg_replace('/ViaPartner$/', '', (string) ($this->providerName ?: 'QONTO'));
+	}
+
+	/**
+	 * Send status message of an invoice to Qonto (lifecycle of the supplier e-invoice).
+	 *
+	 * Supported: 210 (refused, rejects the invoice), 211 and 212 (payment sent / paid, marks it as paid).
+	 * Qonto has no equivalent for the other statuses.
+	 *
+	 * @param mixed		$object			Invoice object (SupplierInvoice)
+	 * @param int		$statusCode		Status code to send
+	 * @param string	$reasonCode		Reason code to send (optional)
+	 * @param array{amount?:float,date?:int|string,reason?:string} $paymentData Payment data, 'date' is the date of the payment (timestamp or YYYY-MM-DD)
+	 * @return array{res:int, message:string}	'res' 1 on success, -1 on failure
+	 */
+	public function sendStatusMessage($object, $statusCode, $reasonCode = '', $paymentData = array())
+	{
+		global $langs, $db;
+
+		$langs->loadLangs(array('qontosync@qontosync', 'einvoicing@einvoicing'));
+
+		if (!is_object($object) || $object->element !== 'invoice_supplier') {
+			return array('res' => -1, 'message' => $langs->trans('QontoPDPStatusOnlySupplierInvoices'));
+		}
+
+		if ($reasonCode == '-1') {
+			$reasonCode = '';
+		}
+		$statusCode = (int) $statusCode;
+
+		$uuid = $this->findQontoUuid($object);
+		if ($uuid === '') {
+			return array('res' => -1, 'message' => $langs->trans('QontoPDPInvoiceUnknown', (string) $object->ref));
+		}
+
+		$api = $this->getApi();
+		if (!$api->isConfigured()) {
+			return array('res' => -1, 'message' => $langs->trans('QontoPDPConfigMissing'));
+		}
+
+		$einvoicing = new EInvoicing($db);
+		$statusLabel = $einvoicing->getStatusLabel($statusCode);
+
+		if ($statusCode == EInvoicing::STATUS_REFUSED) {
+			// Qonto requires a valid AFNOR reason code to reject a French e-invoice (since 2026-09-01). Its list is
+			// a subset of the one of EInvoicing for the status "Refused", with the very same codes.
+			$code = (string) $reasonCode;
+			if ($code === '') {
+				return array('res' => -1, 'message' => $langs->trans('QontoPDPRejectReasonRequired'));
+			}
+			if (!in_array($code, self::QONTO_REJECT_REASON_CODES, true)) {
+				return array('res' => -1, 'message' => $langs->trans('QontoPDPRejectReasonNotSupported', $code));
+			}
+
+			$note = $code;
+			if (!empty(EInvoicing::REASONS[$code]['label'])) {
+				$note = $langs->transnoentitiesnoconv(EInvoicing::REASONS[$code]['label']);
+				if ($note === EInvoicing::REASONS[$code]['label']) {
+					$note = $code;
+				}
+			}
+
+			$response = $this->callApi(
+				'v2/supplier_invoices/'.rawurlencode($uuid).'/reject',
+				'POST',
+				array('supplier_invoice' => array('declined_note' => $note, 'declined_reason_code' => $code)),
+				array(),
+				'send_status_message'
+			);
+		} elseif ($statusCode == EInvoicing::STATUS_PAYMENT_SENT || $statusCode == EInvoicing::STATUS_PAID) {
+			$paymentDate = dol_print_date(dol_now(), 'dayrfc');
+			if (!empty($paymentData['date'])) {
+				if (is_numeric($paymentData['date'])) {
+					$paymentDate = dol_print_date((int) $paymentData['date'], 'dayrfc');
+				} elseif (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', (string) $paymentData['date'])) {
+					$paymentDate = (string) $paymentData['date'];
+				}
+			}
+
+			$response = $this->callApi(
+				'v2/supplier_invoices/'.rawurlencode($uuid).'/mark_as_paid',
+				'POST',
+				array('supplier_invoice' => array('payment_date' => $paymentDate)),
+				array(),
+				'send_status_message'
+			);
+		} else {
+			return array('res' => -1, 'message' => $langs->trans('QontoPDPStatusNotSupported', $statusLabel ?: (string) $statusCode));
+		}
+
+		if ($response['status_code'] < 200 || $response['status_code'] >= 300) {
+			$message = $langs->trans('QontoPDPStatusSendFailed', $this->name, (int) $response['status_code'], $response['errorMessage'] ?? 'No message');
+			$this->errors[] = $message;
+			return array('res' => -1, 'message' => $message);
+		}
+
+		// Qonto answers synchronously: the status is accepted. Record it the way the other providers do.
+		$rowid = $einvoicing->storeStatusMessage($object->id, $object->element, $statusCode, '', 'out', $uuid, '', '', null, (string) $reasonCode);
+		if ($rowid > 0) {
+			$einvoicing->updateStatusMessageValidation($rowid, '', 'Ok', '');
+		} else {
+			dol_syslog(__METHOD__." Failed to store the status message of supplier invoice ".$object->id, LOG_WARNING);
+		}
+
+		$eventLabel = "EINVOICING - ".$langs->transnoentitiesnoconv("SendingStatus").' ['.$statusLabel.']';
+		$eventMessage = "EINVOICING - ".$langs->transnoentitiesnoconv("SendingStatus")." (From sendStatusMessage) - [Dolibarr: ".$statusLabel.", ".$this->name.": Ok]";
+		if ($this->addEvent('STATUS', $eventLabel, $eventMessage, $object) < 0) {
+			dol_syslog(__METHOD__." Failed to log event for supplier invoice ".$object->id, LOG_WARNING);
+		}
+
+		return array('res' => 1, 'message' => '');
+	}
+
+
+	/**
+	 * Send a sample electronic invoice for testing purposes.
+	 *
+	 * Qonto receives only: the sample can be generated, never sent.
+	 *
+	 * @param 	int 			$onlymake		1=to only make the sample
+	 * @return 	array|int						Array of messages, 0 on failure.
+	 */
+	public function sendSampleInvoice($onlymake = 0)
+	{
+		global $langs;
+
+		$outputLog = array();
+
+		$einvoicing = new EInvoicing($this->db);
+
+		try {
+			if (empty($this->exchangeProtocol)) {
+				$exchangeProtocolConf = getDolGlobalString('EINVOICING_PROTOCOL');
+				$ProtocolManager = new ProtocolManager($this->db);
+				$this->exchangeProtocol = $ProtocolManager->getProtocol($exchangeProtocolConf);
+			}
+
+			if ((float) DOL_VERSION < 24.0) {
+				$resarray = $this->exchangeProtocol->generateSampleInvoiceOld($einvoicing);
+			} else {
+				$resarray = $this->exchangeProtocol->generateSampleInvoice($einvoicing);
+			}
+			if ($resarray === -1) {
+				$this->errors[] = $this->exchangeProtocol->error;
+				return 0;
+			}
+			$invoice_path = (string) $resarray['path'];
+			$ref = $resarray['ref'];
+		} catch (Exception $e) {
+			$this->errors[] = $e->getMessage();
+			return 0;
+		}
+
+		if (empty($ref) || empty($invoice_path)) {
+			$this->errors[] = 'Failed to generate the sample invoice';
+			return 0;
+		}
+
+		$outputLog[] = "Sample invoice generated successfully: ".$invoice_path;
+
+		if ($onlymake) {
+			return $outputLog;
+		}
+
+		$this->errors[] = $langs->trans('QontoPDPSendInvoiceNotSupported');
+
+		return 0;
+	}
+
+	/**
+	 * Validate an electronic invoice file. Qonto has no validator.
+	 *
+	 * @param 	int 	$idinvoice 	ID of the invoice to check
+	 * @param 	string 	$filePath 	Path to the invoice file to validate
+	 * @return 	array{res:int,message:string}	Validation result
+	 */
+	public function validateEInvoiceFile($idinvoice, $filePath)
+	{
+		global $langs;
+
+		return array('res' => -1, 'message' => $langs->trans('NoAvailableValidatorforThisAccessPoint'));
+	}
+
+
+	/**
+	 * Synchronize flows with Qonto: the supplier e-invoices received by the platform.
+	 *
+	 * Same contract as SuperPDPProvider::syncFlows(). The flow id is the UUID of the Qonto supplier invoice.
+	 *
+	 * @param   int   $syncFromDate     Timestamp from which to start synchronization. If 0, begins from epoch.
+	 * @param   int   $limit            Maximum number of flows to synchronize. 0 means no limit.
+	 * @return 	bool|array{res:int, messages:string[], totalFlows?:?int, alreadyExist?:int, syncedFlows?:int, batchlimit?:int, actions?:array<string,array{actionurl:string,actioncode:string,action:string,businessmessage:string}>, details?:string[], errors?:string[]}
+	 */
+	public function syncFlows($syncFromDate = 0, $limit = 0)
+	{
+		global $db, $conf, $langs, $user;
+		global $form;
+
+		$langs->loadLangs(array('qontosync@qontosync', 'einvoicing@einvoicing'));
+
+		if (!is_object($form)) {
+			require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+			$form = new Form($db);
+		}
+
+		// Start the run with a clean "last unprocessed invoice" diagnostic; failed flows re-create it.
+		$this->clearIncomingDiagnosticFiles();
+
+		$results_messages = array();	// result message (technical error)
+		$error_messages = array();		// subset of the above holding only what made the run fail
+		$actions = array();				// business message (manual action to do)
+
+		self::$EINVOICING_LAST_IMPORT_KEY = dol_print_date(dol_now(), 'dayhourlog');
+
+		$batchlimit = $limit;			// What the operator asked for, kept for the recap
+		$maxToProcess = $limit;			// Ceiling on flows actually synchronized, 0 for none
+		$totalFlows = null;
+		$error = 0;
+		$alreadyExist = 0;
+		$syncedFlows = 0;
+		$postponedFlows = 0;	// Flows left unread on purpose, retried on the next run (see 'postponeflow')
+		$pendingQueued = 0;		// Flows recorded in the manual-action queue instead of aborting the whole run
+		$providershort = $this->getProviderCode();
+		dol_include_once('/einvoicing/class/einvoicingsyncpending.class.php');
+		$syncPending = new EInvoicingSyncPending($db);
+		$call_id = null;
+		$i = 0;
+		$flow = null;
+
+		if (!$this->validateConfiguration()) {
+			$errormessage = $langs->trans('QontoPDPConfigMissing');
+			$results_messages[] = $errormessage;
+			$error_messages[] = $errormessage;
+			return array('res' => 0, 'messages' => $results_messages, 'errors' => $error_messages);
+		}
+
+		// 1. List the supplier e-invoices received by Qonto, updated since the last synchronization
+		$batchSize = 100;
+		$baseResource = 'v2/supplier_invoices?filter[source][]=e_invoicing&per_page='.$batchSize;
+		if ($syncFromDate > 0) {
+			$baseResource .= '&filter[updated_at_from]='.rawurlencode(dol_print_date((int) $syncFromDate, 'dayhourrfc', 'gmt'));
+		}
+
+		dol_syslog(__METHOD__ . " syncFlows start from " . ($syncFromDate > 0 ? dol_print_date($syncFromDate, 'standard') : 'epoch') . " limit " . $limit, LOG_DEBUG, 0, "_einvoicing");
+
+		$results = array();
+		$page = 1;
+		$batchNumber = 0;
+		while ($page) {
+			$batchNumber++;
+			if ($batchNumber > self::MAX_SYNC_BATCHES) {
+				$results_messages[] = "Stopped after " . self::MAX_SYNC_BATCHES . " pages, the window still holds invoices. Run the synchronization again to continue.";
+				break;
+			}
+
+			// Only the first call is typed as a synchronization: it creates the Call row the whole run is reported on.
+			$response = $this->callApi($baseResource.'&page='.$page, 'GET', false, array(), ($batchNumber == 1 ? "synchronization" : "synchronization_page"));
+
+			if ($response['status_code'] != 200 || !is_array($response['response'])) {
+				$errormessage = "Failed to retrieve flows for synchronization." . ' (HTTP ' . $response['status_code'] . (empty($response['errorMessage']) ? '' : ' - ' . $response['errorMessage']) . ')';
+				$this->errors[] = $errormessage;
+				$results_messages[] = $errormessage;
+				$error_messages[] = $errormessage;
+
+				dol_syslog(__METHOD__ . " Failed to retrieve the list of flows for synchronization.", LOG_DEBUG, 0, "_einvoicing");
+				return array('res' => 0, 'messages' => $results_messages, 'errors' => $error_messages);
+			}
+
+			if ($batchNumber == 1) {
+				$call_id = $response['call_id'] ?? null;
+			}
+
+			$items = $response['response']['supplier_invoices'] ?? array();
+			if (is_array($items)) {
+				foreach ($items as $item) {
+					if (is_array($item) && !empty($item['id']) && ($item['status'] ?? '') !== 'discarded') {
+						$results[] = $item;
+					}
+				}
+			}
+
+			$next = $response['response']['meta']['next_page'] ?? null;
+			$page = (!empty($next) && (int) $next > $page) ? (int) $next : 0;
+		}
+
+		// The API is asked for an ascending order but the flows are sorted here anyway: the cursor of the next
+		// run is the last updated date stored, an unordered batch would make it skip flows.
+		usort($results, function ($a, $b) {
+			return $this->updatedAtTimestamp($a['updated_at'] ?? '') <=> $this->updatedAtTimestamp($b['updated_at'] ?? '');
+		});
+
+		// 2. Clean already processed flows from the list
+		$alreadyProcessedFlowIds = array();
+		$sanitizedFlowIds = array();
+		foreach ($results as $result) {
+			$sanitizedFlowIds[] = "'" . $db->escape((string) $result['id']) . "'";
+		}
+		foreach (array_chunk($sanitizedFlowIds, 500) as $chunk) {
+			$sql = "SELECT flow_id FROM " . $db->prefix() . "einvoicing_document";
+			$sql .= " WHERE flow_id IN (" . implode(',', $chunk) . ")";
+			$sql .= " AND provider = '" . $db->escape($providershort) . "'";
+			$sql .= " AND entity = " . ((int) $conf->entity);
+			$resql = $db->query($sql);
+			if ($resql) {
+				while ($obj = $db->fetch_object($resql)) {
+					$alreadyProcessedFlowIds[$obj->flow_id] = $obj->flow_id;
+				}
+			} else {
+				$errormessage = "Failed to retrieve from database the list of flows already processed. ".$db->lasterror();
+				$this->errors[] = $errormessage;
+				$results_messages[] = $errormessage;
+				$error_messages[] = $errormessage;
+
+				dol_syslog(__METHOD__ . " Failed to retrieve flows already processed among the list of flows received. ".$db->lasterror(), LOG_DEBUG, 0, "_einvoicing");
+				return array('res' => 0, 'messages' => $results_messages, 'errors' => $error_messages);
+			}
+		}
+
+		// 3. Loop on each flow received in list
+		foreach ($results as $qontoInvoice) {
+			$i++;
+
+			$flow = array(
+				'flowId' => (string) $qontoInvoice['id'],
+				'flowDirection' => 'In',
+				'flowType' => 'SupplierInvoice',
+				'trackingId' => (string) ($qontoInvoice['invoice_number'] ?? ''),
+				'updatedAt' => (string) ($qontoInvoice['updated_at'] ?? ''),
+			);
+
+			if (isset($alreadyProcessedFlowIds[$flow['flowId']])) {
+				dol_syslog(__METHOD__ . " #" . $i . " Flow " . $flow['flowId'] . " already processed, discard it.", LOG_DEBUG, 0, "_einvoicing");
+				$alreadyExist++;
+				continue;
+			}
+
+			$rescode = '';
+			try {
+				dol_syslog(__METHOD__ . " #" . $i . " Process flow " . $flow['flowId'], LOG_DEBUG, 0, "_einvoicing");
+
+				// Do a unitary sync of flow $flow['flowId']
+				$res = $this->syncFlow($flow['flowId'], $call_id);
+
+				// If res < 0, rollback
+				if ($res['res'] < 0) {
+					if (getDolGlobalInt('EINVOICING_ENABLE_POSTPONE_FLOWS') && !empty($res['postponeflow'])) {
+						// Nothing was stored for this flow: it stays pending and the next synchronization will try it
+						// again, so no invoice is lost. Report it with the action to do and carry on.
+						$actions[$res['actioncode']] = array(
+							'actionurl' => ($res['actionurl'] ?? ''),
+							'actioncode' => $res['actioncode'],
+							'action' => $res['action'],
+							'businessmessage' => (empty($res['businessmessage']) ? $langs->trans("CantReadTheDocumentOfTheImportedInvoice", $flow['flowId']) : $res['businessmessage'])
+								. $form->textwithpicto('', "ERROR_SYNCFLOW - Failed to synchronize flow " . $flow['flowId'] . ": " . $res['message'], 1, 'help', '', 0, 2, 'help')
+						);
+
+						dol_syslog(__METHOD__ . " Flow " . $flow['flowId'] . " postponed: " . $res['message'], LOG_WARNING, 0, "_einvoicing");
+						$results_messages[] = "Flow " . dol_escape_htmltag((string) $flow['flowId']) . " postponed, it will be retried on the next synchronization: " . $res['message'];
+
+						$postponedFlows++;
+						continue;
+					}
+
+					if (isset($res['action']) && $res['action'] != '') {	// Save the business errors if it is
+						$rescode = $res['actioncode'] ?? '0';
+						$actions[$rescode] = array(
+							'actionurl' => $res['actionurl'] ?? '',
+							'actioncode' => ($res['actioncode'] ?? '0'),
+							'action' => $res['action'],
+							'actiondata' => $res['actiondata'] ?? array()
+						);
+						// Some error return directly the business action to do.
+						if (!empty($res['businessmessage'])) {
+							$actions[$rescode]['businessmessage'] = $res['businessmessage'] . $form->textwithpicto('', "ERROR_SYNCFLOW - Failed to synchronize flow " . $flow['flowId'] . ": " . $res['message'], 1, 'help', '', 0, 2, 'help');
+						}
+
+						// Complete the $actions array with the Business error message for common known cases.
+						$technicalTip = $form->textwithpicto('', "ERROR_SYNCFLOW - Failed to synchronize flow " . $flow['flowId'] . ": " . $res['message'], 1, 'help', '', 0, 2, 'help');
+						if ($rescode == 'THIRDPARTY_NOT_FOUND') {
+							$infostring = '';
+							foreach ($res['actiondata'] ?? [] as $datakey => $dataval) {
+								if ($datakey && $dataval && in_array($datakey, array('name', 'email', 'vatnumber', 'idprof1'))) {
+									$transdatakey = ucfirst($datakey);
+									if ($transdatakey == 'Vatnumber') {
+										$transdatakey = 'VATIntraShort';
+									}
+									if ($transdatakey == 'Idprof1') {
+										$transdatakey = 'ProfId1';
+									}
+									$infostring .= ($infostring ? ', ' : '');
+									$infostring .= $langs->transnoentitiesnoconv($transdatakey);
+									$infostring .= ': '.$dataval;
+								}
+							}
+							$actions[$rescode]['businessmessage'] = $langs->trans("CantFindThirdpartyFromTheImportedInvoice", $infostring) . $technicalTip;
+						}
+						if ($rescode == 'THIRDPARTY_DUPLICATE_VAT') {
+							$actions[$rescode]['businessmessage'] = $langs->trans("SuppliersWithDuplicateVATCode", $res['actiondata']['vatnumber'] ?? '') . $technicalTip;
+						}
+						if ($rescode == 'THIRDPARTY_DUPLICATE_SUPPLIER_CODE') {
+							$actions[$rescode]['businessmessage'] = $langs->trans("SuppliersWithDuplicateCode", $res['actiondata']['suppliercode'] ?? '') . $technicalTip;
+						}
+						if ($rescode == 'PRODUCT_NOT_FOUND') {
+							$langs->load("products");
+							$infostring = '';
+							if (!empty($res['actiondata']['socid'])) {
+								$tmpthirdparty = new Societe($db);
+								$tmpthirdparty->fetch($res['actiondata']['socid']);
+								$infostring .= $langs->transnoentitiesnoconv("Supplier") . ': ' . $tmpthirdparty->name;
+							}
+							foreach ($res['actiondata'] ?? [] as $datakey => $dataval) {
+								if ($datakey && $dataval && in_array($datakey, array('supplierref', 'label'))) {
+									$transdatakey = ucfirst($datakey);
+									if ($transdatakey == 'Supplierref') {
+										$transdatakey = 'SupplierRef';
+									}
+									if ($transdatakey == 'Label') {
+										$transdatakey = 'ProductLabel';
+									}
+									$infostring .= ($infostring ? ', ' : '');
+									$infostring .= $langs->transnoentitiesnoconv($transdatakey);
+									$infostring .= ': '.$dataval;
+								}
+							}
+							$actions[$rescode]['businessmessage'] = $langs->trans("CantFindProductFromTheImportedInvoice", $infostring) . $technicalTip;
+						}
+					}
+
+					// Opt-in skip-and-continue queue (hidden option EINVOICING_ENABLE_MANUAL_ACTION_QUEUE), same as the other providers.
+					if (getDolGlobalInt('EINVOICING_ENABLE_MANUAL_ACTION_QUEUE')
+						&& in_array($rescode, array('THIRDPARTY_NOT_FOUND', 'PRODUCT_NOT_FOUND', 'DEFAULT_ROUTING_MIXED_UNSET', 'SUPPLIER_INVOICE_FOUND_WITH_BAD_AMOUNT'))) {
+						$manualactions = array();
+						if (!empty($res['allactiondata']) && is_array($res['allactiondata'])) {
+							foreach ($res['allactiondata'] as $akey => $adata) {
+								if (!empty($adata['url'])) {
+									$manualactions[] = array('key' => $akey, 'url' => $adata['url'], 'label' => ($adata['label'] ?? ''));
+								}
+							}
+						} elseif (!empty($res['actionurl'])) {
+							$manualactions[] = array('key' => ($rescode == 'THIRDPARTY_NOT_FOUND' ? 'createthirdparty' : 'create'), 'url' => $res['actionurl'], 'label' => '');
+						}
+						$syncPending->queueFromFlow($flow, $providershort, $rescode, ($res['message'] ?? ''), $manualactions, $user, ($res['action'] ?? ''), ($res['actiondata'] ?? array()));
+						dol_syslog(__METHOD__ . " Flow " . $flow['flowId'] . " queued for manual action (" . $rescode . "), synchronization continues.", LOG_WARNING, 0, "_einvoicing");
+						$results_messages[] = "<span class=\"opacitylow\">Flow " . dol_escape_htmltag((string) $flow['flowId']) . " queued for manual action (" . $rescode . "): " . $res['message'] . "</span>";
+						$pendingQueued++;
+						continue;
+					}
+
+					dol_syslog(__METHOD__ . " Failed to synchronize flow " . $flow['flowId'] . ": " . $res['message'], LOG_DEBUG, 0, "_einvoicing");
+					$errormessage = "ERROR_SYNCFLOW - Failed to synchronize flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . $res['message'];
+					$results_messages[] = $errormessage;
+					$error_messages[] = $errormessage;
+
+					$error++;
+				}
+
+				// If res == 0, commit but count it as already existed
+				if ($res['res'] == 0) {
+					$results_messages[] = "<span class=\"opacitylow\">Flow " . dol_escape_htmltag((string) $flow['flowId']) . " skipped: " . $res['message'] . "</span>";
+					$alreadyExist++;
+				}
+
+				// If res == 1, commit and count as synced
+				if ($res['res'] > 0) {
+					$syncedFlows++;
+				}
+
+				// A flow that finally synchronized (or now already exists) leaves the manual-action queue.
+				if (getDolGlobalInt('EINVOICING_ENABLE_MANUAL_ACTION_QUEUE') && $res['res'] >= 0) {
+					$syncPending->resolveByFlowId($flow['flowId'], $providershort, $user, 'invoice_supplier', ($res['res'] > 0 ? (int) $res['res'] : 0));
+				}
+			} catch (Exception $e) {
+				$errormessage = "Exception occurred while synchronizing flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . dol_escape_htmltag($e->getMessage());
+				$results_messages[] = $errormessage;
+				$error_messages[] = $errormessage;
+				$error++;
+			}
+
+			if ($error > 0) {
+				if (in_array($rescode, array(
+					'THIRDPARTY_NOT_FOUND',
+					'PRODUCT_NOT_FOUND',
+					'DEFAULT_ROUTING_MIXED_UNSET',
+					'THIRDPARTY_DUPLICATE_VAT',
+					'THIRDPARTY_DUPLICATE_SUPPLIER_CODE'
+				))) {
+					$results_messages[] = "Aborting synchronization due to a business error. There is a manual action to do.";
+				} else {
+					$results_messages[] = "Aborting synchronization due to errors.";
+				}
+				break;
+			}
+
+			// The ceiling counts flows actually imported
+			if ($maxToProcess > 0 && $syncedFlows >= $maxToProcess) {
+				break;
+			}
+		}
+
+		$globalres = ($error > 0 ? -1 : 1);
+
+		$globalresultmessage = ($globalres == 1) ? $langs->trans("SyncCompletedSuccessfuly") . ($batchlimit > 0 ? ' <span class="opacitylow">(' . $langs->trans("maxNumberToProcess") . ': ' . $batchlimit . ")</span>" : "") : ($langs->trans("SyncAborted", $i, $limit, ($flow['flowId'] ?? 'N/A')));
+
+		dol_syslog(__METHOD__ . " syncFlows end : " . $globalresultmessage, LOG_DEBUG, 0, "_einvoicing");
+
+		$messages = array();
+		$messages[] = $globalresultmessage;
+		if ($globalres == 1) {
+			if (!is_null($totalFlows)) {
+				$messages[] = $langs->trans("TotalToSync") . ": <b>" . $totalFlows . "</b>";
+			}
+		}
+		$messages[] = $langs->trans("TotalSkippedSync") . ": <b>" . $alreadyExist . "</b> - " . $langs->trans("TotalNewSync") . ": <b>" . $syncedFlows . "</b>";
+		if ($postponedFlows > 0) {
+			$messages[] = $langs->trans("TotalPostponedSync") . ": <b>" . $postponedFlows . "</b>";
+		}
+		if ($pendingQueued > 0) {
+			$messages[] = $langs->trans("TotalQueuedForManualAction") . ": <b>" . $pendingQueued . "</b> "
+				. '<a href="' . dol_buildpath('/einvoicing/sync_pending_list.php', 1) . '" class="paddingleft">' . $langs->trans("GoToPendingQueue") . ' &rarr;</a>';
+		}
+
+		// Processing result that will be saved in DB
+		$processingResult = '';
+		if (!empty($results_messages)) {
+			$processingResult .= implode("<br>----------------------<br>", $results_messages);
+		}
+		$processingResult .= "<br>----------------------<br>" . implode("<br>", $messages);
+		$processingResult = "Processing result:<br>" . $processingResult;
+		$processingResult = $this->makeStorableDebugPayload($processingResult);
+
+		// Save sync recap (only when this sync is attached to a Call row)
+		if ($call_id) {
+			$sql = "UPDATE " . $db->prefix() . "einvoicing_call";
+			$sql .= " SET totalflow = " . (is_null($totalFlows) ? "null" : ((int) $totalFlows)) . ",
+                successflow = " . ((int) $syncedFlows) . ",
+                skippedflow = " . ((int) $alreadyExist) . ",
+                batchlimit = " . ((int) $batchlimit) . ",
+                processing_result = '" . $db->escape($processingResult) . "',
+                    fk_user_modif = " . ((int) $user->id) . "
+            WHERE call_id = '" . $db->escape($call_id) . "'";
+			$db->query($sql);
+		}
+
+		return [
+			'res' => $globalres,
+			'messages' => $messages,
+			'totalFlows' => $totalFlows,
+			'alreadyExist' => $alreadyExist,
+			'syncedFlows' => $syncedFlows,
+			'pendingQueued' => $pendingQueued,
+			'batchlimit' => $batchlimit,
+			'actions' => $actions,
+			'details' => $results_messages,
+			'errors' => $error_messages
+		];
+	}
+
+	/**
+	 * Convert a date returned by Qonto (RFC3339, with or without time zone) into a timestamp.
+	 *
+	 * @param  string $value Date as returned by Qonto
+	 * @return int           Timestamp, 0 if empty or invalid
+	 */
+	private function updatedAtTimestamp($value)
+	{
+		if (empty($value)) {
+			return 0;
+		}
+
+		try {
+			$dt = new DateTimeImmutable((string) $value, new DateTimeZone('UTC'));	// The zone is only used when the value has none
+			return (int) $dt->getTimestamp();
+		} catch (Exception $e) {
+			return 0;
+		}
+	}
+
+
+	/**
+	 * Synchronize one flow: read a received Qonto supplier e-invoice and create the supplier invoice it carries.
+	 *
+	 * @param string 		$flowId        	Flow id: UUID of the Qonto supplier invoice
+	 * @param string|null 	$call_id  		Call ID for logging purposes
+	 * @return array{res:int<-1,1>, message:string, postponeflow?:int, actioncode?:string|null, actionurl?:string|null, action?:string|null, actiondata?:array<string,mixed>, businessmessage?:string}
+	 */
+	public function syncFlow($flowId, $call_id = null)
+	{
+		global $db, $conf, $user, $langs;
+
+		$langs->loadLangs(array('qontosync@qontosync', 'einvoicing@einvoicing'));
+
+		dol_include_once('einvoicing/class/document.class.php');
+		require_once DOL_DOCUMENT_ROOT . '/fourn/class/fournisseur.facture.class.php';
+
+		if (empty(self::$EINVOICING_LAST_IMPORT_KEY)) {
+			self::$EINVOICING_LAST_IMPORT_KEY = dol_print_date(dol_now(), 'dayhourlog');
+		}
+
+		// Ensure einvoicing temp directory is configured
+		if (empty($conf->einvoicing)) {
+			$conf->einvoicing = new stdClass();
+		}
+		if (empty($conf->einvoicing->dir_temp)) {
+			$conf->einvoicing->dir_temp = DOL_DATA_ROOT . '/einvoicing/temp';
+		}
+
+		$flowId = trim((string) $flowId);
+
+		// 1. Metadata of the invoice
+		$response = $this->callApi('v2/supplier_invoices/' . rawurlencode($flowId), 'GET', false, array(), 'get_flow_for_supplier_invoice');
+		if ($response['status_code'] != 200 || !is_array($response['response']) || !is_array($response['response']['supplier_invoice'] ?? null)) {
+			return array('res' => -1, 'message' => "ERROR_FLOW_METADATA Failed to retrieve the Qonto supplier invoice for flowId: " . $flowId . ' (HTTP ' . $response['status_code'] . (empty($response['errorMessage']) ? '' : ' - ' . $response['errorMessage']) . ')');
+		}
+		$qontoInvoice = $response['response']['supplier_invoice'];
+
+		if (($qontoInvoice['status'] ?? '') === 'discarded') {
+			return array('res' => 0, 'message' => "Qonto supplier invoice " . $flowId . " is discarded");
+		}
+
+		$providershort = $this->getProviderCode();
+
+		$document = new Document($this->db);
+		$document->date_creation        = dol_now();
+		$document->fk_user_creat        = $user->id;
+		$document->call_id              = $call_id;		// Call id for unitary fetch
+		$document->flow_id              = $flowId;
+		$document->tracking_idref       = !empty($qontoInvoice['invoice_number']) ? (string) $qontoInvoice['invoice_number'] : ($providershort . ' ' . $flowId);
+		$document->flow_type            = 'SupplierInvoice';
+		$document->flow_direction       = 'In';
+		$document->flow_syntax          = null;
+		$document->flow_profile         = null;
+		$document->processing_rule      = null;
+		$document->ack_status           = 'Ok';
+		$document->ack_reason_code      = null;
+		$document->ack_info             = null;
+		$document->document_body        = null;
+		$document->fk_element_id        = null;
+		$document->fk_element_type      = 'invoice_supplier';
+		$createdTs = $this->updatedAtTimestamp($qontoInvoice['created_at'] ?? '');
+		$updatedTs = $this->updatedAtTimestamp($qontoInvoice['updated_at'] ?? '');
+		$document->submittedat          = $createdTs > 0 ? $createdTs : dol_now();
+		$document->updatedat            = $updatedTs > 0 ? $updatedTs : null;
+		$document->provider             = $providershort ?: null;
+		$document->entity               = $conf->entity;
+		$document->flow_uiid            = null;
+
+		if (getDolGlobalString('EINVOICING_DEBUG_MODE')) {
+			$document->response_for_debug = $this->makeStorableDebugPayload($response['response']);
+		}
+
+		$returnRes = 1;
+		$returnMessage = '';
+
+		// 2. Legacy dedup: an invoice imported by the former QontoSync import already carries the UUID in ref_ext.
+		$legacyId = $this->findLegacyImportedInvoice($flowId);
+		if ($legacyId > 0) {
+			$supplierInvoiceObj = new FactureFournisseur($this->db);
+			$supplierInvoiceObj->fetch($legacyId);
+			$document->fk_element_id = (int) $supplierInvoiceObj->id;
+			$document->tracking_idref = !empty($supplierInvoiceObj->ref) ? $supplierInvoiceObj->ref : $document->tracking_idref;
+			$returnRes = 0;
+			$returnMessage = $langs->trans('QontoPDPAlreadyImported', (string) $supplierInvoiceObj->ref);
+		} else {
+			// 3. Download the document(s) and create the supplier invoice
+			$import = $this->importQontoInvoice($qontoInvoice, $flowId);
+			if ($import['res'] < 0) {
+				return $import;
+			}
+
+			$res = $import['result'];
+
+			$supplierInvoiceObj = new FactureFournisseur($this->db);
+			$supplierInvoiceObj->fetch($res['res']);
+			$document->fk_element_id = !empty($supplierInvoiceObj->id) ? $supplierInvoiceObj->id : 0;
+			$document->tracking_idref = !empty($supplierInvoiceObj->ref) ? $supplierInvoiceObj->ref : 'Error'; // Should always be found here
+			$document->flow_syntax = $import['protocol_name'];
+
+			// The XML kept on the document is informative: a syntax Document::cleanXmlData() cannot handle (UBL read by
+			// the reader of QontoSync) must not prevent the flow from being stored.
+			try {
+				$cleanedXmlData = Document::cleanXmlData($res['xml_data'] ?? '');
+				if (!empty($cleanedXmlData) && Document::checkXmlDataMaxSize($cleanedXmlData)) {
+					$document->xml_data = $cleanedXmlData;
+				}
+			} catch (\Throwable $e) {
+				dol_syslog(__METHOD__ . " XML data of flowId " . $flowId . " not stored on the document: " . $e->getMessage(), LOG_WARNING, 0, "_einvoicing");
+			}
+
+			// Only when this call is what brought the invoice in: a flow read again must not write a second import event.
+			if (!empty($res['created']) && !empty($supplierInvoiceObj->id)) {
+				$this->addSupplierInvoiceImportEvent($supplierInvoiceObj, $document);
+			}
+
+			// Keep the link between the Dolibarr invoice and Qonto: the bank reconciliation of QontoSync relies on it.
+			if (!empty($supplierInvoiceObj->id) && $supplierInvoiceObj->update_ref_ext($flowId) <= 0) {
+				dol_syslog(__METHOD__ . ' update_ref_ext failed for supplier invoice #' . $supplierInvoiceObj->id . ': ' . $supplierInvoiceObj->error, LOG_WARNING);
+			}
+
+			$returnRes = 1;		// If invoice did already exists, we process one more line from list of flows, so we must return 1, even if nothing was done.
+			$returnMessage = "Supplier invoice " . $supplierInvoiceObj->ref . " created or already existing for flowId: " . $flowId . ". " . ($res['message'] ?? '');
+		}
+
+		$resCreate = $document->create($user);
+		if ($resCreate < 0) {
+			return array('res' => -1, 'message' => "Failed to store flow data for flowId: " . $flowId . ". Errors: " . implode(", ", $document->errors));
+		}
+
+		return array('res' => $returnRes, 'message' => $returnMessage);
+	}
+
+	/**
+	 * Find a supplier invoice already imported by QontoSync (before it became an EInvoicing provider):
+	 * it carries the Qonto UUID in ref_ext.
+	 *
+	 * @param  string $uuid Qonto supplier invoice UUID
+	 * @return int          Id of the supplier invoice, 0 if none
+	 */
+	private function findLegacyImportedInvoice($uuid)
+	{
+		$sql = "SELECT f.rowid FROM " . $this->db->prefix() . "facture_fourn AS f";
+		$sql .= " WHERE f.ref_ext = '" . $this->db->escape($uuid) . "'";
+		$sql .= " AND f.entity IN (" . getEntity('facture_fourn') . ")";
+		$sql .= $this->db->plimit(1);
+
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			dol_syslog(__METHOD__ . " " . $this->db->lasterror(), LOG_ERR);
+			return 0;
+		}
+		$obj = $this->db->fetch_object($resql);
+		$this->db->free($resql);
+
+		return $obj ? (int) $obj->rowid : 0;
+	}
+
+	/**
+	 * Download the attachments of a Qonto supplier invoice (Factur-X PDF, or CII/UBL XML with a readable PDF)
+	 * and import them as a supplier invoice through the exchange protocol of EInvoicing.
+	 *
+	 * @param  array  $qontoInvoice Qonto supplier invoice
+	 * @param  string $uuid         Qonto supplier invoice UUID
+	 * @return array                On success array('res'=>1, 'result'=>array returned by the protocol, 'protocol_name'=>string), else the array of syncFlow() with res -1
+	 */
+	private function importQontoInvoice(array $qontoInvoice, $uuid)
+	{
+		global $langs;
+
+		$attachmentId = !empty($qontoInvoice['attachment_id'])
+			? trim((string) $qontoInvoice['attachment_id'])
+			: (!empty($qontoInvoice['display_attachment_id']) ? trim((string) $qontoInvoice['display_attachment_id']) : '');
+		$displayAttachmentId = !empty($qontoInvoice['display_attachment_id']) ? trim((string) $qontoInvoice['display_attachment_id']) : '';
+
+		if ($attachmentId === '') {
+			return array('res' => -1, 'message' => $langs->trans('QontoPDPNoAttachment') . ' (' . $uuid . ')');
+		}
+
+		$api = $this->getApi();
+		$ged = $this->getGed();
+
+		// 1. Main e-invoice file (Factur-X PDF or CII/UBL XML)
+		$fileContent = $ged->downloadAttachment($attachmentId, $api);
+		if ($fileContent === false || $fileContent === '') {
+			$message = !empty($ged->error) ? $ged->error : 'ErrorFileNotFound';
+			return array('res' => -1, 'message' => "ERROR_FLOW_GETDOC Failed to download the attachment " . $attachmentId . " of flowId: " . $uuid . ' (' . $message . ')');
+		}
+
+		$mainIsPdf = (strncmp(ltrim($fileContent), '%PDF-', 5) === 0);
+
+		if ($mainIsPdf) {
+			// Case A: the primary attachment is a PDF (typically Factur-X). Import it directly first, to avoid
+			// downloading display_attachment_id unnecessarily.
+			$primary = $this->importFromContent($fileContent, $uuid, null);
+			if ($primary['res'] > 0) {
+				return $primary;
+			}
+
+			// Lazy fallback: only when the primary PDF was not a valid Factur-X (and nothing is waiting on a business action).
+			if ($displayAttachmentId !== '' && $displayAttachmentId !== $attachmentId && !empty($primary['formatissue'])) {
+				$second = $ged->downloadAttachment($displayAttachmentId, $api);
+				if ($second !== false && $second !== '') {
+					if (strncmp(ltrim($second), '%PDF-', 5) !== 0) {
+						// attachment_id was the plain PDF and display_attachment_id is the XML
+						$fallback = $this->importFromContent($second, $uuid, $fileContent);
+						if ($fallback['res'] > 0) {
+							return $fallback;
+						}
+					} else {
+						// Both are PDFs: try the second PDF in case it is the Factur-X container
+						$fallback = $this->importFromContent($second, $uuid, null);
+						if ($fallback['res'] > 0) {
+							return $fallback;
+						}
+					}
+				}
+			}
+
+			// Restore the error of the primary attachment
+			return $primary;
+		}
+
+		// Case B: the primary attachment is XML (CII or UBL). Skip display_attachment_id if the XML already
+		// embeds its own readable PDF in base64 (BT-125).
+		$hasEmbeddedPdf = (
+			stripos($fileContent, 'EmbeddedDocumentBinaryObject') !== false
+			|| stripos($fileContent, 'AttachmentBinaryObject') !== false
+		) && stripos($fileContent, 'application/pdf') !== false;
+
+		$readableViewContent = null;
+		if (!$hasEmbeddedPdf && $displayAttachmentId !== '' && $displayAttachmentId !== $attachmentId) {
+			$downloadedReadable = $ged->downloadAttachment($displayAttachmentId, $api);
+			if ($downloadedReadable !== false && $downloadedReadable !== '' && strncmp(ltrim($downloadedReadable), '%PDF-', 5) === 0) {
+				$readableViewContent = $downloadedReadable;
+			}
+		}
+
+		return $this->importFromContent($fileContent, $uuid, $readableViewContent);
+	}
+
+	/**
+	 * Import a supplier invoice from raw file content (Factur-X PDF, CII or UBL XML) through the protocol of EInvoicing.
+	 *
+	 * @param  string      $fileContent         Raw PDF (Factur-X) or XML content
+	 * @param  string      $uuid                Qonto supplier invoice UUID (flow id)
+	 * @param  string|null $readableViewContent Readable PDF when $fileContent is pure XML
+	 * @return array        On success array('res'=>1, 'result'=>array of the protocol, 'protocol_name'=>string). On failure array('res'=>-1, 'message'=>..., optional actioncode/action/actionurl/actiondata/businessmessage/postponeflow, 'formatissue'=>true when the document itself is not readable)
+	 */
+	private function importFromContent($fileContent, $uuid, $readableViewContent = null)
+	{
+		global $langs;
+
+		try {
+			if (strncmp($fileContent, "\xEF\xBB\xBF", 3) === 0) {
+				$fileContent = substr($fileContent, 3);
+			}
+
+			// Detect protocol (FACTURX, CII or UBL) from raw content
+			$protocol = null;
+			$protocolName = '';
+			$protocolInfo = ProtocolManager::getProtocolFromContent($fileContent);
+			$detected = (string) ($protocolInfo['detected_protocol_name'] ?? '');
+			if (!empty($protocolInfo['success']) && is_object($protocolInfo['protocol_object'])) {
+				$protocol = $protocolInfo['protocol_object'];
+				$protocolName = $detected;
+			} elseif (
+				$detected === 'UBL'
+				|| strpos($fileContent, 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2') !== false
+				|| strpos($fileContent, 'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2') !== false
+			) {
+				// EInvoicing has no UBL reader: QontoSync ships one.
+				if (!class_exists('QontoUBLProtocol')) {
+					dol_include_once('/qontosync/class/qontoublprotocol.class.php', 'QontoUBLProtocol');
+				}
+				if (class_exists('QontoUBLProtocol')) {
+					$protocol = new QontoUBLProtocol($this->db);
+					$protocolName = 'UBL';
+				}
+			}
+
+			if (!is_object($protocol)) {
+				if (($protocolInfo['error_code'] ?? 0) === ProtocolManager::EXCEPTION_UNSUPPORTED_FORMAT && $detected !== '') {
+					$message = $langs->trans('QontoPDPUnsupportedProtocol', $detected);
+				} else {
+					$message = $langs->trans('QontoPDPUnknownFormat');
+				}
+				return $this->unsupportedFormatFailure($message, $uuid);
+			}
+
+			// Delegate thirdparty sync/creation, supplier invoice creation, line mapping, and GED attachments to EInvoicing
+			$res = $protocol->createSupplierInvoiceFromSource($fileContent, $readableViewContent, $uuid);
+		} catch (\Throwable $e) {
+			$rawMsg = $e->getMessage();
+			dol_syslog(__METHOD__ . ': Exception during the import of Qonto invoice ' . $uuid . ': ' . $rawMsg . ' in ' . $e->getFile() . ':' . $e->getLine(), LOG_ERR);
+			if (stripos($rawMsg, 'No invoice attachment found in the PDF') !== false || stripos(get_class($e), 'NoPdfAttachment') !== false) {
+				return $this->unsupportedFormatFailure($langs->trans('QontoPDPPdfNotFacturX'), $uuid);
+			}
+			return array('res' => -1, 'message' => $rawMsg . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
+		}
+
+		if (!is_array($res) || !isset($res['res']) || (int) $res['res'] < 0) {
+			$retarray = array(
+				'res' => -1,
+				'message' => "Failed to create supplier invoice from E-invoice document for flowId: " . $uuid . ". " . (is_array($res) ? ($res['message'] ?? '') : '')
+			);
+			if (is_array($res)) {
+				$retarray['actioncode'] = $res['actioncode'] ?? null;
+				$retarray['actionurl'] = $res['actionurl'] ?? null;
+				$retarray['action'] = $res['action'] ?? null;
+				if (isset($res['actiondata'])) {
+					$retarray['actiondata'] = $res['actiondata'];
+				}
+				if (isset($res['allactiondata'])) {
+					$retarray['allactiondata'] = $res['allactiondata'];
+				}
+				if (!empty($res['postponeflow'])) {
+					$retarray['postponeflow'] = (int) $res['postponeflow'];
+				}
+				if (!empty($res['businessmessage'])) {
+					$retarray['businessmessage'] = (string) $res['businessmessage'];
+				}
+			}
+			return $retarray;
+		}
+
+		return array('res' => 1, 'result' => $res, 'protocol_name' => $protocolName);
+	}
+
+	/**
+	 * Failure of a document nothing here can read. Nothing was stored for the flow, so it is postponed:
+	 * a later synchronization imports it once the document can be read.
+	 *
+	 * @param  string $message Technical message
+	 * @param  string $uuid    Qonto supplier invoice UUID
+	 * @return array           Failure array of syncFlow(), with 'formatissue' => true
+	 */
+	private function unsupportedFormatFailure($message, $uuid)
+	{
+		global $langs;
+
+		return array(
+			'res' => -1,
+			'postponeflow' => 1,
+			'formatissue' => true,
+			'message' => 'ERROR_FLOW_NOT_SUPPORTED_PROTOCOL ' . $message . ' (flowId: ' . $uuid . ')',
+			'actioncode' => 'CONVERSION_FORMAT_NOT_SUPPORTED',
+			'actionurl' => '',
+			'action' => $langs->trans('QontoPDPFormatNotSupportedAction'),
+			'businessmessage' => $langs->trans('QontoPDPFormatNotSupported', $uuid),
+			'actiondata' => array()
+		);
+	}
+}

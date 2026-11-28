@@ -13,7 +13,7 @@ These rules apply to the entire QontoSync repository and override conflicting in
 
 ## Architecture
 - Preserve QontoSync's decoupled architecture:
-  - Entry pages (`reconciliation.php`, `statements.php`, `supplier_invoices.php`, `admin/*.php`) handle auth/permissions and render `tpl/*.tpl.php` with versioned `js/*.js` assets (`qontosyncVersionedAssets()`).
+  - Entry pages (`reconciliation.php`, `statements.php`, `admin/*.php`) handle auth/permissions and render `tpl/*.tpl.php` with versioned `js/*.js` assets (`qontosyncVersionedAssets()`).
   - Interactive actions go through the JSON router `ajax/router.php` -> `ajax/*.ctrl.php` controllers -> domain classes in `class/`.
   - Do not refactor existing AJAX/JS/template flows into monolithic `/* Actions */` + `/* Views */` PHP pages.
 

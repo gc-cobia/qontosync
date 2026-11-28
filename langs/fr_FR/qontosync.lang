@@ -8,9 +8,6 @@ PermissionQontoSyncReconciliationUnlink=Rapprochement bancaire : délier des tra
 PermissionQontoSyncReconciliationCreateVarious=Rapprochement bancaire : créer des paiements divers
 PermissionQontoSyncStatementsRead=Relevés bancaires : consulter le comparatif des relevés
 PermissionQontoSyncStatementsImport=Relevés bancaires : importer et synchroniser les relevés PDF en GED
-PermissionQontoSyncSupplierInvoicesRead=Factures fournisseurs : consulter la liste des factures Qonto
-PermissionQontoSyncSupplierInvoicesReadPdf=Factures fournisseurs : ouvrir et télécharger les pièces jointes PDF
-PermissionQontoSyncSupplierInvoicesImport=Factures fournisseurs : importer et synchroniser les factures dans Dolibarr
 
 ## Parameters
 # Configuration
@@ -36,36 +33,6 @@ QontoMaxMonthsTooltip=Nombre de mois d'historique à analyser pour la recherche 
 QontoView=Paramètres d'affichage
 QontoReferenceBadgeColor=Couleur du badge de référence
 QontoDarkThemeMode=Mode sombre
-# E-Invoicing
-EInvoicing=Facturation Électronique
-QontoLiveEInvoicingStatus=Statut de la facturation électronique en direct sur Qonto
-QontoReceivingStatus=Statut réception
-QontoSendingStatus=Statut émission
-QontoEInvoicingEnabled=Activer la facturation électronique
-QontoEInvoicingEnabledTooltip=Permet de synchroniser les factures électroniques avec Qonto.
-QontoSuppliersParam=Paramètres fournisseurs
-QontoEInvoicingAutoThirdparty=Création automatique des fournisseurs
-QontoEInvoicingAutoThirdpartyTooltip=Crée automatiquement le fournisseur dans Dolibarr s'il n'existe pas lors de l'import d'une facture.
-QontoEInvoicingCompleteThirdparty=Compléter les informations des fournisseurs existants
-QontoEInvoicingCompleteThirdpartyTooltip=Met à jour les coordonnées et identifiants manquants sur la fiche du fournisseur existant lors de la réception d'une facture électronique.
-QontoEInvoicingAutoProduct=Création automatique des produits et services
-QontoEInvoicingAutoProductTooltip=Crée automatiquement les produits ou services inconnus dans Dolibarr lors de l'import d'une facture fournisseur.
-QontoEInvoicingFreeLines=Importer les lignes sans produit connu en lignes libres
-QontoEInvoicingFreeLinesTooltip=Lorsque la création automatique des produits est désactivée et qu'aucun produit ne correspond, importe la ligne en ligne libre (sans produit lié).
-QontoEInvoicingCatchallProduct=Utiliser un produit/service générique de repli (catch-all)
-QontoEInvoicingCatchallProductTooltip=Affecte un produit ou service par défaut aux lignes dont le produit n'a pas pu être résolu (lorsque la création automatique des produits est désactivée).
-QontoEInvoicingCatchallProductId=Produit/service générique de repli
-QontoEInvoicingCatchallProductIdTooltip=Produit ou service utilisé en dernier recours lorsqu'aucun produit ni routage fournisseur par défaut n'a été trouvé.
-QontoEInvoicingCatchallProductLocked=Activez l'option ci-dessus pour sélectionner le produit/service de repli.
-QontoEInvoicingAutoImport=Import automatique des factures d'achat
-QontoEInvoicingAutoImportTooltip=Importe automatiquement les factures d'achat électroniques depuis Qonto lors de la synchronisation.
-QontoEInvoicingAutoValidate=Validation automatique des factures d'achat
-QontoEInvoicingAutoValidateTooltip=Valide automatiquement les factures d'achat créées lors de l'import.
-QontoCustomersParam=Paramètres clients
-QontoEInvoicingAutoExport=Export automatique des factures de vente
-QontoEInvoicingAutoExportTooltip=Exporte automatiquement les factures de vente vers Qonto lors de la synchronisation.
-QontoEInvoicingAutoUpdate=Mise à jour automatique des factures de vente
-QontoEInvoicingAutoUpdateTooltip=Met à jour automatiquement les factures clients sur Qonto lors de leur modification dans Dolibarr.
 
 # Messages
 SetupSaved=La configuration a été enregistrée.
@@ -83,7 +50,6 @@ QontoSyncAllReconciled=Toutes les transactions de cette période sont déjà rap
 
 # Actions & Results
 InvalidToken=Jeton de sécurité invalide
-SessionExpired=Session expirée ou permission refusée
 TransactionSuccessfullyLinked=Transaction liée avec succès
 VariousPaymentCreatedSuccessfully=Paiement divers créé avec succès
 TransactionSuccessfullyUnlinked=Transaction déliée avec succès
@@ -141,28 +107,33 @@ UnlinkTransaction=Délier la transaction
 ConfirmUnlinkTransaction=Êtes-vous sûr de vouloir délier cette transaction Qonto de son écriture bancaire dans Dolibarr ?
 TransactionSuccessfullyUnlinked=Transaction déliée avec succès.
 
-# Supplier E-Invoicing Import
-QontoEInvoicingNotEnabled=La facturation électronique n'est pas activée dans la configuration de QontoSync.
-QontoEInvoicingModuleRequired=Le module communautaire EInvoicing (Facturation électronique) doit être installé et activé pour importer les factures fournisseurs.
-QontoEInvoicingNoAttachment=Aucune pièce jointe (Factur-X / XML) trouvée sur cette facture Qonto.
-QontoEInvoicingUnsupportedProtocol=Protocole de facturation électronique non pris en charge par EInvoicing (%s).
-QontoEInvoicingUnknownFormat=Format de fichier non reconnu (le document doit être un PDF Factur-X ou un fichier XML CII).
-QontoEInvoicingPdfNotFacturX=Le fichier PDF récupéré sur Qonto est un PDF standard et ne contient pas de XML Factur-X embarqué.
-QontoEInvoicingImportError=Erreur lors de l'importation de la facture fournisseur via EInvoicing.
-QontoEInvoicingInvoiceNotFound=Facture Qonto introuvable.
-QontoEInvoicingInvoiceImported=Facture fournisseur importée avec succès dans Dolibarr (#%s).
-QontoEInvoicingInvoiceLinked=Facture fournisseur (#%s) liée avec succès à Qonto.
-QontoEInvoicingLinkError=Erreur lors de la liaison de la facture fournisseur avec Qonto.
-QontoEInvoicingWarningLinkFailed=Avertissement : la facture #%s a été créée mais son identifiant Qonto (%s) n'a pas pu être enregistré.
-QontoEInvoicingWarningAutoValidateFailed=Avertissement : la validation automatique de la facture %s a échoué (%s).
-QontoEInvoicingBatchCompleted=Synchronisation terminée : %s facture(s) traitée(s) avec succès, %s échec(s).
-QontoEInvoicingImportAll=Tout synchroniser
-QontoEInvoicingLinkVerb=Lier
-QontoEInvoicingStatusImported=Importée
-QontoEInvoicingStatusMatched=Existe en base
-QontoEInvoicingStatusMatchedTooltip=Facture existante en base sans UUID Qonto
-QontoEInvoicingStatusNotImported=Non importée
-QontoEInvoicingImportedPrivateNote=Importé depuis Qonto (Facture électronique)
-QontoEInvoicingSearching=Récupération des factures fournisseurs Qonto en cours...
-ErrorFetchingSupplierInvoices=Erreur lors de la récupération des factures fournisseurs depuis Qonto
-NoSupplierInvoicesFound=Aucune facture fournisseur trouvée sur Qonto.
+# Qonto provider for the EInvoicing module
+QontoPDPDescription=Plateforme agréée Qonto : réception des factures électroniques fournisseurs
+QontoPDPCredentialsInfo=Les identifiants Qonto (slug de l'organisation, clé API, mode sandbox) se gèrent dans la page %s.
+QontoPDPReceptionOnlyInfo=Réception uniquement : les factures électroniques fournisseurs reçues sur Qonto sont importées dans Dolibarr, et les statuts de refus et de paiement sont renvoyés à Qonto. Les factures clients ne sont pas envoyées via Qonto.
+QontoPDPSandboxWarning=QontoSync est en mode sandbox : Qonto ne propose pas la facturation électronique dans sa sandbox, rien ne peut donc être reçu. Désactivez le mode sandbox dans la configuration de QontoSync.
+QontoPDPLiveNoEffect=Qonto n'a qu'un seul environnement, choisi par le mode sandbox de QontoSync : le réglage « mode réel » d'EInvoicing n'a aucun effet sur ce fournisseur.
+QontoPDPConfigMissing=Slug de l'organisation ou clé API Qonto manquant : renseignez-les dans la configuration de QontoSync.
+QontoPDPNoTokenNeeded=Qonto n'a pas besoin de jeton d'accès : la clé API de QontoSync est utilisée.
+QontoPDPSendInvoiceNotSupported=L'envoi de factures clients n'est pas pris en charge par Qonto dans ce fournisseur (réception des factures fournisseurs uniquement).
+QontoPDPHealthFailed=Impossible de joindre l'API Qonto
+QontoPDPHealthSandbox=API Qonto joignable, mais la facturation électronique n'est pas disponible en mode sandbox : désactivez le mode sandbox dans la configuration de QontoSync pour recevoir des factures électroniques.
+QontoPDPHealthSettingsFailed=Impossible de lire les paramètres de facturation électronique de Qonto
+QontoPDPReceivingNotEnabled=Attention : la réception des factures électroniques n'est pas activée sur votre organisation Qonto.
+QontoPDPOrganization=Organisation
+QontoPDPEnvironment=Environnement
+QontoPDPReceivingStatus=Statut réception
+QontoPDPSendingStatus=Statut émission
+QontoPDPStatusOnlySupplierInvoices=Qonto ne prend en charge les statuts de cycle de vie que pour les factures fournisseurs.
+QontoPDPInvoiceUnknown=L'identifiant Qonto de la facture fournisseur %s est inconnu : elle n'a pas été importée depuis Qonto.
+QontoPDPRejectReasonRequired=Un motif est obligatoire pour refuser une facture électronique sur Qonto.
+QontoPDPRejectReasonNotSupported=Le motif %s ne peut pas être utilisé pour refuser une facture sur Qonto. Choisissez un autre motif.
+QontoPDPStatusNotSupported=Le statut "%s" n'est pas pris en charge par l'API Qonto (seuls Refusée, Paiement transmis et Encaissée le sont).
+QontoPDPStatusSendFailed=Échec de l'envoi du statut à %s. Code de statut : %s. Message : %s
+QontoPDPAlreadyImported=La facture fournisseur %s a déjà été importée depuis Qonto par QontoSync.
+QontoPDPNoAttachment=Aucune pièce jointe (Factur-X / XML) trouvée sur cette facture Qonto.
+QontoPDPUnsupportedProtocol=Protocole de facturation électronique non pris en charge par EInvoicing (%s).
+QontoPDPUnknownFormat=Format de fichier non reconnu (le document doit être un PDF Factur-X ou un fichier XML CII / UBL).
+QontoPDPPdfNotFacturX=Le fichier PDF récupéré sur Qonto est un PDF standard et ne contient pas de XML Factur-X embarqué.
+QontoPDPFormatNotSupportedAction=Vérifiez le document de cette facture sur Qonto : il doit s'agir d'un PDF Factur-X ou d'un fichier XML CII / UBL. Demandez au fournisseur d'envoyer une facture électronique conforme.
+QontoPDPFormatNotSupported=La facture %s reçue sur Qonto n'a pas pu être lue : son document n'est ni un PDF Factur-X ni un fichier XML CII / UBL. Elle n'a pas été importée et sera retentée à la prochaine synchronisation.

@@ -30,11 +30,6 @@ function qontosyncAdminPrepareHead()
     $head[$h][2] = 'reconciliation';
     $h++;
 
-    $head[$h][0] = dol_buildpath('/qontosync/admin/einvoicing.php', 2);
-    $head[$h][1] = $langs->trans("EInvoicing");
-    $head[$h][2] = 'einvoicing';
-    $h++;
-
     return $head;
 }
 
