@@ -114,7 +114,6 @@ QontoPDPRejectReasonRequired=Für die Ablehnung einer E-Rechnung bei Qonto ist e
 QontoPDPRejectReasonNotSupported=Der Grund %s kann nicht zur Ablehnung einer Rechnung bei Qonto verwendet werden. Wählen Sie einen anderen Grund.
 QontoPDPStatusNotSupported=Der Status "%s" wird von der Qonto-API nicht unterstützt (nur Abgelehnt, Zahlung gesendet und Bezahlt).
 QontoPDPStatusSendFailed=Der Status konnte nicht an %s gesendet werden. Statuscode: %s. Meldung: %s
-QontoPDPAlreadyImported=Die Lieferantenrechnung %s wurde bereits von QontoSync aus Qonto importiert.
 QontoPDPNoAttachment=Kein Anhang (Factur-X / XML) für diese Qonto-Rechnung gefunden.
 QontoPDPUnsupportedProtocol=E-Rechnungsprotokoll wird von EInvoicing nicht unterstützt (%s).
 QontoPDPUnknownFormat=Unbekanntes Dateiformat (das Dokument muss eine Factur-X-PDF- oder eine CII-/UBL-XML-Datei sein).

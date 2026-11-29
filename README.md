@@ -31,7 +31,6 @@ QontoSync registers **Qonto** as an access point (PDP) of the community module [
 - **Setup**: enable EInvoicing, go to its setup page (**Setup > Modules > E-invoicing**) and select **Qonto** as the platform partner. There is no credential to enter there: the Qonto slug, API key and sandbox mode stay in the QontoSync setup. The import options (automatic creation of suppliers and products, free lines, catch-all product...) are the `EINVOICING_*` settings of EInvoicing.
 - **Synchronization**: use the synchronize button of the EInvoicing document list, or its scheduled job (cron). The imported invoices keep the Qonto identifier in their external reference, so QontoSync bank reconciliation still links them.
 - **Sandbox**: Qonto has no e-invoicing in its sandbox. With the sandbox mode enabled, nothing can be received. Qonto has a single environment (chosen by the QontoSync sandbox mode), the "real mode" switch of EInvoicing has no effect on this provider.
-- **Migration from QontoSync 1.x**: on module re-activation, the former supplier import settings (`QONTOSYNC_EI_SUPP_*`) are copied to the matching `EINVOICING_*` settings when those are not defined yet, then removed. Invoices already imported are recognized and not imported twice.
 
 ## Prerequisites
 

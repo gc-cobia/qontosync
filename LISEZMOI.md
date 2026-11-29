@@ -31,7 +31,6 @@ QontoSync déclare **Qonto** comme plateforme agréée (PDP) du module communaut
 - **Configuration** : activez EInvoicing, ouvrez sa page de configuration (**Configuration > Modules > Facturation électronique**) et sélectionnez **Qonto** comme plateforme partenaire. Aucun identifiant n'est à saisir à cet endroit : le slug, la clé API et le mode sandbox Qonto restent dans la configuration de QontoSync. Les options d'import (création automatique des fournisseurs et produits, lignes libres, produit générique...) sont les réglages `EINVOICING_*` d'EInvoicing.
 - **Synchronisation** : utilisez le bouton de synchronisation de la liste des documents d'EInvoicing, ou sa tâche planifiée (cron). Les factures importées conservent l'identifiant Qonto dans leur référence externe, le rapprochement bancaire de QontoSync continue donc de les lier.
 - **Sandbox** : Qonto ne propose pas la facturation électronique dans sa sandbox. Avec le mode sandbox activé, rien ne peut être reçu. Qonto n'a qu'un seul environnement (choisi par le mode sandbox de QontoSync), le commutateur « mode réel » d'EInvoicing n'a aucun effet sur ce fournisseur.
-- **Migration depuis QontoSync 1.x** : à la réactivation du module, les anciens réglages d'import fournisseur (`QONTOSYNC_EI_SUPP_*`) sont copiés vers les réglages `EINVOICING_*` correspondants lorsque ceux-ci ne sont pas encore définis, puis supprimés. Les factures déjà importées sont reconnues et ne sont pas importées une seconde fois.
 
 ## Prérequis
 

@@ -10,10 +10,6 @@
 ### Changed
 - Qonto credentials stay in the QontoSync setup and are the only authentication of the provider (no OAuth token).
 - A failed call of `QontoApi` no longer blocks the following ones: only a missing slug / API key does.
-- On activation, the former `QONTOSYNC_EI_SUPP_*` import settings are copied to the matching `EINVOICING_*` settings (when not already defined), then every `QONTOSYNC_EI_*` constant is deleted.
-
-### Removed
-- The QontoSync supplier invoices page, its menu entry, its permissions (`supplier_invoices`: read, read_pdf, import), its AJAX controller, its JavaScript and template, and the QontoSync e-invoicing setup tab (`QONTOSYNC_EI_*` settings). Supplier e-invoices are now configured in EInvoicing (Setup > E-invoicing).
 
 ## [1.4]
 

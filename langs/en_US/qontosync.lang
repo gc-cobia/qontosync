@@ -121,7 +121,6 @@ QontoPDPRejectReasonRequired=A reason is required to refuse an e-invoice on Qont
 QontoPDPRejectReasonNotSupported=The reason %s cannot be used to refuse an invoice on Qonto. Choose another reason.
 QontoPDPStatusNotSupported=The status "%s" is not supported by the Qonto API (only Refused, Payment sent and Paid are).
 QontoPDPStatusSendFailed=Failed to send the status to %s. Status code: %s. Message: %s
-QontoPDPAlreadyImported=Supplier invoice %s was already imported from Qonto by QontoSync.
 QontoPDPNoAttachment=No attachment (Factur-X / XML) found on this Qonto invoice.
 QontoPDPUnsupportedProtocol=E-invoicing protocol not supported by EInvoicing (%s).
 QontoPDPUnknownFormat=Unrecognized file format (the document must be a Factur-X PDF or a CII / UBL XML file).

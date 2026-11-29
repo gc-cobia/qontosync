@@ -442,7 +442,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 	/**
 	 * Get the Qonto UUID of a supplier invoice: the flow id of the document EInvoicing stored for it,
-	 * else the ref_ext of the invoice (set by the former QontoSync import and by this provider).
+	 * else the ref_ext of the invoice (set by this provider).
 	 *
 	 * @param  FactureFournisseur $object Supplier invoice
 	 * @return string                      UUID, empty if unknown
@@ -1140,54 +1140,43 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$returnRes = 1;
 		$returnMessage = '';
 
-		// 2. Legacy dedup: an invoice imported by the former QontoSync import already carries the UUID in ref_ext.
-		$legacyId = $this->findLegacyImportedInvoice($flowId);
-		if ($legacyId > 0) {
-			$supplierInvoiceObj = new FactureFournisseur($this->db);
-			$supplierInvoiceObj->fetch($legacyId);
-			$document->fk_element_id = (int) $supplierInvoiceObj->id;
-			$document->tracking_idref = !empty($supplierInvoiceObj->ref) ? $supplierInvoiceObj->ref : $document->tracking_idref;
-			$returnRes = 0;
-			$returnMessage = $langs->trans('QontoPDPAlreadyImported', (string) $supplierInvoiceObj->ref);
-		} else {
-			// 3. Download the document(s) and create the supplier invoice
-			$import = $this->importQontoInvoice($qontoInvoice, $flowId);
-			if ($import['res'] < 0) {
-				return $import;
-			}
-
-			$res = $import['result'];
-
-			$supplierInvoiceObj = new FactureFournisseur($this->db);
-			$supplierInvoiceObj->fetch($res['res']);
-			$document->fk_element_id = !empty($supplierInvoiceObj->id) ? $supplierInvoiceObj->id : 0;
-			$document->tracking_idref = !empty($supplierInvoiceObj->ref) ? $supplierInvoiceObj->ref : 'Error'; // Should always be found here
-			$document->flow_syntax = $import['protocol_name'];
-
-			// The XML kept on the document is informative: a syntax Document::cleanXmlData() cannot handle (UBL read by
-			// the reader of QontoSync) must not prevent the flow from being stored.
-			try {
-				$cleanedXmlData = Document::cleanXmlData($res['xml_data'] ?? '');
-				if (!empty($cleanedXmlData) && Document::checkXmlDataMaxSize($cleanedXmlData)) {
-					$document->xml_data = $cleanedXmlData;
-				}
-			} catch (\Throwable $e) {
-				dol_syslog(__METHOD__ . " XML data of flowId " . $flowId . " not stored on the document: " . $e->getMessage(), LOG_WARNING, 0, "_einvoicing");
-			}
-
-			// Only when this call is what brought the invoice in: a flow read again must not write a second import event.
-			if (!empty($res['created']) && !empty($supplierInvoiceObj->id)) {
-				$this->addSupplierInvoiceImportEvent($supplierInvoiceObj, $document);
-			}
-
-			// Keep the link between the Dolibarr invoice and Qonto: the bank reconciliation of QontoSync relies on it.
-			if (!empty($supplierInvoiceObj->id) && $supplierInvoiceObj->update_ref_ext($flowId) <= 0) {
-				dol_syslog(__METHOD__ . ' update_ref_ext failed for supplier invoice #' . $supplierInvoiceObj->id . ': ' . $supplierInvoiceObj->error, LOG_WARNING);
-			}
-
-			$returnRes = 1;		// If invoice did already exists, we process one more line from list of flows, so we must return 1, even if nothing was done.
-			$returnMessage = "Supplier invoice " . $supplierInvoiceObj->ref . " created or already existing for flowId: " . $flowId . ". " . ($res['message'] ?? '');
+		// 2. Download the document(s) and create the supplier invoice
+		$import = $this->importQontoInvoice($qontoInvoice, $flowId);
+		if ($import['res'] < 0) {
+			return $import;
 		}
+
+		$res = $import['result'];
+
+		$supplierInvoiceObj = new FactureFournisseur($this->db);
+		$supplierInvoiceObj->fetch($res['res']);
+		$document->fk_element_id = !empty($supplierInvoiceObj->id) ? $supplierInvoiceObj->id : 0;
+		$document->tracking_idref = !empty($supplierInvoiceObj->ref) ? $supplierInvoiceObj->ref : 'Error'; // Should always be found here
+		$document->flow_syntax = $import['protocol_name'];
+
+		// The XML kept on the document is informative: a syntax Document::cleanXmlData() cannot handle (UBL read by
+		// the reader of QontoSync) must not prevent the flow from being stored.
+		try {
+			$cleanedXmlData = Document::cleanXmlData($res['xml_data'] ?? '');
+			if (!empty($cleanedXmlData) && Document::checkXmlDataMaxSize($cleanedXmlData)) {
+				$document->xml_data = $cleanedXmlData;
+			}
+		} catch (\Throwable $e) {
+			dol_syslog(__METHOD__ . " XML data of flowId " . $flowId . " not stored on the document: " . $e->getMessage(), LOG_WARNING, 0, "_einvoicing");
+		}
+
+		// Only when this call is what brought the invoice in: a flow read again must not write a second import event.
+		if (!empty($res['created']) && !empty($supplierInvoiceObj->id)) {
+			$this->addSupplierInvoiceImportEvent($supplierInvoiceObj, $document);
+		}
+
+		// Keep the link between the Dolibarr invoice and Qonto: the bank reconciliation of QontoSync relies on it.
+		if (!empty($supplierInvoiceObj->id) && $supplierInvoiceObj->update_ref_ext($flowId) <= 0) {
+			dol_syslog(__METHOD__ . ' update_ref_ext failed for supplier invoice #' . $supplierInvoiceObj->id . ': ' . $supplierInvoiceObj->error, LOG_WARNING);
+		}
+
+		$returnRes = 1;		// If invoice did already exists, we process one more line from list of flows, so we must return 1, even if nothing was done.
+		$returnMessage = "Supplier invoice " . $supplierInvoiceObj->ref . " created or already existing for flowId: " . $flowId . ". " . ($res['message'] ?? '');
 
 		$resCreate = $document->create($user);
 		if ($resCreate < 0) {
@@ -1195,31 +1184,6 @@ class QontoPDPProvider extends AbstractPDPProvider
 		}
 
 		return array('res' => $returnRes, 'message' => $returnMessage);
-	}
-
-	/**
-	 * Find a supplier invoice already imported by QontoSync (before it became an EInvoicing provider):
-	 * it carries the Qonto UUID in ref_ext.
-	 *
-	 * @param  string $uuid Qonto supplier invoice UUID
-	 * @return int          Id of the supplier invoice, 0 if none
-	 */
-	private function findLegacyImportedInvoice($uuid)
-	{
-		$sql = "SELECT f.rowid FROM " . $this->db->prefix() . "facture_fourn AS f";
-		$sql .= " WHERE f.ref_ext = '" . $this->db->escape($uuid) . "'";
-		$sql .= " AND f.entity IN (" . getEntity('facture_fourn') . ")";
-		$sql .= $this->db->plimit(1);
-
-		$resql = $this->db->query($sql);
-		if (!$resql) {
-			dol_syslog(__METHOD__ . " " . $this->db->lasterror(), LOG_ERR);
-			return 0;
-		}
-		$obj = $this->db->fetch_object($resql);
-		$this->db->free($resql);
-
-		return $obj ? (int) $obj->rowid : 0;
 	}
 
 	/**

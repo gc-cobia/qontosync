@@ -237,56 +237,8 @@ class modQontosync extends DolibarrModules
 		// Extrafield bank
 		$result = $extrafields->addExtraField('qonto_id', 'Qonto Transaction ID', 'varchar', 100, 255, 'bank', 1, 0, '', '', 1, '', '5', 'Qonto Transaction ID to avoid duplicates', '', 0, 'qontosync', "isModEnabled('qontosync')");
 
-		// The supplier e-invoices import moved to the EInvoicing module (Qonto is one of its providers)
-		$this->migrateLegacyEInvoicingSettings();
-
-		// Rights of the removed "supplier invoices" page (424019 07 to 09)
-		$legacyRights = array(($this->numero * 100) + 7, ($this->numero * 100) + 8, ($this->numero * 100) + 9);
-		$sql = array(
-			"DELETE FROM ".$this->db->prefix()."user_rights WHERE fk_id IN (".implode(',', array_map('intval', $legacyRights)).")",
-			"DELETE FROM ".$this->db->prefix()."usergroup_rights WHERE fk_id IN (".implode(',', array_map('intval', $legacyRights)).")",
-		);
+		$sql = array();
 		return $this->_init($sql, $options);
-	}
-
-	/**
-	 * One-shot migration of the supplier e-invoicing settings QontoSync had before becoming an EInvoicing provider.
-	 *
-	 * Each QONTOSYNC_EI_SUPP_* setting is copied to the matching EINVOICING_* constant of the current entity, but
-	 * only if that constant is not defined yet (an existing EInvoicing setup is never overwritten). Then every
-	 * QONTOSYNC_EI_* constant of the entity is deleted.
-	 *
-	 * @return void
-	 */
-	protected function migrateLegacyEInvoicingSettings()
-	{
-		global $conf;
-
-		if (!function_exists('dolibarr_set_const')) {
-			require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
-		}
-
-		$map = array(
-			'QONTOSYNC_EI_SUPP_AUTO_THIRDPARTY'      => 'EINVOICING_THIRDPARTIES_AUTO_GENERATION',
-			'QONTOSYNC_EI_SUPP_COMPLETE_THIRDPARTY'  => 'EINVOICING_THIRDPARTIES_COMPLETE_INFO',
-			'QONTOSYNC_EI_SUPP_AUTO_PRODUCT'         => 'EINVOICING_PRODUCTS_AUTO_GENERATION',
-			'QONTOSYNC_EI_SUPP_FREE_LINES'           => 'EINVOICING_IMPORT_AS_FREE_LINES',
-			'QONTOSYNC_EI_SUPP_CATCHALL_PRODUCT'     => 'EINVOICING_DEFAULT_PRODUCT_CATCHALL',
-			'QONTOSYNC_EI_SUPP_CATCHALL_PRODUCT_ID'  => 'EINVOICING_DEFAULT_PRODUCT_CATCHALL_ID',
-		);
-
-		foreach ($map as $legacyName => $newName) {
-			if (isset($conf->global->$legacyName) && !isset($conf->global->$newName)) {
-				dolibarr_set_const($this->db, $newName, (string) $conf->global->$legacyName, 'chaine', 0, '', $conf->entity);
-			}
-		}
-
-		$sql = "DELETE FROM ".$this->db->prefix()."const";
-		$sql .= " WHERE name LIKE 'QONTOSYNC\_EI\_%'";
-		$sql .= " AND entity = ".((int) $conf->entity);
-		if (!$this->db->query($sql)) {
-			dol_syslog(__METHOD__.": Failed to delete the legacy QONTOSYNC_EI_* constants: ".$this->db->lasterror(), LOG_WARNING);
-		}
 	}
 
 	/**

@@ -116,7 +116,6 @@ QontoPDPRejectReasonRequired=Se requiere un motivo para rechazar una factura ele
 QontoPDPRejectReasonNotSupported=El motivo %s no se puede utilizar para rechazar una factura en Qonto. Elija otro motivo.
 QontoPDPStatusNotSupported=La API de Qonto no admite el estado "%s" (solo Rechazada, Pago enviado y Pagada).
 QontoPDPStatusSendFailed=Error al enviar el estado a %s. Código de estado: %s. Mensaje: %s
-QontoPDPAlreadyImported=La factura de proveedor %s ya fue importada desde Qonto por QontoSync.
 QontoPDPNoAttachment=No se encontró ningún archivo adjunto (Factur-X / XML) en esta factura de Qonto.
 QontoPDPUnsupportedProtocol=Protocolo de facturación electrónica no compatible con EInvoicing (%s).
 QontoPDPUnknownFormat=Formato de archivo no reconocido (el documento debe ser un PDF Factur-X o un archivo XML CII / UBL).
