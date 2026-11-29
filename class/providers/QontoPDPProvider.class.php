@@ -126,6 +126,129 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 
 	/**
+	 * Get the document of a Qonto supplier invoice, as the base class does for an access point flow.
+	 *
+	 * Qonto has no "flows/{id}?docType=" endpoint: the flow id is the UUID of the Qonto supplier invoice, so the
+	 * invoice is read from v2/supplier_invoices/{id}, then its attachments (attachment_id, display_attachment_id)
+	 * are downloaded. Original and Converted give the most structured document (CII > Factur-X > UBL > plain PDF),
+	 * ReadableView gives the readable PDF (plain PDF > Factur-X), Metadata gives the supplier invoice array.
+	 *
+	 * @param	string	$flowId		UUID of the Qonto supplier invoice
+	 * @param	string	$docType	Metadata, Original, Converted or ReadableView (any other value means Converted)
+	 * @param	string	$callType	Type of call used when calling the API
+	 * @return	array{status_code:int,response:null|string|array<string,mixed>,errorCode?:string,errorMessage?:string,id?:int,call_id?:string}
+	 */
+	public function fetchFlowData($flowId, $docType, $callType = '')
+	{
+		global $langs;
+
+		$langs->load('qontosync@qontosync');
+
+		if (!in_array($docType, array('Metadata', 'Original', 'Converted', 'ReadableView'))) {
+			$docType = 'Converted';
+		}
+
+		$flowId = trim((string) $flowId);
+
+		$callResult = $this->callApi('v2/supplier_invoices/' . rawurlencode($flowId), 'GET', false, array(), $callType ?: 'get_flow_for_supplier_invoice');
+		if (
+			(int) ($callResult['status_code'] ?? 0) !== 200
+			|| !is_array($callResult['response'] ?? null)
+			|| !is_array($callResult['response']['supplier_invoice'] ?? null)
+		) {
+			if (empty($callResult['errorMessage'])) {
+				$callResult['errorMessage'] = $langs->trans('QontoPDPNoFlowDocument', $flowId);
+			}
+			if (!isset($callResult['status_code']) || (int) $callResult['status_code'] === 200) {
+				$callResult['status_code'] = 404;
+			}
+			return $callResult;
+		}
+
+		$supplierInvoice = $callResult['response']['supplier_invoice'];
+		$callId = $callResult['call_id'] ?? null;
+
+		if ($docType === 'Metadata') {
+			return array('status_code' => 200, 'response' => $supplierInvoice, 'call_id' => $callId);
+		}
+
+		// Attachments to download, distinct and non-empty
+		$attachmentIds = array();
+		foreach (array('attachment_id', 'display_attachment_id') as $key) {
+			$id = trim((string) ($supplierInvoice[$key] ?? ''));
+			if ($id !== '' && !in_array($id, $attachmentIds, true)) {
+				$attachmentIds[] = $id;
+			}
+		}
+
+		// Kinds by order of preference (the first one allows to stop downloading)
+		$preferred = ($docType === 'ReadableView') ? array('pdf', 'facturx') : array('cii', 'facturx', 'ubl', 'pdf');
+
+		$api = $this->getApi();
+		$ged = $this->getGed();
+		$best = null;
+		$bestRank = PHP_INT_MAX;
+		$gedError = '';
+		foreach ($attachmentIds as $attachmentId) {
+			$content = $ged->downloadAttachment($attachmentId, $api);
+			if ($content === false || $content === '' || $content === null) {
+				if (!empty($ged->error)) {
+					$gedError = $ged->error;
+				}
+				continue;
+			}
+			if (strncmp($content, "\xEF\xBB\xBF", 3) === 0) {
+				$content = substr($content, 3);
+			}
+
+			$rank = array_search(self::classifyQontoDocument($content), $preferred, true);
+			if ($rank === false || $rank >= $bestRank) {
+				continue;
+			}
+			$best = $content;
+			$bestRank = $rank;
+			if ($rank === 0) {
+				break;		// The preferred kind is found: no need to download the other attachment
+			}
+		}
+
+		if ($best === null) {
+			$message = $langs->trans('QontoPDPNoFlowDocument', $flowId);
+			if ($gedError !== '') {
+				$message .= ' (' . $gedError . ')';
+			}
+			return array('status_code' => 404, 'response' => null, 'errorMessage' => $message, 'call_id' => $callId);
+		}
+
+		return array('status_code' => 200, 'response' => $best, 'call_id' => $callId);
+	}
+
+	/**
+	 * Classify the content of a Qonto attachment.
+	 *
+	 * @param	string	$content	Raw content, without BOM
+	 * @return	string				'cii', 'facturx' (PDF embedding an e-invoice XML), 'ubl', 'pdf' (other PDF) or '' (unknown)
+	 */
+	private static function classifyQontoDocument(string $content): string
+	{
+		if (strncmp(ltrim($content), '%PDF-', 5) === 0) {
+			foreach (array('factur-x.xml', 'zugferd-invoice.xml', 'xrechnung.xml', 'urn:factur-x') as $marker) {
+				if (stripos($content, $marker) !== false) {
+					return 'facturx';
+				}
+			}
+			return 'pdf';
+		}
+		if (strpos($content, 'urn:un:unece:uncefact:data:standard:CrossIndustryInvoice') !== false) {
+			return 'cii';
+		}
+		if (strpos($content, 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2') !== false || strpos($content, 'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2') !== false) {
+			return 'ubl';
+		}
+		return '';
+	}
+
+	/**
 	 * Set the setup factory specific to the provider.
 	 *
 	 * No credential field: the Qonto credentials are managed in the setup of QontoSync.

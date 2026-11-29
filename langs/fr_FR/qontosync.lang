@@ -131,6 +131,7 @@ QontoPDPRejectReasonNotSupported=Le motif %s ne peut pas être utilisé pour ref
 QontoPDPStatusNotSupported=Le statut "%s" n'est pas pris en charge par l'API Qonto (seuls Refusée, Paiement transmis et Encaissée le sont).
 QontoPDPStatusSendFailed=Échec de l'envoi du statut à %s. Code de statut : %s. Message : %s
 QontoPDPNoAttachment=Aucune pièce jointe (Factur-X / XML) trouvée sur cette facture Qonto.
+QontoPDPNoFlowDocument=Aucun document de facture électronique trouvé sur Qonto pour la facture %s
 QontoPDPUnsupportedProtocol=Protocole de facturation électronique non pris en charge par EInvoicing (%s).
 QontoPDPUnknownFormat=Format de fichier non reconnu (le document doit être un PDF Factur-X ou un fichier XML CII / UBL).
 QontoPDPPdfNotFacturX=Le fichier PDF récupéré sur Qonto est un PDF standard et ne contient pas de XML Factur-X embarqué.

@@ -115,6 +115,7 @@ QontoPDPRejectReasonNotSupported=Der Grund %s kann nicht zur Ablehnung einer Rec
 QontoPDPStatusNotSupported=Der Status "%s" wird von der Qonto-API nicht unterstützt (nur Abgelehnt, Zahlung gesendet und Bezahlt).
 QontoPDPStatusSendFailed=Der Status konnte nicht an %s gesendet werden. Statuscode: %s. Meldung: %s
 QontoPDPNoAttachment=Kein Anhang (Factur-X / XML) für diese Qonto-Rechnung gefunden.
+QontoPDPNoFlowDocument=Für die Rechnung %s wurde bei Qonto kein E-Rechnungsdokument gefunden
 QontoPDPUnsupportedProtocol=E-Rechnungsprotokoll wird von EInvoicing nicht unterstützt (%s).
 QontoPDPUnknownFormat=Unbekanntes Dateiformat (das Dokument muss eine Factur-X-PDF- oder eine CII-/UBL-XML-Datei sein).
 QontoPDPPdfNotFacturX=Die von Qonto abgerufene PDF-Datei ist ein Standard-PDF und enthält kein eingebettetes Factur-X-XML.
