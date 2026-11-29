@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module
- * @file       class/qontoublprotocol.class.php
+ * @file       class/einvoicing/QontoUBLProtocol.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */

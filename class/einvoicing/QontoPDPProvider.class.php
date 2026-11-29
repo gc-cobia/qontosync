@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module
- * @file       class/providers/QontoPDPProvider.class.php
+ * @file       class/einvoicing/QontoPDPProvider.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
@@ -132,6 +132,8 @@ class QontoPDPProvider extends AbstractPDPProvider
 	 * invoice is read from v2/supplier_invoices/{id}, then its attachments (attachment_id, display_attachment_id)
 	 * are downloaded. Original and Converted give the most structured document (CII > Factur-X > UBL > plain PDF),
 	 * ReadableView gives the readable PDF (plain PDF > Factur-X), Metadata gives the supplier invoice array.
+	 * When Converted only finds a UBL, it is converted to a CII (EN16931), the syntax the EInvoicing pages read
+	 * (the raw UBL is returned if the conversion fails). Original always gives the raw document.
 	 *
 	 * @param	string	$flowId		UUID of the Qonto supplier invoice
 	 * @param	string	$docType	Metadata, Original, Converted or ReadableView (any other value means Converted)
@@ -188,6 +190,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$ged = $this->getGed();
 		$best = null;
 		$bestRank = PHP_INT_MAX;
+		$bestKind = '';
 		$gedError = '';
 		foreach ($attachmentIds as $attachmentId) {
 			$content = $ged->downloadAttachment($attachmentId, $api);
@@ -201,11 +204,13 @@ class QontoPDPProvider extends AbstractPDPProvider
 				$content = substr($content, 3);
 			}
 
-			$rank = array_search(self::classifyQontoDocument($content), $preferred, true);
+			$kind = self::classifyQontoDocument($content);
+			$rank = array_search($kind, $preferred, true);
 			if ($rank === false || $rank >= $bestRank) {
 				continue;
 			}
 			$best = $content;
+			$bestKind = $kind;
 			$bestRank = $rank;
 			if ($rank === 0) {
 				break;		// The preferred kind is found: no need to download the other attachment
@@ -218,6 +223,18 @@ class QontoPDPProvider extends AbstractPDPProvider
 				$message .= ' (' . $gedError . ')';
 			}
 			return array('status_code' => 404, 'response' => null, 'errorMessage' => $message, 'call_id' => $callId);
+		}
+
+		// EInvoicing cannot read UBL: give it a CII. On failure, keep the UBL as is.
+		if ($docType === 'Converted' && $bestKind === 'ubl') {
+			dol_include_once('/qontosync/class/einvoicing/QontoUBLToCIIConverter.class.php');
+			$converter = new QontoUBLToCIIConverter($this->db);
+			$cii = $converter->convert($best);
+			if ($cii !== null) {
+				$best = $cii;
+			} else {
+				dol_syslog(__METHOD__ . ' UBL to CII conversion failed for ' . $flowId . ': ' . $converter->error, LOG_WARNING);
+			}
 		}
 
 		return array('status_code' => 200, 'response' => $best, 'call_id' => $callId);
@@ -1424,7 +1441,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 			) {
 				// EInvoicing has no UBL reader: QontoSync ships one.
 				if (!class_exists('QontoUBLProtocol')) {
-					dol_include_once('/qontosync/class/qontoublprotocol.class.php', 'QontoUBLProtocol');
+					dol_include_once('/qontosync/class/einvoicing/QontoUBLProtocol.class.php', 'QontoUBLProtocol');
 				}
 				if (class_exists('QontoUBLProtocol')) {
 					$protocol = new QontoUBLProtocol($this->db);

@@ -60,7 +60,7 @@ class ActionsQontosync
 		$this->results = [
 			'QONTO' => [
 				'class'                  => 'QontoPDPProvider',
-				'classpath'              => '/qontosync/class/providers/',
+				'classpath'              => '/qontosync/class/einvoicing/',
 				'position'               => 30,
 				'provider_countries'     => ['FR'],
 				'provider_name'          => 'Qonto',
