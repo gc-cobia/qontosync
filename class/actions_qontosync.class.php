@@ -55,7 +55,7 @@ class ActionsQontosync
 	{
 		global $langs;
 
-		$langs->load('qontosync@qontosync');
+		$langs->load('qontoeinvoicing@qontosync');
 
 		$this->results = [
 			'QONTO' => [

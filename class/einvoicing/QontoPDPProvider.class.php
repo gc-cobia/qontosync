@@ -80,7 +80,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		parent::__construct($db);
 
-		$langs->load('qontosync@qontosync');
+		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync'));
 
 		$this->config = array(
 			'provider_url'  => 'https://qonto.com',
@@ -144,7 +144,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 	{
 		global $langs;
 
-		$langs->load('qontosync@qontosync');
+		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync'));
 
 		if (!in_array($docType, array('Metadata', 'Original', 'Converted', 'ReadableView'))) {
 			$docType = 'Converted';
@@ -282,7 +282,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 	{
 		global $langs;
 
-		$langs->loadLangs(array('qontosync@qontosync', 'einvoicing@einvoicing'));
+		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync', 'einvoicing@einvoicing'));
 
 		$setupUrl = dol_buildpath('/qontosync/admin/setup.php', 1);
 
@@ -646,7 +646,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 	{
 		global $langs, $db;
 
-		$langs->loadLangs(array('qontosync@qontosync', 'einvoicing@einvoicing'));
+		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync', 'einvoicing@einvoicing'));
 
 		if (!is_object($object) || $object->element !== 'invoice_supplier') {
 			return array('res' => -1, 'message' => $langs->trans('QontoPDPStatusOnlySupplierInvoices'));
@@ -825,7 +825,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		global $db, $conf, $langs, $user;
 		global $form;
 
-		$langs->loadLangs(array('qontosync@qontosync', 'einvoicing@einvoicing'));
+		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync', 'einvoicing@einvoicing'));
 
 		if (!is_object($form)) {
 			require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
@@ -1216,7 +1216,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 	{
 		global $db, $conf, $user, $langs;
 
-		$langs->loadLangs(array('qontosync@qontosync', 'einvoicing@einvoicing'));
+		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync', 'einvoicing@einvoicing'));
 
 		dol_include_once('einvoicing/class/document.class.php');
 		require_once DOL_DOCUMENT_ROOT . '/fourn/class/fournisseur.facture.class.php';

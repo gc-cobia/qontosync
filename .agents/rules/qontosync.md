@@ -31,6 +31,7 @@ These rules apply to the entire QontoSync repository and override conflicting in
   - `langs/fr_FR/qontosync.lang`
   - `langs/es_ES/qontosync.lang`
   - `langs/de_DE/qontosync.lang`
+- E-invoicing keys (`QontoPDP*`, used by `class/einvoicing/` and the `einvoicingproviders` hook) live in a separate domain, `langs/<locale>/qontoeinvoicing.lang` (loaded as `qontoeinvoicing@qontosync`), kept in sync across the same four locales. Do not name it `einvoicing.lang`: Dolibarr tracks loaded domains without the module suffix, so it would collide with the EInvoicing module's own `einvoicing@einvoicing`.
 
 ## Local References & Packaging
 - Consult local references (`dev/docs-qonto/`, `dev/dolibarr/`, `dev/einvoicing/`) per `.agents/skills/qontosync/SKILL.md` before searching the web.
