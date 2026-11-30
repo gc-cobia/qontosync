@@ -25,7 +25,7 @@ Manual bank reconciliation module between Qonto and Dolibarr, operating in real 
 - **Visual Preferences**: Customize badge colors for light and dark themes.
 
 ### Supplier E-Invoices (EInvoicing provider)
-QontoSync registers **Qonto** as an access point (PDP) of the community module [EInvoicing](https://github.com/Dolibarr/einvoicing). The legacy QontoSync supplier invoices page is gone: everything is configured and run from EInvoicing.
+QontoSync registers **Qonto** as an access point (PDP) of the community module [EInvoicing](https://github.com/Dolibarr/einvoicing).
 - **Reception only**: the supplier e-invoices received by the Qonto accredited platform are imported as Dolibarr supplier invoices (Factur-X PDF, CII or UBL XML). Sending customer invoices through Qonto is not supported by this provider.
 - **Statuses sent back to Qonto**: a refusal (with an AFNOR reason code) rejects the invoice on Qonto, and "payment sent" / "paid" mark it as paid. "Approved" has no equivalent in the Qonto API: it is only recorded in Dolibarr (with a note), so approving or validating a received invoice works as usual. The other lifecycle statuses are not supported.
 - **Setup**: enable EInvoicing, go to its setup page (**Setup > Modules > E-invoicing**) and select **Qonto** as the platform partner. There is no credential to enter there: the Qonto slug, API key and sandbox mode stay in the QontoSync setup. The import options (automatic creation of suppliers and products, free lines, catch-all product...) are the `EINVOICING_*` settings of EInvoicing.

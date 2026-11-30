@@ -3,11 +3,10 @@
 ## [1.5]
 
 ### Added
-- Qonto is now available as a platform (PDP) in the community module EInvoicing (version 1.4.0 or above). Reception only: the supplier e-invoices received on Qonto are synchronized from EInvoicing (sync button or scheduled job) and imported as supplier invoices (Factur-X PDF, CII or UBL XML).
+- Qonto is now available as a platform (PDP) in the community module EInvoicing (version 1.4.0 or above). Reception only: the supplier e-invoices received on Qonto are synchronized from EInvoicing (sync button or scheduled job) and imported as supplier invoices (Factur-X PDF, CII or UBL XML). The Qonto credentials stay in the QontoSync setup: there is nothing to enter in the EInvoicing setup.
 - Supplier invoice statuses sent back to Qonto: a refusal (with an AFNOR reason code) rejects the invoice on Qonto, "payment sent" / "paid" mark it as paid. An invoice already paid or scheduled on Qonto is left as is. "Approved" has no Qonto equivalent: it is only recorded in Dolibarr, so approving or validating a received invoice works as usual.
 
 ### Changed
-- The Qonto credentials stay in the QontoSync setup: there is nothing to enter in the EInvoicing setup.
 - A Qonto API error no longer blocks the following requests: only a missing organization slug or API key does.
 
 ## [1.4]
