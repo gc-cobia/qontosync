@@ -38,7 +38,7 @@ Le module natif suivant de Dolibarr doit être activé :
 - **Banques et Caisses** (`modBanque`)
 
 Les modules suivants sont optionnels (le module vérifie s'ils sont activés avant de proposer leurs documents) :
-- Module communautaire **EInvoicing** (uniquement pour importer les factures électroniques fournisseurs depuis Qonto)
+- Module communautaire **EInvoicing**, version 1.4.0 ou supérieure (uniquement pour importer les factures électroniques fournisseurs depuis Qonto ; avec une version plus ancienne, Qonto n'est pas proposé comme plateforme)
 - **Factures clients** (`modFacture`)
 - **Factures fournisseurs** (`modFournisseur`)
 - **Taxes, charges sociales et dividendes** (`modTax`)

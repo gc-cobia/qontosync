@@ -19,6 +19,17 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
  */
 class ActionsQontosync
 {
+	/**
+	 * Lowest version of EInvoicing the Qonto provider runs on (it relies on methods and classes of that version:
+	 * EInvoicingSyncPending, makeStorableDebugPayload(), clearIncomingDiagnosticFiles(), addSupplierInvoiceImportEvent()...).
+	 *
+	 * @const string
+	 */
+	const EINVOICING_MIN_VERSION = '1.4.0';
+
+	/** @var bool|null Result of the EInvoicing version check, computed once per request */
+	private static $einvoicingCompatible = null;
+
 	/** @var DoliDB Database handler */
 	public $db;
 	/** @var string Error message */
@@ -44,6 +55,8 @@ class ActionsQontosync
 	 * Declare the PDP providers brought by this module to the EInvoicing module.
 	 *
 	 * Runs on every instantiation of PDPProviderManager (cron included): no query, no API call here.
+	 * Qonto is not declared on a version of EInvoicing older than EINVOICING_MIN_VERSION: the synchronization
+	 * would stop on a fatal error (undefined method or class).
 	 *
 	 * @param  array       $parameters  Parameters, holds 'providersList' (the providers already declared)
 	 * @param  object|null $object      Not used
@@ -54,6 +67,11 @@ class ActionsQontosync
 	public function addPDPProviders($parameters, &$object, &$action, $hookmanager)
 	{
 		global $langs;
+
+		$this->results = [];
+		if (!self::isEInvoicingCompatible()) {
+			return 0;
+		}
 
 		$langs->load('qontoeinvoicing@qontosync');
 
@@ -72,5 +90,36 @@ class ActionsQontosync
 		];
 
 		return 0;
+	}
+
+	/**
+	 * Tell whether the installed EInvoicing is recent enough for the Qonto provider.
+	 *
+	 * The version is read from the VERSION file of EInvoicing, as its own module descriptor does. A missing or
+	 * unreadable file (a deployment may drop it) cannot be judged and is not blocking.
+	 *
+	 * @return bool True if the version is EINVOICING_MIN_VERSION or above, or unknown
+	 */
+	private static function isEInvoicingCompatible(): bool
+	{
+		if (self::$einvoicingCompatible !== null) {
+			return self::$einvoicingCompatible;
+		}
+
+		self::$einvoicingCompatible = true;
+
+		$versionFile = dol_buildpath('/einvoicing/VERSION', 0);
+		$content = (is_string($versionFile) && is_readable($versionFile)) ? trim((string) file_get_contents($versionFile)) : '';
+		if (!preg_match('/^[0-9]+(\.[0-9]+)*/', $content, $matches)) {
+			dol_syslog(__METHOD__ . ': EInvoicing version unknown, Qonto provider declared without check', LOG_DEBUG);
+			return self::$einvoicingCompatible;
+		}
+
+		if (version_compare($matches[0], self::EINVOICING_MIN_VERSION, '<')) {
+			self::$einvoicingCompatible = false;
+			dol_syslog(__METHOD__ . ': EInvoicing ' . $matches[0] . ' is older than ' . self::EINVOICING_MIN_VERSION . ', the Qonto provider is not declared. Upgrade EInvoicing.', LOG_WARNING);
+		}
+
+		return self::$einvoicingCompatible;
 	}
 }

@@ -38,7 +38,7 @@ The following native Dolibarr module must be enabled:
 - **Bank & Cash** (`modBanque`)
 
 The following modules are optional (the module checks if they are enabled before proposing their documents):
-- **EInvoicing** community module (only to import supplier e-invoices from Qonto)
+- **EInvoicing** community module, version 1.4.0 or above (only to import supplier e-invoices from Qonto; with an older version, Qonto is not offered as a provider)
 - **Invoices** (`modFacture`)
 - **Supplier Invoices** (`modFournisseur`)
 - **Taxes** (`modTax`)
