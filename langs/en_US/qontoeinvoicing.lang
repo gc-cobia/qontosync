@@ -32,3 +32,5 @@ QontoPDPUnknownFormat=Unrecognized file format (the document must be a Factur-X 
 QontoPDPPdfNotFacturX=The PDF file retrieved from Qonto is a standard PDF and does not contain an embedded Factur-X XML.
 QontoPDPFormatNotSupportedAction=Check the document of this invoice on Qonto: it must be a Factur-X PDF or a CII / UBL XML file. Ask the supplier to send a compliant e-invoice.
 QontoPDPFormatNotSupported=The invoice %s received on Qonto could not be read: its document is neither a Factur-X PDF nor a CII / UBL XML file. It was not imported and will be retried on the next synchronization.
+QontoPDPDocumentUnavailableAction=Check on Qonto that this invoice has its e-invoice document (Factur-X PDF or CII / UBL XML). If Qonto is still processing it, just wait for the next synchronization.
+QontoPDPDocumentUnavailable=The document of the invoice %s received on Qonto could not be retrieved (no attachment yet, or download failed). It was not imported and will be retried on the next synchronization.

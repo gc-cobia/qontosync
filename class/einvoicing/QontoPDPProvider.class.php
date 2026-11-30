@@ -1488,14 +1488,14 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$displayAttachmentId = !empty($qontoInvoice['display_attachment_id']) ? trim((string) $qontoInvoice['display_attachment_id']) : '';
 
 		if ($attachmentId === '') {
-			return array('res' => -1, 'message' => $langs->trans('QontoPDPNoAttachment') . ' (' . $uuid . ')');
+			return $this->documentUnavailableFailure($langs->transnoentitiesnoconv('QontoPDPNoAttachment'), $uuid);
 		}
 
 		// 1. Main e-invoice file (Factur-X PDF or CII/UBL XML)
 		$download = $this->downloadQontoAttachment($attachmentId);
 		$fileContent = $download['content'];
 		if ($fileContent === null) {
-			return array('res' => -1, 'message' => "ERROR_FLOW_GETDOC Failed to download the attachment " . $attachmentId . " of flowId: " . $uuid . ' (' . $download['error'] . ')');
+			return $this->documentUnavailableFailure("Failed to download the attachment " . $attachmentId . " (" . $download['error'] . ")", $uuid);
 		}
 
 		$mainIsPdf = (strncmp(ltrim($fileContent), '%PDF-', 5) === 0);
@@ -1636,6 +1636,31 @@ class QontoPDPProvider extends AbstractPDPProvider
 		}
 
 		return array('res' => 1, 'result' => $res, 'protocol_name' => $protocolName);
+	}
+
+	/**
+	 * Failure to get the document of a Qonto invoice (no attachment yet, download failed). Nothing was stored
+	 * for the flow, so it is postponed like an unreadable document (same as the other providers when the access
+	 * point serves no document): a later synchronization imports it once Qonto serves the document.
+	 *
+	 * @param  string $message Technical message
+	 * @param  string $uuid    Qonto supplier invoice UUID
+	 * @return array           Failure array of syncFlow()
+	 */
+	private function documentUnavailableFailure($message, $uuid)
+	{
+		global $langs;
+
+		return array(
+			'res' => -1,
+			'postponeflow' => 1,
+			'message' => 'ERROR_FLOW_GETDOC ' . $message . ' (flowId: ' . $uuid . ')',
+			'actioncode' => 'QONTO_DOCUMENT_UNAVAILABLE',
+			'actionurl' => '',
+			'action' => $langs->trans('QontoPDPDocumentUnavailableAction'),
+			'businessmessage' => $langs->trans('QontoPDPDocumentUnavailable', $uuid),
+			'actiondata' => array()
+		);
 	}
 
 	/**

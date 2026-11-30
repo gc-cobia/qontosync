@@ -32,3 +32,5 @@ QontoPDPUnknownFormat=Formato de archivo no reconocido (el documento debe ser un
 QontoPDPPdfNotFacturX=El archivo PDF recuperado de Qonto es un PDF estándar y no contiene XML Factur-X incrustado.
 QontoPDPFormatNotSupportedAction=Compruebe el documento de esta factura en Qonto: debe ser un PDF Factur-X o un archivo XML CII / UBL. Pida al proveedor que envíe una factura electrónica conforme.
 QontoPDPFormatNotSupported=No se pudo leer la factura %s recibida en Qonto: su documento no es ni un PDF Factur-X ni un archivo XML CII / UBL. No se importó y se reintentará en la próxima sincronización.
+QontoPDPDocumentUnavailableAction=Compruebe en Qonto que esta factura tiene su documento de factura electrónica (PDF Factur-X o XML CII / UBL). Si Qonto todavía la está procesando, espere a la próxima sincronización.
+QontoPDPDocumentUnavailable=No se pudo recuperar el documento de la factura %s recibida en Qonto (todavía sin archivo adjunto, o fallo de descarga). No se importó y se reintentará en la próxima sincronización.
