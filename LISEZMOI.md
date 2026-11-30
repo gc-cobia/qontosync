@@ -59,5 +59,7 @@ Pour utiliser ce module, vous devez posséder des identifiants API Qonto. Vous p
 3. Renseignez la clé d'API et configurez les correspondances dans la configuration du module.
 4. Accédez au menu **Banques/Caisses > QontoSync** pour commencer le rapprochement.
 
+> **Mise à jour :** après avoir remplacé les fichiers, il peut être nécessaire de désactiver puis réactiver QontoSync dans **Accueil > Configuration > Modules/Applications** pour que les nouveautés de la version soient prises en compte.
+
 ---
 Développé pour Dolibarr.

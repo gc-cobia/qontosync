@@ -59,5 +59,7 @@ To use this module, you need Qonto API credentials. You can manage them on the o
 3. Go to the module setup to enter your API Key and configure mappings.
 4. Go to **Bank > QontoSync** to start reconciling your transactions.
 
+> **Upgrading:** after replacing the files, you may need to disable then re-enable QontoSync in **Home > Setup > Modules/Applications** for the changes of the new version to be taken into account.
+
 ---
 Developed for Dolibarr.
