@@ -638,7 +638,21 @@ class QontoPDPProvider extends AbstractPDPProvider
 			}
 		}
 
-		return trim($result['error'].($detail !== '' ? ' - '.$detail : ''));
+		// QontoApi::$error is a translation key ('ErrorHTTPCode422 (Trace-ID: ...)'), not a message: on an HTTP
+		// error the callers already print the status code, so only the Qonto detail and the trace id are kept.
+		// A transport or configuration error (no HTTP code) keeps its own text, translated when it is a key.
+		global $langs;
+
+		$statusCode = (int) $result['status_code'];
+		if ($statusCode > 0) {
+			$message = ($detail !== '') ? $detail : 'HTTP '.$statusCode;
+			if ((string) $result['trace_id'] !== '') {
+				$message .= ' (Trace-ID: '.$result['trace_id'].')';
+			}
+			return $message;
+		}
+
+		return trim($langs->transnoentitiesnoconv((string) $result['error']).($detail !== '' ? ' - '.$detail : ''));
 	}
 
 
@@ -819,8 +833,9 @@ class QontoPDPProvider extends AbstractPDPProvider
 		}
 
 		if ($skipNote === '' && ($response['status_code'] < 200 || $response['status_code'] >= 300)) {
+			// Only returned, not added to $this->errors too: the card of the invoice prints both, so the
+			// message would show twice (the other providers return it the same way).
 			$message = $langs->trans('QontoPDPStatusSendFailed', $this->name, (int) $response['status_code'], $response['errorMessage'] ?? 'No message');
-			$this->errors[] = $message;
 			return array('res' => -1, 'message' => $message);
 		}
 
@@ -915,7 +930,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 			}
 			$invoice_path = (string) $resarray['path'];
 			$ref = $resarray['ref'];
-		} catch (Exception $e) {
+		} catch (\Throwable $e) {
 			$this->errors[] = $e->getMessage();
 			return 0;
 		}
@@ -1018,6 +1033,8 @@ class QontoPDPProvider extends AbstractPDPProvider
 		dol_syslog(__METHOD__ . " syncFlows start from " . ($syncFromDate > 0 ? dol_print_date($syncFromDate, 'standard') : 'epoch') . " limit " . $limit, LOG_DEBUG, 0, "_einvoicing");
 
 		$results = array();
+		$alreadyProcessedFlowIds = array();
+		$newFlows = 0;			// Flows of the listing not processed yet
 		$page = 1;
 		$batchNumber = 0;
 		while ($page) {
@@ -1048,17 +1065,57 @@ class QontoPDPProvider extends AbstractPDPProvider
 				}
 			}
 
+			$pageItems = array();
 			$items = $response['response']['supplier_invoices'] ?? array();
 			if (is_array($items)) {
 				foreach ($items as $item) {
 					if (is_array($item) && !empty($item['id']) && ($item['status'] ?? '') !== 'discarded') {
-						$results[] = $item;
+						$pageItems[] = $item;
+					}
+				}
+			}
+
+			// 2. Flows of this page already processed (stored in einvoicing_document)
+			if (!empty($pageItems)) {
+				$sanitizedFlowIds = array();
+				foreach ($pageItems as $item) {
+					$sanitizedFlowIds[] = "'" . $db->escape((string) $item['id']) . "'";
+				}
+				$sql = "SELECT flow_id FROM " . $db->prefix() . "einvoicing_document";
+				$sql .= " WHERE flow_id IN (" . implode(',', $sanitizedFlowIds) . ")";
+				$sql .= " AND provider = '" . $db->escape($providershort) . "'";
+				$sql .= " AND entity = " . ((int) $conf->entity);
+				$resql = $db->query($sql);
+				if (!$resql) {
+					$errormessage = "Failed to retrieve from database the list of flows already processed. ".$db->lasterror();
+					$this->errors[] = $errormessage;
+					$results_messages[] = $errormessage;
+					$error_messages[] = $errormessage;
+
+					dol_syslog(__METHOD__ . " Failed to retrieve flows already processed among the list of flows received. ".$db->lasterror(), LOG_DEBUG, 0, "_einvoicing");
+					return array('res' => 0, 'messages' => $results_messages, 'errors' => $error_messages);
+				}
+				while ($obj = $db->fetch_object($resql)) {
+					$alreadyProcessedFlowIds[$obj->flow_id] = $obj->flow_id;
+				}
+				$db->free($resql);
+
+				foreach ($pageItems as $item) {
+					$results[] = $item;
+					if (!isset($alreadyProcessedFlowIds[(string) $item['id']])) {
+						$newFlows++;
 					}
 				}
 			}
 
 			$next = $response['response']['meta']['next_page'] ?? null;
 			$page = (!empty($next) && (int) $next > $page) ? (int) $next : 0;
+
+			// With a limit, stop walking the pages once they hold enough flows to import: the pages come in
+			// ascending updated_at order, so the flows left for the next run are the most recent ones.
+			if ($limit > 0 && $newFlows >= $limit) {
+				break;
+			}
 		}
 
 		// The API is asked for an ascending order, but the flows are sorted here anyway (stable on equal dates):
@@ -1066,33 +1123,6 @@ class QontoPDPProvider extends AbstractPDPProvider
 		usort($results, function ($a, $b) {
 			return $this->updatedAtTimestamp($a['updated_at'] ?? '') <=> $this->updatedAtTimestamp($b['updated_at'] ?? '');
 		});
-
-		// 2. Clean already processed flows from the list
-		$alreadyProcessedFlowIds = array();
-		$sanitizedFlowIds = array();
-		foreach ($results as $result) {
-			$sanitizedFlowIds[] = "'" . $db->escape((string) $result['id']) . "'";
-		}
-		foreach (array_chunk($sanitizedFlowIds, 500) as $chunk) {
-			$sql = "SELECT flow_id FROM " . $db->prefix() . "einvoicing_document";
-			$sql .= " WHERE flow_id IN (" . implode(',', $chunk) . ")";
-			$sql .= " AND provider = '" . $db->escape($providershort) . "'";
-			$sql .= " AND entity = " . ((int) $conf->entity);
-			$resql = $db->query($sql);
-			if ($resql) {
-				while ($obj = $db->fetch_object($resql)) {
-					$alreadyProcessedFlowIds[$obj->flow_id] = $obj->flow_id;
-				}
-			} else {
-				$errormessage = "Failed to retrieve from database the list of flows already processed. ".$db->lasterror();
-				$this->errors[] = $errormessage;
-				$results_messages[] = $errormessage;
-				$error_messages[] = $errormessage;
-
-				dol_syslog(__METHOD__ . " Failed to retrieve flows already processed among the list of flows received. ".$db->lasterror(), LOG_DEBUG, 0, "_einvoicing");
-				return array('res' => 0, 'messages' => $results_messages, 'errors' => $error_messages);
-			}
-		}
 
 		// 3. Loop on each flow received in list
 		foreach ($results as $qontoInvoice) {
@@ -1247,7 +1277,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 				if (getDolGlobalInt('EINVOICING_ENABLE_MANUAL_ACTION_QUEUE') && $res['res'] >= 0) {
 					$syncPending->resolveByFlowId($flow['flowId'], $providershort, $user, 'invoice_supplier', ($res['res'] > 0 ? (int) $res['res'] : 0));
 				}
-			} catch (Exception $e) {
+			} catch (\Throwable $e) {
 				$errormessage = "Exception occurred while synchronizing flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . dol_escape_htmltag($e->getMessage());
 				$results_messages[] = $errormessage;
 				$error_messages[] = $errormessage;
