@@ -57,6 +57,12 @@ class QontoUBLToCIIConverter
 			return null;
 		}
 
+		// The decimal settings of the library are static, shared with EInvoicing which generates its own invoices
+		// with the defaults: they are restored once the CII is written.
+		$settings = '\horstoeko\zugferd\ZugferdSettings';
+		$savedQuantityDecimals = $settings::getQuantityDecimals();
+		$savedSpecialMaps = $settings::getSpecialDecimalPlacesMaps();
+
 		try {
 			$protocol = new QontoUBLProtocol($this->db);
 			$header = $protocol->parseInvoiceHeader($ublXml);
@@ -65,6 +71,11 @@ class QontoUBLToCIIConverter
 				$this->error = 'UBL without invoice number or lines';
 				return null;
 			}
+
+			// EN 16931 limits amounts to 2 decimals, but not unit prices and quantities: the library rounds them to
+			// 2 decimals by default (0.0125 would become 0.01). Keep the precision of the UBL.
+			$settings::setUnitAmountDecimals(self::decimalsOf($lines, array('netpriceamount', 'grosspriceamount')));
+			$settings::setQuantityDecimals(self::decimalsOf($lines, array('billedquantity', 'netpricebasisquantity', 'grosspricebasisquantity')));
 
 			$builder = \horstoeko\zugferd\ZugferdDocumentBuilder::createNew(\horstoeko\zugferd\ZugferdProfiles::PROFILE_EN16931);
 			$this->buildHeader($builder, $header);
@@ -77,7 +88,38 @@ class QontoUBLToCIIConverter
 		} catch (\Throwable $e) {
 			$this->error = $e->getMessage();
 			return null;
+		} finally {
+			$settings::setQuantityDecimals($savedQuantityDecimals);
+			$settings::setSpecialDecimalPlacesMaps($savedSpecialMaps);
 		}
+	}
+
+	/**
+	 * Number of decimals needed to write some values of the lines without rounding them.
+	 *
+	 * @param	array<int,array<string,mixed>>	$lines	Lines parsed from the UBL
+	 * @param	string[]						$keys	Keys of the values to look at
+	 * @param	int								$min	Minimum number of decimals
+	 * @param	int								$max	Maximum number of decimals (beyond, float noise)
+	 * @return	int
+	 */
+	private static function decimalsOf(array $lines, array $keys, int $min = 2, int $max = 6): int
+	{
+		$decimals = $min;
+		foreach ($lines as $line) {
+			foreach ($keys as $key) {
+				if (!isset($line[$key]) || !is_numeric($line[$key])) {
+					continue;
+				}
+				$text = rtrim(sprintf('%.'.$max.'F', abs((float) $line[$key])), '0');
+				$pos = strpos($text, '.');
+				if ($pos !== false) {
+					$decimals = max($decimals, strlen($text) - $pos - 1);
+				}
+			}
+		}
+
+		return min($decimals, $max);
 	}
 
 	/**
