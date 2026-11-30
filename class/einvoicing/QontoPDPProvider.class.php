@@ -908,11 +908,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 				$this->exchangeProtocol = $ProtocolManager->getProtocol($exchangeProtocolConf);
 			}
 
-			if ((float) DOL_VERSION < 24.0) {
-				$resarray = $this->exchangeProtocol->generateSampleInvoiceOld($einvoicing);
-			} else {
-				$resarray = $this->exchangeProtocol->generateSampleInvoice($einvoicing);
-			}
+			$resarray = $this->exchangeProtocol->generateSampleInvoice($einvoicing);	// QontoSync requires Dolibarr 24+
 			if ($resarray === -1) {
 				$this->errors[] = $this->exchangeProtocol->error;
 				return 0;
@@ -1046,6 +1042,10 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 			if ($batchNumber == 1) {
 				$call_id = $response['call_id'] ?? null;
+				// Size of the listing, already processed flows included (same meaning as the "total" of the other providers)
+				if (isset($response['response']['meta']['total_count']) && is_numeric($response['response']['meta']['total_count'])) {
+					$totalFlows = (int) $response['response']['meta']['total_count'];
+				}
 			}
 
 			$items = $response['response']['supplier_invoices'] ?? array();

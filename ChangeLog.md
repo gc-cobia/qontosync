@@ -3,13 +3,12 @@
 ## [1.5]
 
 ### Added
-- Qonto is now a PDP / access point provider of the community module EInvoicing (hook `einvoicingproviders`, provider `QONTO`, class `QontoPDPProvider`). Reception only: supplier e-invoices received on Qonto are synchronized by EInvoicing (manual sync button and cron), and imported as supplier invoices (Factur-X PDF, CII or UBL XML). Requires EInvoicing 1.4.0 or above: with an older version, the provider is not declared.
-- Supplier lifecycle statuses sent to Qonto: refusal (`/reject`, with an AFNOR reason code) and payment sent / paid (`/mark_as_paid`, only recorded when Qonto already holds the invoice as paid or scheduled). "Approved" has no Qonto equivalent and is only recorded, so approving or validating a received invoice is not blocked.
-- `QontoApi::request()`: generic authenticated call (GET, POST, PUT, PATCH, DELETE, JSON body, trace id) on top of `getURLContent()`, plus `getSupplierInvoice()`, `rejectSupplierInvoice()`, `markSupplierInvoiceAsPaid()` and `getOrganization()`.
+- Qonto is now available as a platform (PDP) in the community module EInvoicing (version 1.4.0 or above). Reception only: the supplier e-invoices received on Qonto are synchronized from EInvoicing (sync button or scheduled job) and imported as supplier invoices (Factur-X PDF, CII or UBL XML).
+- Supplier invoice statuses sent back to Qonto: a refusal (with an AFNOR reason code) rejects the invoice on Qonto, "payment sent" / "paid" mark it as paid. An invoice already paid or scheduled on Qonto is left as is. "Approved" has no Qonto equivalent: it is only recorded in Dolibarr, so approving or validating a received invoice works as usual.
 
 ### Changed
-- Qonto credentials stay in the QontoSync setup and are the only authentication of the provider (no OAuth token).
-- A failed call of `QontoApi` no longer blocks the following ones: only a missing slug / API key does.
+- The Qonto credentials stay in the QontoSync setup: there is nothing to enter in the EInvoicing setup.
+- A Qonto API error no longer blocks the following requests: only a missing organization slug or API key does.
 
 ## [1.4]
 
