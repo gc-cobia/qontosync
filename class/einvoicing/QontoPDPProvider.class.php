@@ -60,6 +60,13 @@ class QontoPDPProvider extends AbstractPDPProvider
 		'EMMET_INC', 'CONTRAT_TERM', 'DOUBLE_FACT', 'CMD_ERR', 'ADR_ERR', 'REF_CT_ABSENT'
 	);
 
+	/**
+	 * Supplier invoice statuses Qonto can reject (to_pay is the deprecated name of to_review).
+	 *
+	 * @const string[]
+	 */
+	const QONTO_REJECTABLE_STATUSES = array('to_review', 'to_pay', 'to_approve', 'awaiting_payment');
+
 	/** @var QontoApi|null Client of the Qonto API (credentials of QontoSync) */
 	private $qontoApi = null;
 
@@ -786,13 +793,44 @@ class QontoPDPProvider extends AbstractPDPProvider
 				}
 			}
 
-			$response = $this->callApi(
-				'v2/supplier_invoices/'.rawurlencode($uuid).'/reject',
-				'POST',
-				array('supplier_invoice' => array('declined_note' => $note, 'declined_reason_code' => $code)),
-				array(),
-				'send_status_message'
-			);
+			// Qonto only rejects some statuses and answers 400 (invalid transition) to a second reject: read the
+			// invoice first, as for the payment. A failed read is not blocking: the reject is tried.
+			$current = $this->callApi('v2/supplier_invoices/'.rawurlencode($uuid), 'GET', false, array(), 'get_supplier_invoice_status');
+			$remote = (is_array($current['response'] ?? null) && is_array($current['response']['supplier_invoice'] ?? null)) ? $current['response']['supplier_invoice'] : array();
+			$remoteStatus = (string) ($remote['status'] ?? '');
+
+			if ($remoteStatus === 'rejected') {
+				$skipNote = $langs->transnoentitiesnoconv('QontoPDPAlreadyRejectedOnQonto');
+			} elseif ($remoteStatus !== '' && !in_array($remoteStatus, self::QONTO_REJECTABLE_STATUSES, true)) {
+				return array('res' => -1, 'message' => $langs->trans('QontoPDPRejectNotAllowed', dol_escape_htmltag($remoteStatus)));
+			} else {
+				// The AFNOR code is required for a French e-invoice and refused (422) for any other invoice, but the
+				// Qonto documentation does not tell reliably which one an invoice is (is_einvoice is documented "for
+				// German organizations only"). The code is sent by default, and the only documented 422 of reject is
+				// this rule: on a 422, the reject is tried once more without the code.
+				$payload = array('declined_note' => $note, 'declined_reason_code' => $code);
+				$response = $this->callApi(
+					'v2/supplier_invoices/'.rawurlencode($uuid).'/reject',
+					'POST',
+					array('supplier_invoice' => $payload),
+					array(),
+					'send_status_message'
+				);
+				if ((int) $response['status_code'] === 422) {
+					unset($payload['declined_reason_code']);
+					$retry = $this->callApi(
+						'v2/supplier_invoices/'.rawurlencode($uuid).'/reject',
+						'POST',
+						array('supplier_invoice' => $payload),
+						array(),
+						'send_status_message'
+					);
+					// On a second failure, the first error is kept: it is the one about the invoice as sent
+					if ((int) $retry['status_code'] >= 200 && (int) $retry['status_code'] < 300) {
+						$response = $retry;
+					}
+				}
+			}
 		} elseif ($statusCode == EInvoicing::STATUS_PAYMENT_SENT || $statusCode == EInvoicing::STATUS_PAID) {
 			// The payment is often already known by Qonto (invoice paid or scheduled from Qonto itself). mark_as_paid
 			// would then fail: 422 on a paid invoice whose payment date differs, 400 on a scheduled one. Nothing has to
