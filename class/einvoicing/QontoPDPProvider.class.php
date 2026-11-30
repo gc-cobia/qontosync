@@ -792,10 +792,10 @@ class QontoPDPProvider extends AbstractPDPProvider
 			} elseif ($remoteStatus === 'scheduled') {
 				$skipNote = $langs->transnoentitiesnoconv('QontoPDPPaymentScheduledOnQonto');
 			} else {
-				$paymentDate = dol_print_date(dol_now(), 'dayrfc');
+				$paymentDate = dol_print_date(dol_now(), 'dayrfc', 'tzserver');
 				if (!empty($paymentData['date'])) {
 					if (is_numeric($paymentData['date'])) {
-						$paymentDate = dol_print_date((int) $paymentData['date'], 'dayrfc');
+						$paymentDate = dol_print_date((int) $paymentData['date'], 'dayrfc', 'tzserver');
 					} elseif (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', (string) $paymentData['date'])) {
 						$paymentDate = (string) $paymentData['date'];
 					}
