@@ -1032,10 +1032,118 @@ class QontoPDPProvider extends AbstractPDPProvider
 	 */
 	public function syncFlows($syncFromDate = 0, $limit = 0)
 	{
-		global $db, $conf, $langs, $user;
-		global $form;
+		global $langs;
 
 		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync', 'einvoicing@einvoicing'));
+
+		// The cron job and the "Synchronize" button can run at the same time: both would read the same new
+		// invoices and store each of them twice. Only one run at a time, the other one stops at once.
+		$lock = $this->acquireSyncLock();
+		if ($lock === false) {
+			$message = $langs->trans('QontoPDPSyncAlreadyRunning');
+			return array('res' => 0, 'messages' => array($message), 'errors' => array($message));
+		}
+
+		try {
+			return $this->runSyncFlows($syncFromDate, $limit);
+		} finally {
+			if ($lock === true) {
+				$this->releaseSyncLock();
+			}
+		}
+	}
+
+	/**
+	 * Name of the lock that serializes the synchronizations of an entity.
+	 *
+	 * @return string
+	 */
+	private function getSyncLockName()
+	{
+		global $conf;
+
+		return 'qontosync_einvoicing_sync_'.((int) $conf->entity);
+	}
+
+	/**
+	 * Take the synchronization lock, without waiting.
+	 *
+	 * A named lock (MySQL/MariaDB) or an advisory lock (PostgreSQL): both are tied to the database connection,
+	 * so they are released if the process dies. Other drivers have no such lock: the run goes on without it.
+	 *
+	 * @return bool|null True if taken, false if another run holds it, null if no lock is available
+	 */
+	private function acquireSyncLock()
+	{
+		$name = $this->getSyncLockName();
+		if ($this->db->type == 'mysqli') {
+			$resql = $this->db->query("SELECT GET_LOCK('".$this->db->escape($name)."', 0) as acquired");
+		} elseif ($this->db->type == 'pgsql') {
+			$resql = $this->db->query("SELECT pg_try_advisory_lock(".((int) crc32($name)).") as acquired");
+		} else {
+			return null;
+		}
+		if (!$resql) {
+			dol_syslog(__METHOD__." Synchronization lock not available: ".$this->db->lasterror(), LOG_WARNING);
+			return null;
+		}
+		$obj = $this->db->fetch_object($resql);
+		$this->db->free($resql);
+
+		return !empty($obj) && ($obj->acquired === 't' || (string) $obj->acquired === '1');
+	}
+
+	/**
+	 * Release the lock taken by acquireSyncLock().
+	 *
+	 * @return void
+	 */
+	private function releaseSyncLock()
+	{
+		$name = $this->getSyncLockName();
+		if ($this->db->type == 'mysqli') {
+			$this->db->query("SELECT RELEASE_LOCK('".$this->db->escape($name)."')");
+		} elseif ($this->db->type == 'pgsql') {
+			$this->db->query("SELECT pg_advisory_unlock(".((int) crc32($name)).")");
+		}
+	}
+
+	/**
+	 * Tell whether a flow is already stored in the EInvoicing documents of this provider and entity.
+	 *
+	 * @param  string $flowId UUID of the Qonto supplier invoice
+	 * @return bool           False on a failed query (the import then goes on as before)
+	 */
+	private function isFlowStored($flowId)
+	{
+		global $conf;
+
+		$sql = "SELECT rowid FROM ".$this->db->prefix()."einvoicing_document";
+		$sql .= " WHERE flow_id = '".$this->db->escape((string) $flowId)."'";
+		$sql .= " AND provider = '".$this->db->escape($this->getProviderCode())."'";
+		$sql .= " AND entity = ".((int) $conf->entity);
+		$sql .= $this->db->plimit(1);
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			return false;
+		}
+		$stored = ($this->db->num_rows($resql) > 0);
+		$this->db->free($resql);
+
+		return $stored;
+	}
+
+	/**
+	 * Body of syncFlows(), run under the synchronization lock.
+	 *
+	 * @param   int   $syncFromDate     Timestamp from which to start synchronization. If 0, begins from epoch.
+	 * @param   int   $limit            Maximum number of flows to synchronize. 0 means no limit.
+	 * @return 	array<string,mixed>     Same as syncFlows()
+	 */
+	private function runSyncFlows($syncFromDate, $limit)
+	{
+		global $db, $conf, $langs, $user;
+		global $form;
 
 		if (!is_object($form)) {
 			require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
@@ -1088,6 +1196,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		dol_syslog(__METHOD__ . " syncFlows start from " . ($syncFromDate > 0 ? dol_print_date($syncFromDate, 'standard') : 'epoch') . " limit " . $limit, LOG_DEBUG, 0, "_einvoicing");
 
 		$results = array();
+		$listedIds = array();	// Ids already listed in this run: equal updated_at values can repeat one across pages
 		$alreadyProcessedFlowIds = array();
 		$newFlows = 0;			// Flows of the listing not processed yet
 		$page = 1;
@@ -1124,7 +1233,8 @@ class QontoPDPProvider extends AbstractPDPProvider
 			$items = $response['response']['supplier_invoices'] ?? array();
 			if (is_array($items)) {
 				foreach ($items as $item) {
-					if (is_array($item) && !empty($item['id']) && ($item['status'] ?? '') !== 'discarded') {
+					if (is_array($item) && !empty($item['id']) && ($item['status'] ?? '') !== 'discarded' && !isset($listedIds[(string) $item['id']])) {
+						$listedIds[(string) $item['id']] = true;
 						$pageItems[] = $item;
 					}
 				}
@@ -1193,6 +1303,14 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 			if (isset($alreadyProcessedFlowIds[$flow['flowId']])) {
 				dol_syslog(__METHOD__ . " #" . $i . " Flow " . $flow['flowId'] . " already processed, discard it.", LOG_DEBUG, 0, "_einvoicing");
+				$alreadyExist++;
+				continue;
+			}
+
+			// Stored since the listing by another run (a database with no synchronization lock): not imported
+			// twice. Checked here and not in syncFlow(), which EInvoicing calls on a stored flow to import it again.
+			if ($this->isFlowStored($flow['flowId'])) {
+				dol_syslog(__METHOD__ . " #" . $i . " Flow " . $flow['flowId'] . " stored meanwhile, discard it.", LOG_DEBUG, 0, "_einvoicing");
 				$alreadyExist++;
 				continue;
 			}

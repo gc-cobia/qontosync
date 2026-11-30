@@ -5,6 +5,7 @@ QontoPDPReceptionOnlyInfo=Reception only: the supplier e-invoices received on Qo
 QontoPDPSandboxWarning=QontoSync is in sandbox mode: Qonto provides no e-invoicing in its sandbox, so nothing can be received. Disable the sandbox mode in the QontoSync setup.
 QontoPDPLiveNoEffect=Qonto has a single environment, chosen by the sandbox mode of QontoSync: the "real mode" setting of EInvoicing has no effect on this provider.
 QontoPDPConfigMissing=Qonto organization slug or API key missing: fill them in the QontoSync setup.
+QontoPDPSyncAlreadyRunning=A synchronization with Qonto is already running. Try again once it is finished.
 QontoPDPNoTokenNeeded=Qonto needs no access token: the API key of QontoSync is used.
 QontoPDPSendInvoiceNotSupported=Sending customer invoices is not supported by Qonto in this provider (reception of supplier invoices only).
 QontoPDPHealthFailed=Unable to reach the Qonto API

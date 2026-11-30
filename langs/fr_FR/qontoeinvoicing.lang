@@ -5,6 +5,7 @@ QontoPDPReceptionOnlyInfo=Réception uniquement : les factures électroniques fo
 QontoPDPSandboxWarning=QontoSync est en mode sandbox : Qonto ne propose pas la facturation électronique dans sa sandbox, rien ne peut donc être reçu. Désactivez le mode sandbox dans la configuration de QontoSync.
 QontoPDPLiveNoEffect=Qonto n'a qu'un seul environnement, choisi par le mode sandbox de QontoSync : le réglage « mode réel » d'EInvoicing n'a aucun effet sur ce fournisseur.
 QontoPDPConfigMissing=Slug de l'organisation ou clé API Qonto manquant : renseignez-les dans la configuration de QontoSync.
+QontoPDPSyncAlreadyRunning=Une synchronisation avec Qonto est déjà en cours. Réessayez une fois qu'elle sera terminée.
 QontoPDPNoTokenNeeded=Qonto n'a pas besoin de jeton d'accès : la clé API de QontoSync est utilisée.
 QontoPDPSendInvoiceNotSupported=L'envoi de factures clients n'est pas pris en charge par Qonto dans ce fournisseur (réception des factures fournisseurs uniquement).
 QontoPDPHealthFailed=Impossible de joindre l'API Qonto
