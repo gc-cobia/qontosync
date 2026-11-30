@@ -34,3 +34,4 @@ QontoPDPFormatNotSupportedAction=Prüfen Sie das Dokument dieser Rechnung bei Qo
 QontoPDPFormatNotSupported=Die bei Qonto eingegangene Rechnung %s konnte nicht gelesen werden: Ihr Dokument ist weder eine Factur-X-PDF noch eine CII-/UBL-XML-Datei. Sie wurde nicht importiert und wird bei der nächsten Synchronisierung erneut versucht.
 QontoPDPDocumentUnavailableAction=Prüfen Sie bei Qonto, ob diese Rechnung ihr E-Rechnungsdokument hat (Factur-X-PDF oder CII-/UBL-XML). Wenn Qonto sie noch verarbeitet, warten Sie einfach die nächste Synchronisierung ab.
 QontoPDPDocumentUnavailable=Das Dokument der bei Qonto eingegangenen Rechnung %s konnte nicht abgerufen werden (noch kein Anhang oder Download fehlgeschlagen). Sie wurde nicht importiert und wird bei der nächsten Synchronisierung erneut versucht.
+QontoPDPRefusedOnQonto=Vor dem Import in Dolibarr bei Qonto abgelehnt

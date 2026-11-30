@@ -1497,7 +1497,60 @@ class QontoPDPProvider extends AbstractPDPProvider
 			return array('res' => -1, 'message' => "Failed to store flow data for flowId: " . $flowId . ". Errors: " . implode(", ", $document->errors));
 		}
 
+		// Refused in the Qonto app before its import: record that refusal, so EInvoicing abandons the invoice
+		// like one refused from Dolibarr. After $document->create(): EInvoicing only treats a supplier invoice
+		// as an e-invoice once its document row exists.
+		if (($qontoInvoice['status'] ?? '') === 'rejected' && !empty($supplierInvoiceObj->id)) {
+			$returnMessage .= ' ' . $this->recordRefusedOnQonto($supplierInvoiceObj, $flowId, (string) ($qontoInvoice['declined_note'] ?? ''));
+		}
+
 		return array('res' => $returnRes, 'message' => $returnMessage);
+	}
+
+	/**
+	 * Record the refusal of a supplier invoice made in the Qonto app before its import.
+	 *
+	 * Qonto has already sent the refusal (210) to the vendor: the status is stored as sent and accepted ('Ok'),
+	 * which makes EInvoicing abandon the invoice (SupplierInvoiceHelper::abandonRefusedSupplierInvoice(): validated
+	 * if draft, then canceled with the close code 'pdp_refused', kept out of the accountancy transfer). The
+	 * Qonto API gives no AFNOR reason code, only the note of the refusal, kept as the validation message.
+	 * Recorded once: nothing is done when a refusal is already recorded for the invoice.
+	 *
+	 * @param  FactureFournisseur $supplierInvoice Imported supplier invoice
+	 * @param  string             $flowId          UUID of the Qonto supplier invoice
+	 * @param  string             $declinedNote    Note of the refusal on Qonto
+	 * @return string                              Technical message for the synchronization report
+	 */
+	private function recordRefusedOnQonto($supplierInvoice, $flowId, $declinedNote)
+	{
+		global $langs;
+
+		$einvoicing = new EInvoicing($this->db);
+		if ($einvoicing->hasSentStatusMessage($supplierInvoice->id, $supplierInvoice->element, EInvoicing::STATUS_REFUSED)) {
+			return '';
+		}
+
+		$note = $langs->transnoentitiesnoconv('QontoPDPRefusedOnQonto') . (trim($declinedNote) !== '' ? ': ' . trim($declinedNote) : '');
+
+		$rowid = $einvoicing->storeStatusMessage($supplierInvoice->id, $supplierInvoice->element, EInvoicing::STATUS_REFUSED, '', 'out', $flowId, '', '', null, '');
+		if ($rowid <= 0) {
+			dol_syslog(__METHOD__ . " Failed to record the refusal on Qonto of supplier invoice " . $supplierInvoice->id, LOG_WARNING);
+			return "Refused on Qonto, but the refusal could not be recorded.";
+		}
+		$einvoicing->updateStatusMessageValidation($rowid, '', 'Ok', $note);
+
+		$statusLabel = $einvoicing->getStatusLabel(EInvoicing::STATUS_REFUSED);
+		if ($this->addEvent('STATUS', "EINVOICING - " . $statusLabel . " (Qonto)", "EINVOICING - " . $note, $supplierInvoice) < 0) {
+			dol_syslog(__METHOD__ . " Failed to log event for supplier invoice " . $supplierInvoice->id, LOG_WARNING);
+		}
+
+		// The abandon is best-effort on the EInvoicing side (a failed validation leaves the draft): say what happened.
+		$check = new FactureFournisseur($this->db);
+		if ($check->fetch($supplierInvoice->id) > 0 && (int) $check->status === FactureFournisseur::STATUS_ABANDONED) {
+			return "Refused on Qonto: supplier invoice " . $check->ref . " abandoned.";
+		}
+
+		return "Refused on Qonto: the refusal is recorded, but supplier invoice " . $supplierInvoice->ref . " could not be abandoned (see the log), abandon it by hand.";
 	}
 
 	/**

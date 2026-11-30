@@ -34,3 +34,4 @@ QontoPDPFormatNotSupportedAction=Vérifiez le document de cette facture sur Qont
 QontoPDPFormatNotSupported=La facture %s reçue sur Qonto n'a pas pu être lue : son document n'est ni un PDF Factur-X ni un fichier XML CII / UBL. Elle n'a pas été importée et sera retentée à la prochaine synchronisation.
 QontoPDPDocumentUnavailableAction=Vérifiez sur Qonto que cette facture a bien son document de facture électronique (PDF Factur-X ou XML CII / UBL). Si Qonto est encore en train de la traiter, attendez simplement la prochaine synchronisation.
 QontoPDPDocumentUnavailable=Le document de la facture %s reçue sur Qonto n'a pas pu être récupéré (pas encore de pièce jointe, ou échec du téléchargement). Elle n'a pas été importée et sera retentée à la prochaine synchronisation.
+QontoPDPRefusedOnQonto=Refusée sur Qonto avant son import dans Dolibarr
