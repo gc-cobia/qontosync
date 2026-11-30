@@ -581,8 +581,8 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 
 	/**
-	 * Get the Qonto UUID of a supplier invoice: the flow id of the document EInvoicing stored for it,
-	 * else the ref_ext of the invoice (set by this provider).
+	 * Get the Qonto UUID of a supplier invoice: the flow id of the document EInvoicing stored for it
+	 * when this provider imported it (the only link kept between Dolibarr and Qonto).
 	 *
 	 * @param  FactureFournisseur $object Supplier invoice
 	 * @return string                      UUID, empty if unknown
@@ -610,11 +610,6 @@ class QontoPDPProvider extends AbstractPDPProvider
 			}
 		} else {
 			dol_syslog(__METHOD__." ".$this->db->lasterror(), LOG_ERR);
-		}
-
-		$refExt = trim((string) ($object->ref_ext ?? ''));
-		if ($refExt !== '' && preg_match($uuidRegex, $refExt)) {
-			return $refExt;
 		}
 
 		return '';
@@ -1384,11 +1379,6 @@ class QontoPDPProvider extends AbstractPDPProvider
 		// Only when this call is what brought the invoice in: a flow read again must not write a second import event.
 		if (!empty($res['created']) && !empty($supplierInvoiceObj->id)) {
 			$this->addSupplierInvoiceImportEvent($supplierInvoiceObj, $document);
-		}
-
-		// Keep the link between the Dolibarr invoice and Qonto: the bank reconciliation of QontoSync relies on it.
-		if (!empty($supplierInvoiceObj->id) && $supplierInvoiceObj->update_ref_ext($flowId) <= 0) {
-			dol_syslog(__METHOD__ . ' update_ref_ext failed for supplier invoice #' . $supplierInvoiceObj->id . ': ' . $supplierInvoiceObj->error, LOG_WARNING);
 		}
 
 		$returnRes = 1;		// If invoice did already exists, we process one more line from list of flows, so we must return 1, even if nothing was done.

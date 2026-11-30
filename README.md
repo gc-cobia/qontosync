@@ -29,7 +29,7 @@ QontoSync registers **Qonto** as an access point (PDP) of the community module [
 - **Reception only**: the supplier e-invoices received by the Qonto accredited platform are imported as Dolibarr supplier invoices (Factur-X PDF, CII or UBL XML). Sending customer invoices through Qonto is not supported by this provider.
 - **Statuses sent back to Qonto**: a refusal (with an AFNOR reason code) rejects the invoice on Qonto, and "payment sent" / "paid" mark it as paid. "Approved" has no equivalent in the Qonto API: it is only recorded in Dolibarr (with a note), so approving or validating a received invoice works as usual. The other lifecycle statuses are not supported.
 - **Setup**: enable EInvoicing, go to its setup page (**Setup > Modules > E-invoicing**) and select **Qonto** as the platform partner. There is no credential to enter there: the Qonto slug, API key and sandbox mode stay in the QontoSync setup. The import options (automatic creation of suppliers and products, free lines, catch-all product...) are the `EINVOICING_*` settings of EInvoicing.
-- **Synchronization**: use the synchronize button of the EInvoicing document list, or its scheduled job (cron). The imported invoices keep the Qonto identifier in their external reference, so QontoSync bank reconciliation still links them.
+- **Synchronization**: use the synchronize button of the EInvoicing document list, or its scheduled job (cron).
 - **Sandbox**: Qonto has no e-invoicing in its sandbox. With the sandbox mode enabled, nothing can be received. Qonto has a single environment (chosen by the QontoSync sandbox mode), the "real mode" switch of EInvoicing has no effect on this provider.
 
 ## Prerequisites
