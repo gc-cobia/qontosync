@@ -863,12 +863,17 @@ class QontoPDPProvider extends AbstractPDPProvider
 			return array('res' => 0, 'messages' => $results_messages, 'errors' => $error_messages);
 		}
 
-		// 1. List the supplier e-invoices received by Qonto, updated since the last synchronization
+		// 1. List the supplier e-invoices received by Qonto, updated since the last synchronization.
+		// The window is closed at the start of the run and read in ascending updated_at order (as the Qonto
+		// sync guide recommends): an invoice updated while the pages are walked leaves the window instead of
+		// shifting the pagination, and is read by the next run. Ascending order also keeps the cursor of the
+		// next run (the last updated date stored) safe when the run stops early (limit, MAX_SYNC_BATCHES, error).
 		$batchSize = 100;
-		$baseResource = 'v2/supplier_invoices?filter[source][]=e_invoicing&per_page='.$batchSize;
+		$baseResource = 'v2/supplier_invoices?filter[source][]=e_invoicing&sort_by='.rawurlencode('updated_at:asc').'&per_page='.$batchSize;
 		if ($syncFromDate > 0) {
 			$baseResource .= '&filter[updated_at_from]='.rawurlencode(dol_print_date((int) $syncFromDate, 'dayhourrfc', 'gmt'));
 		}
+		$baseResource .= '&filter[updated_at_to]='.rawurlencode(dol_print_date(dol_now(), 'dayhourrfc', 'gmt'));
 
 		dol_syslog(__METHOD__ . " syncFlows start from " . ($syncFromDate > 0 ? dol_print_date($syncFromDate, 'standard') : 'epoch') . " limit " . $limit, LOG_DEBUG, 0, "_einvoicing");
 
@@ -912,8 +917,8 @@ class QontoPDPProvider extends AbstractPDPProvider
 			$page = (!empty($next) && (int) $next > $page) ? (int) $next : 0;
 		}
 
-		// The API is asked for an ascending order but the flows are sorted here anyway: the cursor of the next
-		// run is the last updated date stored, an unordered batch would make it skip flows.
+		// The API is asked for an ascending order, but the flows are sorted here anyway (stable on equal dates):
+		// the cursor of the next run is the last updated date stored, an unordered batch would make it skip flows.
 		usort($results, function ($a, $b) {
 			return $this->updatedAtTimestamp($a['updated_at'] ?? '') <=> $this->updatedAtTimestamp($b['updated_at'] ?? '');
 		});
