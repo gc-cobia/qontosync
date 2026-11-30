@@ -815,6 +815,23 @@ class QontoPDPProvider extends AbstractPDPProvider
 					}
 				}
 
+				// TODO EINVOICING-1.5 (Dolibarr/dolibarr-community-modules issue #1283, PR #1284) - to review and enable
+				// in the comparative audit against EInvoicing 1.5. The PR gives the trigger the date of the latest
+				// payment, so the automatic 211 already reaches this method with the right date. A status sent by hand
+				// from the invoice card still comes with no date: EInvoicing then falls back on the latest payment in
+				// CdarHandler, which this provider does not use (Qonto takes an API call, not a CDAR file), so the
+				// same fallback is done here. No backward compatibility: enabled with the release of QontoSync that requires
+				// EInvoicing 1.5 (raise ActionsQontosync::EINVOICING_MIN_VERSION to 1.5.0 at the same time).
+				// Before enabling, check that #1284 is merged and that the method kept this name and signature.
+				/*
+				if (empty($paymentData['date'])) {
+					$lastPaymentDate = (int) (new EInvoicing($this->db))->getLastSupplierPaymentDate((int) $object->id);
+					if ($lastPaymentDate > 0) {
+						$paymentDate = dol_print_date($lastPaymentDate, 'dayrfc', 'tzserver');
+					}
+				}
+				*/
+
 				$response = $this->callApi(
 					'v2/supplier_invoices/'.rawurlencode($uuid).'/mark_as_paid',
 					'POST',
