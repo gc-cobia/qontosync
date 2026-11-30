@@ -670,6 +670,9 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$einvoicing = new EInvoicing($db);
 		$statusLabel = $einvoicing->getStatusLabel($statusCode);
 
+		$response = array();
+		$skipNote = '';		// Set when Qonto already holds the status: nothing is sent, the status is only recorded
+
 		if ($statusCode == EInvoicing::STATUS_REFUSED) {
 			// Qonto requires a valid AFNOR reason code to reject a French e-invoice (since 2026-09-01). Its list is
 			// a subset of the one of EInvoicing for the status "Refused", with the very same codes.
@@ -697,47 +700,108 @@ class QontoPDPProvider extends AbstractPDPProvider
 				'send_status_message'
 			);
 		} elseif ($statusCode == EInvoicing::STATUS_PAYMENT_SENT || $statusCode == EInvoicing::STATUS_PAID) {
-			$paymentDate = dol_print_date(dol_now(), 'dayrfc');
-			if (!empty($paymentData['date'])) {
-				if (is_numeric($paymentData['date'])) {
-					$paymentDate = dol_print_date((int) $paymentData['date'], 'dayrfc');
-				} elseif (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', (string) $paymentData['date'])) {
-					$paymentDate = (string) $paymentData['date'];
+			// The payment is often already known by Qonto (invoice paid or scheduled from Qonto itself). mark_as_paid
+			// would then fail: 422 on a paid invoice whose payment date differs, 400 on a scheduled one. Nothing has to
+			// be sent in that case, the status is only recorded. A failed read is not blocking: mark_as_paid is tried.
+			$current = $this->callApi('v2/supplier_invoices/'.rawurlencode($uuid), 'GET', false, array(), 'get_supplier_invoice_status');
+			$remote = (is_array($current['response'] ?? null) && is_array($current['response']['supplier_invoice'] ?? null)) ? $current['response']['supplier_invoice'] : array();
+			$remoteStatus = (string) ($remote['status'] ?? '');
+
+			if ($remoteStatus === 'paid') {
+				$skipNote = $this->alreadyPaidNote($remote);
+			} elseif ($remoteStatus === 'scheduled') {
+				$skipNote = $langs->transnoentitiesnoconv('QontoPDPPaymentScheduledOnQonto');
+			} else {
+				$paymentDate = dol_print_date(dol_now(), 'dayrfc');
+				if (!empty($paymentData['date'])) {
+					if (is_numeric($paymentData['date'])) {
+						$paymentDate = dol_print_date((int) $paymentData['date'], 'dayrfc');
+					} elseif (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', (string) $paymentData['date'])) {
+						$paymentDate = (string) $paymentData['date'];
+					}
+				}
+
+				$response = $this->callApi(
+					'v2/supplier_invoices/'.rawurlencode($uuid).'/mark_as_paid',
+					'POST',
+					array('supplier_invoice' => array('payment_date' => $paymentDate)),
+					array(),
+					'send_status_message'
+				);
+
+				// Paid on Qonto between the read above and this call
+				if ((int) $response['status_code'] === 422 && $this->hasQontoErrorCode($response['response'], 'already_paid_with_different_payment_date')) {
+					$skipNote = $this->alreadyPaidNote(array());
 				}
 			}
-
-			$response = $this->callApi(
-				'v2/supplier_invoices/'.rawurlencode($uuid).'/mark_as_paid',
-				'POST',
-				array('supplier_invoice' => array('payment_date' => $paymentDate)),
-				array(),
-				'send_status_message'
-			);
 		} else {
 			return array('res' => -1, 'message' => $langs->trans('QontoPDPStatusNotSupported', $statusLabel ?: (string) $statusCode));
 		}
 
-		if ($response['status_code'] < 200 || $response['status_code'] >= 300) {
+		if ($skipNote === '' && ($response['status_code'] < 200 || $response['status_code'] >= 300)) {
 			$message = $langs->trans('QontoPDPStatusSendFailed', $this->name, (int) $response['status_code'], $response['errorMessage'] ?? 'No message');
 			$this->errors[] = $message;
 			return array('res' => -1, 'message' => $message);
 		}
 
-		// Qonto answers synchronously: the status is accepted. Record it the way the other providers do.
+		// Qonto answers synchronously: the status is accepted (or Qonto already holds it). Record it the way the
+		// other providers do.
 		$rowid = $einvoicing->storeStatusMessage($object->id, $object->element, $statusCode, '', 'out', $uuid, '', '', null, (string) $reasonCode);
 		if ($rowid > 0) {
-			$einvoicing->updateStatusMessageValidation($rowid, '', 'Ok', '');
+			$einvoicing->updateStatusMessageValidation($rowid, '', 'Ok', $skipNote);
 		} else {
 			dol_syslog(__METHOD__." Failed to store the status message of supplier invoice ".$object->id, LOG_WARNING);
 		}
 
 		$eventLabel = "EINVOICING - ".$langs->transnoentitiesnoconv("SendingStatus").' ['.$statusLabel.']';
 		$eventMessage = "EINVOICING - ".$langs->transnoentitiesnoconv("SendingStatus")." (From sendStatusMessage) - [Dolibarr: ".$statusLabel.", ".$this->name.": Ok]";
+		if ($skipNote !== '') {
+			$eventMessage .= " - ".$skipNote;
+		}
 		if ($this->addEvent('STATUS', $eventLabel, $eventMessage, $object) < 0) {
 			dol_syslog(__METHOD__." Failed to log event for supplier invoice ".$object->id, LOG_WARNING);
 		}
 
-		return array('res' => 1, 'message' => '');
+		return array('res' => 1, 'message' => ($skipNote !== '' ? dol_escape_htmltag($skipNote) : ''));
+	}
+
+	/**
+	 * Note recorded instead of a mark_as_paid call when Qonto already holds the invoice as paid.
+	 *
+	 * @param  array<string,mixed> $remote Qonto supplier invoice (may be empty)
+	 * @return string                      Note, not HTML escaped
+	 */
+	private function alreadyPaidNote(array $remote)
+	{
+		global $langs;
+
+		$date = (string) ($remote['payment_date'] ?? '');
+		if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}/', $date)) {
+			return $langs->transnoentitiesnoconv('QontoPDPAlreadyPaidOnQontoOn', substr($date, 0, 10));
+		}
+
+		return $langs->transnoentitiesnoconv('QontoPDPAlreadyPaidOnQonto');
+	}
+
+	/**
+	 * Tell whether a decoded Qonto error answer holds a given error code (errors[].code).
+	 *
+	 * @param  mixed  $response Decoded answer
+	 * @param  string $code     Error code looked for
+	 * @return bool
+	 */
+	private function hasQontoErrorCode($response, $code)
+	{
+		if (!is_array($response) || empty($response['errors']) || !is_array($response['errors'])) {
+			return false;
+		}
+		foreach ($response['errors'] as $error) {
+			if (is_array($error) && (string) ($error['code'] ?? '') === $code) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 
