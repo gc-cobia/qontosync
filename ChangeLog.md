@@ -4,7 +4,7 @@
 
 ### Added
 - Qonto is now a PDP / access point provider of the community module EInvoicing (hook `einvoicingproviders`, provider `QONTO`, class `QontoPDPProvider`). Reception only: supplier e-invoices received on Qonto are synchronized by EInvoicing (manual sync button and cron), imported as supplier invoices (Factur-X PDF, CII or UBL XML), and linked to Qonto through `ref_ext`.
-- Supplier lifecycle statuses sent to Qonto: refusal (`/reject`, with an AFNOR reason code) and payment sent / paid (`/mark_as_paid`).
+- Supplier lifecycle statuses sent to Qonto: refusal (`/reject`, with an AFNOR reason code) and payment sent / paid (`/mark_as_paid`, only recorded when Qonto already holds the invoice as paid or scheduled). "Approved" has no Qonto equivalent and is only recorded, so approving or validating a received invoice is not blocked.
 - `QontoApi::request()`: generic authenticated call (GET, POST, PUT, PATCH, DELETE, JSON body, trace id) on top of `getURLContent()`, plus `getSupplierInvoice()`, `rejectSupplierInvoice()`, `markSupplierInvoiceAsPaid()` and `getOrganization()`.
 
 ### Changed

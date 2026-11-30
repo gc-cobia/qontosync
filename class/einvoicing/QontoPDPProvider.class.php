@@ -634,7 +634,9 @@ class QontoPDPProvider extends AbstractPDPProvider
 	 * Send status message of an invoice to Qonto (lifecycle of the supplier e-invoice).
 	 *
 	 * Supported: 210 (refused, rejects the invoice), 211 and 212 (payment sent / paid, marks it as paid).
-	 * Qonto has no equivalent for the other statuses.
+	 * 205 (approved) has no Qonto equivalent: nothing is sent, the status is only recorded with a note, so that
+	 * approving or validating a received invoice in Dolibarr is not refused. Qonto has no equivalent for the
+	 * other statuses.
 	 *
 	 * @param mixed		$object			Invoice object (SupplierInvoice)
 	 * @param int		$statusCode		Status code to send
@@ -673,7 +675,12 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$response = array();
 		$skipNote = '';		// Set when Qonto already holds the status: nothing is sent, the status is only recorded
 
-		if ($statusCode == EInvoicing::STATUS_REFUSED) {
+		if ($statusCode == EInvoicing::STATUS_APPROVED) {
+			// No approval endpoint on Qonto. EInvoicing sends 205 when a received invoice is approved from its card
+			// (the validation is rolled back if the status fails) or validated with EINVOICING_SEND_APPROVED_ON_VALIDATION:
+			// refusing it would block these actions for nothing, so the status is only recorded.
+			$skipNote = $langs->transnoentitiesnoconv('QontoPDPApprovedNotOnQonto');
+		} elseif ($statusCode == EInvoicing::STATUS_REFUSED) {
 			// Qonto requires a valid AFNOR reason code to reject a French e-invoice (since 2026-09-01). Its list is
 			// a subset of the one of EInvoicing for the status "Refused", with the very same codes.
 			$code = (string) $reasonCode;
