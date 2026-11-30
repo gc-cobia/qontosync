@@ -186,18 +186,15 @@ class QontoPDPProvider extends AbstractPDPProvider
 		// Kinds by order of preference (the first one allows to stop downloading)
 		$preferred = ($docType === 'ReadableView') ? array('pdf', 'facturx') : array('cii', 'facturx', 'ubl', 'pdf');
 
-		$api = $this->getApi();
-		$ged = $this->getGed();
 		$best = null;
 		$bestRank = PHP_INT_MAX;
 		$bestKind = '';
 		$gedError = '';
 		foreach ($attachmentIds as $attachmentId) {
-			$content = $ged->downloadAttachment($attachmentId, $api);
-			if ($content === false || $content === '' || $content === null) {
-				if (!empty($ged->error)) {
-					$gedError = $ged->error;
-				}
+			$download = $this->downloadQontoAttachment($attachmentId);
+			$content = $download['content'];
+			if ($content === null) {
+				$gedError = $download['error'];
 				continue;
 			}
 			if (strncmp($content, "\xEF\xBB\xBF", 3) === 0) {
@@ -390,8 +387,9 @@ class QontoPDPProvider extends AbstractPDPProvider
 			return $this->healthFailure(400, $langs->trans('QontoPDPConfigMissing'));
 		}
 
-		if ($api->testConnection() === false) {
-			return $this->healthFailure(502, $langs->trans('QontoPDPHealthFailed').' ('.$api->error.')');
+		$error = '';
+		if ($this->readQontoObject('v2/organization', 'organization', 'healthcheck', $error) === null) {
+			return $this->healthFailure(502, $langs->trans('QontoPDPHealthFailed').' ('.dol_escape_htmltag($error).')');
 		}
 
 		if ($api->isSandbox()) {
@@ -399,9 +397,9 @@ class QontoPDPProvider extends AbstractPDPProvider
 			return $this->healthFailure(412, $langs->trans('QontoPDPHealthSandbox'));
 		}
 
-		$settings = $api->getEInvoicingSettings();
-		if (!is_array($settings)) {
-			return $this->healthFailure(502, $langs->trans('QontoPDPHealthSettingsFailed').' ('.$api->error.')');
+		$settings = $this->readQontoObject('v2/einvoicing/settings', '', 'healthcheck_einvoicing_settings', $error);
+		if ($settings === null) {
+			return $this->healthFailure(502, $langs->trans('QontoPDPHealthSettingsFailed').' ('.dol_escape_htmltag($error).')');
 		}
 
 		list($receiving, $sending) = $this->extractEInvoicingStatuses($settings);
@@ -458,9 +456,10 @@ class QontoPDPProvider extends AbstractPDPProvider
 			return array('status_code' => 400, 'message' => $langs->trans('QontoPDPConfigMissing'));
 		}
 
-		$organization = $api->getOrganization();
-		if (!is_array($organization)) {
-			return array('status_code' => 502, 'message' => $langs->trans('QontoPDPHealthFailed').' ('.dol_escape_htmltag($api->error).')');
+		$error = '';
+		$organization = $this->readQontoObject('v2/organization', 'organization', 'get_remote_info', $error);
+		if ($organization === null) {
+			return array('status_code' => 502, 'message' => $langs->trans('QontoPDPHealthFailed').' ('.dol_escape_htmltag($error).')');
 		}
 
 		$lines = array();
@@ -474,22 +473,80 @@ class QontoPDPProvider extends AbstractPDPProvider
 		if ($api->isSandbox()) {
 			$lines[] = $langs->trans('QontoPDPHealthSandbox');
 		} else {
-			$settings = $api->getEInvoicingSettings();
-			if (is_array($settings)) {
+			$settings = $this->readQontoObject('v2/einvoicing/settings', '', 'get_remote_info_einvoicing_settings', $error);
+			if ($settings !== null) {
 				list($receiving, $sending) = $this->extractEInvoicingStatuses($settings);
 				$lines[] = $langs->trans('QontoPDPReceivingStatus').': <b>'.dol_escape_htmltag($receiving !== '' ? $receiving : '-').'</b>';
 				$lines[] = $langs->trans('QontoPDPSendingStatus').': <b>'.dol_escape_htmltag($sending !== '' ? $sending : '-').'</b>';
 			} else {
-				$lines[] = $langs->trans('QontoPDPHealthSettingsFailed').' ('.dol_escape_htmltag($api->error).')';
+				$lines[] = $langs->trans('QontoPDPHealthSettingsFailed').' ('.dol_escape_htmltag($error).')';
 			}
 		}
 
 		return array('status_code' => 200, 'message' => implode('<br>', $lines));
 	}
 
+	/**
+	 * GET a Qonto resource through callApi() (so the call is logged) and return its decoded answer.
+	 *
+	 * @param  string $resource Resource relative URL (e.g. 'v2/organization')
+	 * @param  string $key      Key of the answer to return (e.g. 'organization'), '' for the whole answer
+	 * @param  string $callType Functional type of the call, for the call log
+	 * @param  string $error    Set to the cause on failure
+	 * @return array|null       Decoded data, null on failure
+	 */
+	private function readQontoObject($resource, $key, $callType, &$error)
+	{
+		$error = '';
+		$result = $this->callApi($resource, 'GET', false, array(), $callType);
+		$data = $result['response'] ?? null;
+		if ((int) $result['status_code'] === 200 && is_array($data)) {
+			if ($key === '') {
+				return $data;
+			}
+			if (isset($data[$key]) && is_array($data[$key])) {
+				return $data[$key];
+			}
+		}
+
+		$error = !empty($result['errorMessage']) ? (string) $result['errorMessage'] : 'HTTP '.(int) $result['status_code'];
+
+		return null;
+	}
 
 	/**
-	 * Call the Qonto API (every HTTP call of this provider goes through here, so the call log is complete).
+	 * Download a Qonto attachment. Its metadata (holding a pre-signed URL) is read through callApi(), so the call
+	 * shows up in the call log, then the file is downloaded from the pre-signed URL.
+	 *
+	 * @param  string $attachmentId UUID of the attachment
+	 * @return array{content:?string,error:string} Content (null on failure, never empty) and cause of the failure
+	 */
+	private function downloadQontoAttachment($attachmentId)
+	{
+		$attachmentId = trim((string) $attachmentId);
+		if ($attachmentId === '') {
+			return array('content' => null, 'error' => 'ErrorBadParameters');
+		}
+
+		$error = '';
+		$attachment = $this->readQontoObject('v2/attachments/'.rawurlencode($attachmentId), 'attachment', 'get_attachment', $error);
+		$url = is_array($attachment) ? str_replace(array('\\u0026', '&'), '&', trim((string) ($attachment['url'] ?? ''))) : '';
+		if ($url === '') {
+			return array('content' => null, 'error' => 'Attachment '.$attachmentId.': '.($error !== '' ? $error : 'no download URL'));
+		}
+
+		$content = $this->getGed()->downloadUrl($url);
+		if ($content === false || $content === '') {
+			return array('content' => null, 'error' => 'Attachment '.$attachmentId.': '.($this->getGed()->error ?: 'ErrorFileNotFound'));
+		}
+
+		return array('content' => $content, 'error' => '');
+	}
+
+
+	/**
+	 * Call the Qonto API (every call of this provider to the Qonto API goes through here, so the call log is complete;
+	 * only the download of a file from its pre-signed URL, outside the Qonto API, does not).
 	 *
 	 * @param string 						$resource 	    Resource relative URL, without leading slash (e.g. 'v2/supplier_invoices?per_page=100')
 	 * @param 'POST'|'GET'|'HEAD'|'PUT'|'PUTALREADYFORMATED'|'POSTALREADYFORMATED'|'DELETE'|'PATCH' $method	HTTP method
@@ -521,8 +578,10 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$response = ($result['data'] !== null) ? $result['data'] : $result['content'];
 
 		// Record the call, so it shows up in the "API calls" list of the module. The Qonto trace id is kept
-		// as request id, it is what Qonto support asks for.
-		$logres = $this->logCall($callType ?: 'qonto_api', (string) $resource, $method, (is_array($body) ? $body : (string) $body), $response, (int) $result['status_code'], (string) $result['trace_id']);
+		// as request id, it is what Qonto support asks for. The pre-signed download URL of an attachment is
+		// a temporary credential: it is masked in the log, the caller still gets it.
+		$loggedResponse = (is_array($response) && strpos(ltrim((string) $resource, '/'), 'v2/attachments/') === 0) ? self::maskUrls($response) : $response;
+		$logres = $this->logCall($callType ?: 'qonto_api', (string) $resource, $method, (is_array($body) ? $body : (string) $body), $loggedResponse, (int) $result['status_code'], (string) $result['trace_id']);
 
 		$return = array('status_code' => (int) $result['status_code'], 'response' => $response, 'call_id' => $logres['call_id'] ?? null);
 		if ($result['error'] !== '') {
@@ -530,6 +589,25 @@ class QontoPDPProvider extends AbstractPDPProvider
 		}
 
 		return $return;
+	}
+
+	/**
+	 * Mask every 'url' value of a decoded answer (pre-signed download URLs), at any depth.
+	 *
+	 * @param  array<mixed> $data Decoded answer
+	 * @return array<mixed>       Same answer, URLs masked
+	 */
+	private static function maskUrls(array $data)
+	{
+		foreach ($data as $key => $value) {
+			if (is_array($value)) {
+				$data[$key] = self::maskUrls($value);
+			} elseif ($key === 'url' && is_string($value) && $value !== '') {
+				$data[$key] = '***masked***';
+			}
+		}
+
+		return $data;
 	}
 
 	/**
@@ -1413,14 +1491,11 @@ class QontoPDPProvider extends AbstractPDPProvider
 			return array('res' => -1, 'message' => $langs->trans('QontoPDPNoAttachment') . ' (' . $uuid . ')');
 		}
 
-		$api = $this->getApi();
-		$ged = $this->getGed();
-
 		// 1. Main e-invoice file (Factur-X PDF or CII/UBL XML)
-		$fileContent = $ged->downloadAttachment($attachmentId, $api);
-		if ($fileContent === false || $fileContent === '') {
-			$message = !empty($ged->error) ? $ged->error : 'ErrorFileNotFound';
-			return array('res' => -1, 'message' => "ERROR_FLOW_GETDOC Failed to download the attachment " . $attachmentId . " of flowId: " . $uuid . ' (' . $message . ')');
+		$download = $this->downloadQontoAttachment($attachmentId);
+		$fileContent = $download['content'];
+		if ($fileContent === null) {
+			return array('res' => -1, 'message' => "ERROR_FLOW_GETDOC Failed to download the attachment " . $attachmentId . " of flowId: " . $uuid . ' (' . $download['error'] . ')');
 		}
 
 		$mainIsPdf = (strncmp(ltrim($fileContent), '%PDF-', 5) === 0);
@@ -1435,8 +1510,8 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 			// Lazy fallback: only when the primary PDF was not a valid Factur-X (and nothing is waiting on a business action).
 			if ($displayAttachmentId !== '' && $displayAttachmentId !== $attachmentId && !empty($primary['formatissue'])) {
-				$second = $ged->downloadAttachment($displayAttachmentId, $api);
-				if ($second !== false && $second !== '') {
+				$second = $this->downloadQontoAttachment($displayAttachmentId)['content'];
+				if ($second !== null) {
 					if (strncmp(ltrim($second), '%PDF-', 5) !== 0) {
 						// attachment_id was the plain PDF and display_attachment_id is the XML
 						$fallback = $this->importFromContent($second, $uuid, $fileContent);
@@ -1466,8 +1541,8 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		$readableViewContent = null;
 		if (!$hasEmbeddedPdf && $displayAttachmentId !== '' && $displayAttachmentId !== $attachmentId) {
-			$downloadedReadable = $ged->downloadAttachment($displayAttachmentId, $api);
-			if ($downloadedReadable !== false && $downloadedReadable !== '' && strncmp(ltrim($downloadedReadable), '%PDF-', 5) === 0) {
+			$downloadedReadable = $this->downloadQontoAttachment($displayAttachmentId)['content'];
+			if ($downloadedReadable !== null && strncmp(ltrim($downloadedReadable), '%PDF-', 5) === 0) {
 				$readableViewContent = $downloadedReadable;
 			}
 		}

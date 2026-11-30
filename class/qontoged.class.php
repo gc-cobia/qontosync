@@ -52,10 +52,12 @@ class QontoGed
      * Delegates SSRF protection, protocol restrictions, proxy settings, and redirects to getURLContent(),
      * while enforcing a fallback maximum download size (20 MiB) when MAIN_SECURITY_MAXFILESIZE_DOWNLOADED is unset.
      *
+     * Public for the e-invoicing provider, which reads the pre-signed URL of an attachment through its own logged API call.
+     *
      * @param string $url Target HTTPS URL
-     * @return string|false Raw file content on success, or false on error
+     * @return string|false Raw file content on success, or false on error ($this->error is set)
      */
-    private function downloadUrl(string $url)
+    public function downloadUrl(string $url)
     {
         $this->error = '';
         $url = trim($url);
@@ -127,33 +129,6 @@ class QontoGed
         }
 
         return $content;
-    }
-
-    /**
-     * Download the raw binary/XML content of a Qonto attachment by its ID
-     *
-     * @param string        $attachment_id UUID of the attachment
-     * @param QontoApi|null $api           Optional QontoApi instance
-     * @return string|false                Raw file content or false on error
-     */
-    public function downloadAttachment($attachment_id, $api = null)
-    {
-        $this->error = '';
-
-        if ($api === null) {
-            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
-            $api = new QontoApi();
-        }
-
-        $attachment = $api->getAttachment($attachment_id);
-        if (empty($attachment) || empty($attachment['url'])) {
-            dol_syslog(__METHOD__ . ': Cannot fetch attachment metadata or URL for ID ' . $attachment_id . (!empty($api->error) ? ' (' . $api->error . ')' : ''), LOG_ERR);
-            return false;
-        }
-
-        dol_syslog(__METHOD__ . ': Downloading attachment content for ID ' . $attachment_id, LOG_DEBUG);
-
-        return $this->downloadUrl($attachment['url']);
     }
 
     /**
