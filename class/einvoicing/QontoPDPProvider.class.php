@@ -1430,9 +1430,12 @@ class QontoPDPProvider extends AbstractPDPProvider
 					$syncedFlows++;
 				}
 
-				// A flow that finally synchronized (or now already exists) leaves the manual-action queue.
+				// A flow that finally synchronized (or now already exists) leaves the manual-action queue, linked to the
+				// supplier invoice it created. 'res' is a status, not an id: the invoice is the one booked on the document
+				// of the flow (same fix as Dolibarr/dolibarr-community-modules#1289, issue #1288).
 				if (getDolGlobalInt('EINVOICING_ENABLE_MANUAL_ACTION_QUEUE') && $res['res'] >= 0) {
-					$syncPending->resolveByFlowId($flow['flowId'], $providershort, $user, 'invoice_supplier', ($res['res'] > 0 ? (int) $res['res'] : 0));
+					$resolvedElementId = $this->findSupplierInvoiceByFlowId((string) $flow['flowId']);
+					$syncPending->resolveByFlowId($flow['flowId'], $providershort, $user, ($resolvedElementId > 0 ? 'invoice_supplier' : ''), $resolvedElementId);
 				}
 			} catch (\Throwable $e) {
 				$errormessage = "Exception occurred while synchronizing flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . dol_escape_htmltag($e->getMessage());
