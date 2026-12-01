@@ -159,6 +159,10 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		$flowId = trim((string) $flowId);
 
+		if (!$this->getApi()->isConfigured()) {
+			return array('status_code' => 400, 'response' => null, 'errorMessage' => $langs->trans('QontoPDPConfigMissing'));
+		}
+
 		$callResult = $this->callApi('v2/supplier_invoices/' . rawurlencode($flowId), 'GET', false, array(), $callType ?: 'get_flow_for_supplier_invoice');
 		if (
 			(int) ($callResult['status_code'] ?? 0) !== 200
@@ -530,21 +534,31 @@ class QontoPDPProvider extends AbstractPDPProvider
 	 */
 	private function downloadQontoAttachment($attachmentId)
 	{
+		global $langs;
+
+		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync'));
+
 		$attachmentId = trim((string) $attachmentId);
 		if ($attachmentId === '') {
-			return array('content' => null, 'error' => 'ErrorBadParameters');
+			return array('content' => null, 'error' => $langs->trans('QontoPDPAttachmentNoId'));
 		}
 
 		$error = '';
 		$attachment = $this->readQontoObject('v2/attachments/'.rawurlencode($attachmentId), 'attachment', 'get_attachment', $error);
 		$url = is_array($attachment) ? str_replace(array('\\u0026', '&'), '&', trim((string) ($attachment['url'] ?? ''))) : '';
 		if ($url === '') {
-			return array('content' => null, 'error' => 'Attachment '.$attachmentId.': '.($error !== '' ? $error : 'no download URL'));
+			$message = ($error !== '') ? $langs->trans('QontoPDPAttachmentReadFailed', $attachmentId, $error) : $langs->trans('QontoPDPAttachmentNoUrl', $attachmentId);
+			return array('content' => null, 'error' => $message);
 		}
 
 		$content = $this->getGed()->downloadUrl($url);
 		if ($content === false || $content === '') {
-			return array('content' => null, 'error' => 'Attachment '.$attachmentId.': '.($this->getGed()->error ?: 'ErrorFileNotFound'));
+			// QontoGed::$error is a translation key of the core, whose texts are about local files: say what happened instead
+			$causes = array(
+				'ErrorBadUrl' => 'QontoPDPAttachmentBadUrl',
+				'ErrorFileSizeTooLarge' => 'QontoPDPAttachmentTooLarge',
+			);
+			return array('content' => null, 'error' => $langs->trans($causes[$this->getGed()->error] ?? 'QontoPDPAttachmentDownloadFailed', $attachmentId));
 		}
 
 		return array('content' => $content, 'error' => '');
@@ -1623,6 +1637,11 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		$flowId = trim((string) $flowId);
 
+		// syncFlows() checks the configuration first, the retry of a pending flow and "import again" come here directly
+		if (!$this->getApi()->isConfigured()) {
+			return array('res' => -1, 'message' => $langs->trans('QontoPDPConfigMissing'));
+		}
+
 		// 1. Metadata of the invoice
 		$response = $this->callApi('v2/supplier_invoices/' . rawurlencode($flowId), 'GET', false, array(), 'get_flow_for_supplier_invoice');
 		if ($response['status_code'] != 200 || !is_array($response['response']) || !is_array($response['response']['supplier_invoice'] ?? null)) {
@@ -1790,7 +1809,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$download = $this->downloadQontoAttachment($attachmentId);
 		$fileContent = $download['content'];
 		if ($fileContent === null) {
-			return $this->documentUnavailableFailure("Failed to download the attachment " . $attachmentId . " (" . $download['error'] . ")", $uuid);
+			return $this->documentUnavailableFailure($download['error'], $uuid);	// Names the attachment and the cause
 		}
 
 		$mainIsPdf = (strncmp(ltrim($fileContent), '%PDF-', 5) === 0);
