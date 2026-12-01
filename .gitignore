@@ -13,6 +13,9 @@ dev/dolibarr/
 dev/einvoicing/
 dev/.tmp-*
 
+# Local Dolibarr + EInvoicing test lab (podman), see dev/lab/README.md
+dev/lab/
+
 # Python cache
 __pycache__/
 *.py[cod]
