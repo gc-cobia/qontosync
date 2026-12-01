@@ -1662,7 +1662,10 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$document->flow_uiid            = null;
 
 		if (getDolGlobalString('EINVOICING_DEBUG_MODE')) {
-			$document->response_for_debug = $this->makeStorableDebugPayload($response['response']);
+			// callApi() returns the answer decoded: store it as the JSON text the column holds for the other providers
+			$document->response_for_debug = $this->makeStorableDebugPayload(
+				is_array($response['response']) ? (string) json_encode($response['response'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : (string) $response['response']
+			);
 		}
 
 		$returnRes = 1;
