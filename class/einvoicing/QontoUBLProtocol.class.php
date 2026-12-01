@@ -60,10 +60,17 @@ class QontoUBLProtocol extends CIIProtocol
 
 	/**
 	 * Load a received XML document. UBL uses no DOCTYPE: a document that carries one is refused, before parsing when
-	 * the DOCTYPE is in the prolog and after it otherwise (the document is then emptied). Nothing is fetched from the
-	 * network (LIBXML_NONET).
+	 * the DOCTYPE is in the prolog and after it otherwise (the document is then emptied), so that no entity it declares
+	 * is expanded into the values read. Nothing is fetched from the network (LIBXML_NONET).
 	 *
-	 * TODO EINVOICING-XMLLOADER - to review in the comparative audit against a later EInvoicing release.
+	 * TODO EINVOICING-1.5 (Dolibarr/dolibarr-community-modules PR #1292, "SEC: Refuse a DOCTYPE in the received XML
+	 * (entity expansion)") - to review once that PR is merged and in an EInvoicing release (1.5.0 if merged before it:
+	 * check the release that actually holds it), in the comparative audit against that release. This method is a copy
+	 * of ReceivedXmlLoader::loadDom() of that PR (class/utils/ReceivedXmlLoader.class.php), which CIIProtocol then uses
+	 * for its own reads; the UBL reader overrides those reads, so it keeps loading through here. Then: raise
+	 * ActionsQontosync::EINVOICING_MIN_VERSION to that release, include ReceivedXmlLoader, call
+	 * ReceivedXmlLoader::loadDom() in initUblXPath(), removeAttachmentFromXml() and extractEmbeddedAttachments(), and
+	 * remove this method. Check first that loadDom() kept the same signature and the same refusal reasons.
 	 *
 	 * @param  \DOMDocument $doc    Document to load into
 	 * @param  string       $xml    Received XML
