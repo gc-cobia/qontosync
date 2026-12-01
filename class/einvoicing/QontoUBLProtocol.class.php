@@ -307,7 +307,9 @@ class QontoUBLProtocol extends CIIProtocol
 			$res['sellerCommunicationUriScheme'] = $endpointScheme;
 		}
 
-		// Global identifiers (BT-29 / BT-46 with schemeID)
+		// Global identifiers (BT-29 / BT-46 with schemeID). Without a scheme, the identifier is one the two parties
+		// agreed on (often our supplier code at the vendor), never a SIREN or SIRET: it is not read, so it can neither
+		// match an unrelated third party nor take the place of the SIREN of BT-30 below.
 		$globalIds = array();
 		$idNodes = $xpath->query('cac:PartyIdentification/cbc:ID', $partyNode);
 		if ($idNodes) {
@@ -320,14 +322,6 @@ class QontoUBLProtocol extends CIIProtocol
 					continue;
 				}
 				$scheme = trim($idNode->getAttribute('schemeID'));
-				if ($scheme === '' && strtoupper((string) $res[$prefix . 'country']) === 'FR') {
-					$digits = preg_replace('/\D/', '', $val);
-					if ($digits === $val && strlen($digits) === 9) {
-						$scheme = '0002';
-					} elseif ($digits === $val && strlen($digits) === 14) {
-						$scheme = '0009';
-					}
-				}
 				if ($scheme !== '') {
 					$globalIds[$scheme] = $val;
 				}
@@ -511,9 +505,10 @@ class QontoUBLProtocol extends CIIProtocol
 			}
 		}
 
-		// Purchase order reference (BT-13)
+		// Purchase order reference (BT-13). An AdditionalDocumentReference with the type code 130 is the invoiced object
+		// identifier (BT-18: a meter, a contract object...), not an order: it is not read here, as in CIIProtocol.
 		$orderReference = $this->getUblValue($xpath, 'cac:OrderReference/cbc:ID', $root)
-			?? $this->getUblValue($xpath, 'cac:AdditionalDocumentReference[cbc:DocumentDescription="BON_COMMANDE" or cbc:DocumentTypeCode="130"]/cbc:ID', $root);
+			?? $this->getUblValue($xpath, 'cac:AdditionalDocumentReference[cbc:DocumentDescription="BON_COMMANDE"]/cbc:ID', $root);
 
 		// Payment due date (BT-9)
 		$paymentDueDate = $this->getUblValue($xpath, 'cbc:DueDate', $root)
@@ -529,7 +524,7 @@ class QontoUBLProtocol extends CIIProtocol
 		// Total VAT amount (BT-110) in invoice currency
 		$invoiceCurrency = $this->getUblValue($xpath, 'cbc:DocumentCurrencyCode', $root);
 		$taxTotalAmountRaw = null;
-		if ($invoiceCurrency !== null) {
+		if ($invoiceCurrency !== null && preg_match('/^[A-Z]{3}$/', $invoiceCurrency)) {	// ISO 4217 code, put in an XPath expression
 			$taxTotalAmountRaw = $this->getUblValue($xpath, 'cac:TaxTotal[cbc:TaxAmount/@currencyID="' . $invoiceCurrency . '"]/cbc:TaxAmount', $root);
 		}
 		if ($taxTotalAmountRaw === null) {
