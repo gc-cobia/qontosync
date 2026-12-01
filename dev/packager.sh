@@ -2,41 +2,84 @@
 set -euo pipefail
 
 # Résolution des chemins par rapport à l'emplacement du script (dossier dev/)
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SRC_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# Chemins physiques (pwd -P) : git donne la racine du dépôt sans lien symbolique (/home -> /var/home par exemple)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+SRC_DIR="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 OUTPUT_DIR="$SCRIPT_DIR"
 
 # Nom du module (tout en minuscules, requis par Dolibarr à la racine du zip)
 MODULE_NAME="qontosync"
 
+# L'archive est construite à partir du commit courant (git archive HEAD), pas à partir du dossier de travail :
+# elle ne contient que les fichiers suivis par git, dans l'état du commit, et le même commit donne toujours le
+# même contenu. Les dossiers ignorés (dev/lab, miroirs de référence) ne sont jamais copiés.
+# Mode de secours, sans la commande git ou hors d'un dépôt git (copie du code téléchargée sans dossier .git) :
+# l'archive est construite à partir du dossier de travail tel quel, et ne correspond à aucun commit.
+
 # 1. Vérification des prérequis et du dossier source
-if ! command -v zip >/dev/null 2>&1; then
-    echo "❌ Erreur : La commande 'zip' est introuvable."
-    exit 1
+for cmd in zip tar; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        echo "❌ Erreur : La commande '$cmd' est introuvable."
+        exit 1
+    fi
+done
+
+USE_GIT=1
+FALLBACK_REASON=""
+if ! command -v git >/dev/null 2>&1; then
+    USE_GIT=0
+    FALLBACK_REASON="la commande 'git' est introuvable"
+elif [ "$(git -C "$SRC_DIR" rev-parse --show-toplevel 2>/dev/null || true)" != "$SRC_DIR" ] \
+    || ! git -C "$SRC_DIR" rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
+    # Le dossier doit être lui-même la racine d'un dépôt avec au moins un commit, pas un sous-dossier d'un autre dépôt
+    USE_GIT=0
+    FALLBACK_REASON="'$SRC_DIR' n'est pas la racine d'un dépôt git avec au moins un commit"
 fi
 
-if [ ! -d "$SRC_DIR" ]; then
-    echo "❌ Erreur : Le dossier source '$SRC_DIR' est introuvable."
-    exit 1
+CLASS_PATH="core/modules/modQontosync.class.php"
+
+if [ "$USE_GIT" -eq 1 ]; then
+    # 2. Le dossier de travail doit correspondre exactement au commit : une modification non committée ou un fichier
+    #    non suivi (hors .gitignore) n'irait pas dans l'archive, l'archive ne serait donc pas ce que l'on croit livrer.
+    CHANGES="$(git -C "$SRC_DIR" status --porcelain --untracked-files=normal)"
+    if [ -n "$CHANGES" ]; then
+        echo "❌ Erreur : le dossier de travail contient des modifications non committées ou des fichiers non suivis :"
+        echo "$CHANGES" | sed 's/^/    /'
+        echo "   Committez-les (ou retirez-les) puis relancez : l'archive est construite à partir du commit courant."
+        exit 1
+    fi
+
+    COMMIT="$(git -C "$SRC_DIR" rev-parse --short HEAD)"
+    SOURCE_LABEL="commit $COMMIT"
+
+    # 3. Lecture du fichier de classe principal dans le commit
+    if ! CLASS_CONTENT="$(git -C "$SRC_DIR" show "HEAD:$CLASS_PATH" 2>/dev/null)"; then
+        echo "❌ Erreur : Le fichier $CLASS_PATH est introuvable dans le commit $COMMIT."
+        exit 1
+    fi
+else
+    echo "⚠️  Mode de secours : $FALLBACK_REASON."
+    echo "   L'archive est construite à partir du dossier de travail tel quel : elle ne correspond à aucun commit,"
+    echo "   et tout fichier présent dans les dossiers du module (brouillon, fichier modifié) y sera inclus."
+    SOURCE_LABEL="dossier de travail"
+
+    # 3. Lecture du fichier de classe principal dans le dossier de travail
+    if [ ! -f "$SRC_DIR/$CLASS_PATH" ]; then
+        echo "❌ Erreur : Le fichier $SRC_DIR/$CLASS_PATH est introuvable."
+        exit 1
+    fi
+    CLASS_CONTENT="$(cat "$SRC_DIR/$CLASS_PATH")"
 fi
 
-# 2. Chemin vers le fichier de classe principal pour extraire la version
-CLASS_FILE="$SRC_DIR/core/modules/modQontosync.class.php"
-
-if [ ! -f "$CLASS_FILE" ]; then
-    echo "❌ Erreur : Le fichier $CLASS_FILE est introuvable."
-    exit 1
-fi
-
-# 3. Extraction de la version (cherche la ligne $this->version = 'X.X';)
-VERSION="$(grep -m1 '\$this->version' "$CLASS_FILE" | awk -F"['\"]" '{print $2}' || true)"
+# Extraction de la version (cherche la ligne $this->version = 'X.X';)
+VERSION="$(printf '%s\n' "$CLASS_CONTENT" | grep -m1 '\$this->version' | awk -F"['\"]" '{print $2}' || true)"
 
 if [ -z "$VERSION" ]; then
-    echo "❌ Erreur : Impossible de lire la version dans le fichier $CLASS_FILE."
+    echo "❌ Erreur : Impossible de lire la version dans $CLASS_PATH ($SOURCE_LABEL)."
     exit 1
 fi
 
-echo "✅ Version détectée : $VERSION"
+echo "✅ Version détectée : $VERSION ($SOURCE_LABEL)"
 
 # Nom et chemin de l'archive finale
 ARCHIVE_NAME="module_${MODULE_NAME}-${VERSION}.zip"
@@ -48,12 +91,17 @@ trap 'rm -rf "$BUILD_DIR"' EXIT
 TARGET_DIR="$BUILD_DIR/$MODULE_NAME"
 
 # 4. Préparation du dossier temporaire
-echo "⚙️  Préparation du dossier de build..."
-cp -r "$SRC_DIR" "$TARGET_DIR"
+echo "⚙️  Préparation du dossier de build ($SOURCE_LABEL)..."
+if [ "$USE_GIT" -eq 1 ]; then
+    git -C "$SRC_DIR" archive --format=tar --prefix="$MODULE_NAME/" HEAD | tar -x -C "$BUILD_DIR"
+else
+    # Copie du dossier de travail sans dev/ ni .git, pour ne pas copier des centaines de Mo pour rien
+    mkdir -p "$TARGET_DIR"
+    tar -C "$SRC_DIR" --exclude=./dev --exclude=./.git -cf - . | tar -x -C "$TARGET_DIR"
+fi
 
-# 5. Nettoyage des fichiers de développement dans la copie temporaire
+# 5. Nettoyage des fichiers de développement
 echo "🧹 Suppression des fichiers parasites..."
-rm -rf "$TARGET_DIR/.git"
 rm -rf "$TARGET_DIR/.agents"
 rm -rf "$TARGET_DIR/.claude"
 rm -f "$TARGET_DIR/AGENTS.md"
@@ -68,4 +116,4 @@ echo "📦 Création de l'archive $ARCHIVE_NAME..."
 rm -f "$ARCHIVE_PATH"
 (cd "$BUILD_DIR" && zip -rq "$ARCHIVE_PATH" "$MODULE_NAME")
 
-echo "🎉 Terminé ! L'archive est prête et valide pour Dolibarr : $ARCHIVE_PATH"
+echo "🎉 Terminé ! L'archive ($SOURCE_LABEL) est prête et valide pour Dolibarr : $ARCHIVE_PATH"
