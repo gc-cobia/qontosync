@@ -79,8 +79,10 @@ class QontoUBLToCIIConverter
 
 			$builder = \horstoeko\zugferd\ZugferdDocumentBuilder::createNew(\horstoeko\zugferd\ZugferdProfiles::PROFILE_EN16931);
 			$this->buildHeader($builder, $header);
+			$position = 0;
 			foreach ($lines as $line) {
-				$this->buildLine($builder, $line);
+				$position++;
+				$this->buildLine($builder, $line, $position);
 			}
 			$this->buildTotals($builder, $header);
 
@@ -226,11 +228,15 @@ class QontoUBLToCIIConverter
 			$b->setDocumentBillingPeriod(self::toDate($h['invoicingPeriodStart'] ?? ''), self::toDate($h['invoicingPeriodEnd'] ?? ''), null);
 		}
 
-		// Payment
-		if (self::str($h['iban'] ?? '') !== null) {
-			$b->addDocumentPaymentMeanToCreditTransfer((string) $h['iban'], self::str($h['accountName'] ?? ''), null, self::str($h['bic'] ?? ''));
-		} elseif (self::str($h['paymentMeansCode'] ?? '') !== null) {
-			$b->addDocumentPaymentMean((string) $h['paymentMeansCode'], self::str($h['paymentMeansText'] ?? ''));
+		// Payment (BG-16): the code of the UBL is kept (30 credit transfer, 58 SEPA credit transfer, 49 direct debit...),
+		// with the account of the payee when there is one. 58 only when the UBL gives an account and no code.
+		$iban = self::str($h['iban'] ?? '');
+		$paymentMeansCode = self::str($h['paymentMeansCode'] ?? '') ?? ($iban !== null ? '58' : null);
+		if ($paymentMeansCode !== null) {
+			$b->addDocumentPaymentMean(
+				$paymentMeansCode, self::str($h['paymentMeansText'] ?? ''), null, null, null, null,
+				$iban, self::str($h['accountName'] ?? ''), null, self::str($h['bic'] ?? '')
+			);
 		}
 		if (self::str($h['paymentTermsText'] ?? '') !== null || self::toDate($h['paymentDueDate'] ?? '')) {
 			$b->addDocumentPaymentTerm(self::str($h['paymentTermsText'] ?? ''), self::toDate($h['paymentDueDate'] ?? ''));
@@ -259,16 +265,19 @@ class QontoUBLToCIIConverter
 	 * One invoice line.
 	 *
 	 * @param	\horstoeko\zugferd\ZugferdDocumentBuilder	$b	Builder
-	 * @param	array<string,mixed>							$l	Parsed line
+	 * @param	array<string,mixed>							$l			Parsed line
+	 * @param	int											$position	Rank of the line in the document, from 1
 	 * @return	void
 	 */
-	private function buildLine($b, array $l): void
+	private function buildLine($b, array $l, int $position): void
 	{
 		$unit = self::str($l['billedquantityunitcode'] ?? '') ?: 'C62';
 		$baseQty = $l['netpricebasisquantity'] ?? null;
 		$baseUnit = self::str($l['netpricebasisquantityunitcode'] ?? '');
 
-		$b->addNewPosition((string) ($l['lineid'] ?? ''));
+		// The library drops a line without identifier, and every value written to it afterwards with no error:
+		// a line the UBL leaves without cbc:ID is numbered after its rank instead.
+		$b->addNewPosition(self::str($l['lineid'] ?? '') ?? (string) $position);
 		if (self::str($l['lineNote'] ?? '') !== null) {
 			$b->setDocumentPositionNote((string) $l['lineNote']);
 		}
