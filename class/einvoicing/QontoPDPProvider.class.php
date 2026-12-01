@@ -1036,6 +1036,17 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync', 'einvoicing@einvoicing'));
 
+		// Reception disabled in EInvoicing ("Enable import of purchase invoices" off, or generation only mode): EInvoicing
+		// still runs the synchronization, for the statuses of the invoices sent, and leaves the check to the provider.
+		// Qonto only receives, so there is nothing else to synchronize. Nothing is read nor stored: the invoices received
+		// meanwhile are imported by the first synchronization once the reception is enabled again (the built-in providers
+		// record them as processed instead, see Dolibarr/dolibarr-community-modules#1293).
+		if (einvoicingReceptionDisabled()) {
+			dol_syslog(__METHOD__." Reception of supplier invoices disabled in EInvoicing, nothing synchronized", LOG_INFO, 0, "_einvoicing");
+			return array('res' => 1, 'messages' => array($langs->trans('QontoPDPReceptionDisabled')),
+				'totalFlows' => null, 'alreadyExist' => 0, 'syncedFlows' => 0, 'batchlimit' => $limit);
+		}
+
 		// The cron job and the "Synchronize" button can run at the same time: both would read the same new
 		// invoices and store each of them twice. Only one run at a time, the other one stops at once.
 		// syncFlow() takes the same lock, for the retries of a pending flow.
@@ -1554,6 +1565,13 @@ class QontoPDPProvider extends AbstractPDPProvider
 	public function syncFlow($flowId, $call_id = null)
 	{
 		global $langs;
+
+		// Reception disabled in EInvoicing: a retry of a pending flow or an "import again" imports nothing either. The
+		// flow stays pending, and is imported once the reception is enabled again (see syncFlows()).
+		if (einvoicingReceptionDisabled()) {
+			$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync'));
+			return array('res' => -1, 'message' => $langs->trans('QontoPDPReceptionDisabled'));
+		}
 
 		// EInvoicing calls syncFlow() on its own to retry a pending flow (sync_pending_list.php) or to import a
 		// stored flow again (Document::reimport()): under the lock of syncFlows(), so that neither a run nor a

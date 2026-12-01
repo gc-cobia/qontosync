@@ -6,6 +6,7 @@ QontoPDPSandboxWarning=QontoSync befindet sich im Sandbox-Modus: Qonto bietet in
 QontoPDPLiveNoEffect=Qonto hat nur eine Umgebung, die durch den Sandbox-Modus von QontoSync festgelegt wird: Die Einstellung "Echtbetrieb" von EInvoicing hat keine Wirkung auf diesen Anbieter.
 QontoPDPConfigMissing=Qonto-Organisations-Slug oder API-Schlüssel fehlt: Tragen Sie ihn in der QontoSync-Konfiguration ein.
 QontoPDPSyncAlreadyRunning=Eine Synchronisierung mit Qonto läuft bereits. Versuchen Sie es nach deren Abschluss erneut.
+QontoPDPReceptionDisabled=Der Empfang elektronischer Lieferantenrechnungen ist in EInvoicing deaktiviert („Import von Einkaufsrechnungen aktivieren“ aus, oder reiner Erstellungsmodus): Es wurde nichts von Qonto gelesen. Die in der Zwischenzeit eingegangenen Rechnungen werden bei der ersten Synchronisierung nach der Reaktivierung des Empfangs importiert.
 QontoPDPNoTokenNeeded=Qonto benötigt kein Zugriffstoken: Es wird der API-Schlüssel von QontoSync verwendet.
 QontoPDPSendInvoiceNotSupported=Der Versand von Kundenrechnungen wird von Qonto in diesem Anbieter nicht unterstützt (nur Empfang von Lieferantenrechnungen).
 QontoPDPHealthFailed=Die Qonto-API ist nicht erreichbar
