@@ -10,6 +10,9 @@
 ### Changed
 - A Qonto API error no longer blocks the following requests: only a missing organization slug or API key does.
 
+### Upgrade
+- After replacing the files of a previous version, disable then re-enable QontoSync in Home > Setup > Modules/Applications: Qonto only appears among the platforms of EInvoicing once the module is enabled again, which declares it to EInvoicing.
+
 ## [1.4]
 
 ### Added
