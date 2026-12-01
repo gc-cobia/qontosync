@@ -9,6 +9,7 @@
 - Hardened download of the Qonto documents (bank statements, attachments): Dolibarr HTTP client, size limit and PDF check.
 - The badge colors are validated as hexadecimal colors before being written in the page, against CSS injection.
 - Concurrent requests can no longer create a duplicate payment or overwrite the bank link of an already reconciled line.
+- The Qonto API key is no longer written in the Dolibarr log: the HTTP client of Dolibarr logged the request headers, which carry it.
 
 ### Added
 - Qonto is now available as a platform (PDP) in the community module EInvoicing (version 1.4.0 or above). Reception only: the supplier e-invoices received on Qonto are synchronized from EInvoicing (sync button or scheduled job) and imported as supplier invoices (Factur-X PDF, CII or UBL XML). The Qonto credentials stay in the QontoSync setup: there is nothing to enter in the EInvoicing setup.
@@ -28,6 +29,7 @@
 
 ### Upgrade
 - The permissions have been redefined: after the update, grant them again to the users and groups in Users & Groups.
+- If the Syslog module was enabled, the logs written by the previous versions (`dolibarr.log` and its rotations) can hold the Qonto API key in clear text. Delete or purge them, and generate a new API key in Qonto if the logs may have been read or sent to someone.
 - After replacing the files of a previous version, disable then re-enable QontoSync in Home > Setup > Modules/Applications: Qonto only appears among the platforms of EInvoicing once the module is enabled again, which declares it to EInvoicing.
 
 ## [1.4]

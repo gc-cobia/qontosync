@@ -165,7 +165,9 @@ class QontoGed
         $qonto_statements_raw = $api->getStatements($this->account->iban, $year);
 
         if ($qonto_statements_raw === false) {
-            dol_syslog(__METHOD__ . ': Failed to retrieve statements from Qonto API for IBAN ' . $this->account->iban . (!empty($api->error) ? ' (' . $api->error . ')' : ''), LOG_ERR);
+            // The full IBAN is not logged: the bank account id and the last 4 characters are enough to find it
+            $ibanEnd = substr(str_replace(' ', '', (string) $this->account->iban), -4);
+            dol_syslog(__METHOD__ . ': Failed to retrieve statements from Qonto API for bank account ' . (int) $this->account->id . ' (IBAN ****' . $ibanEnd . ')' . (!empty($api->error) ? ' (' . $api->error . ')' : ''), LOG_ERR);
             $result['api_error'] = true;
             return $result;
         }

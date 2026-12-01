@@ -106,6 +106,18 @@ class QontoApi
 	}
 
 	/**
+	 * Remove the query string of a URL before logging it: the query can hold the IBAN of the account.
+	 *
+	 * @param string $url Full URL
+	 * @return string     URL without its query string, with a marker when one was removed
+	 */
+	private static function stripQueryString(string $url): string
+	{
+		$pos = strpos($url, '?');
+		return ($pos === false) ? $url : substr($url, 0, $pos) . '?(query omitted)';
+	}
+
+	/**
 	 * Build a query string. Lists are sent as "key[]=a&key[]=b" and nested arrays as "key[sub]=a",
 	 * the way the Qonto API (Rack/Rails style) parses them. Keys already carrying brackets are kept as is.
 	 *
@@ -190,7 +202,9 @@ class QontoApi
 		if ($queryString !== '') {
 			$url .= (strpos($url, '?') === false ? '?' : '&') . $queryString;
 		}
-		dol_syslog(__METHOD__ . ": Sending " . $method . " request to " . $url, LOG_DEBUG);
+		// The query string is never logged: it can hold the IBAN of the account
+		$urlForLog = self::stripQueryString($url);
+		dol_syslog(__METHOD__ . ": Sending " . $method . " request to " . $urlForLog, LOG_DEBUG);
 
 		// 3. Build the HTTP headers dynamically using credentials and staging token if Sandbox is active
 		$headers = [
@@ -225,11 +239,18 @@ class QontoApi
 					$responseHeaders[strtolower(trim($parts[0]))] = trim($parts[1]);
 				}
 				return $len;
-			}
+			},
+			// The request headers carry "Authorization: <slug>:<secret key>". getURLContent() turns on
+			// CURLINFO_HEADER_OUT, then writes the request headers in the Dolibarr log (LOG_INFO, while the
+			// default SYSLOG_LEVEL is LOG_DEBUG), and CURLOPT_VERBOSE, which prints them on the PHP stderr.
+			// $otherCurlOptions are applied after the core settings, so these two values win.
+			CURLINFO_HEADER_OUT => false,
+			CURLOPT_VERBOSE => false,
 		];
 
 		// 5. Execute the HTTP request through the Dolibarr core function
-		//    No redirection, HTTPS only, external URL only, SSL check forced, timeouts 10s/30s
+		//    No redirection, HTTPS only, external URL only, TLS peer check requested (the global
+		//    MAIN_CURL_DISABLE_VERIFYPEER of the core can still turn it off), timeouts 10s/30s
 		$response = getURLContent($url, $curlMethods[$method], $payload, 0, $headers, ['https'], 0, 1, 10, 30, $curlOptions);
 
 		// 6. Transport-level errors (DNS, timeout, SSRF/URL refused by the core...).
@@ -273,7 +294,7 @@ class QontoApi
 		$result['error'] = $this->error;
 
 		// Log in Dolibarr (SYSLOG)
-		dol_syslog(__METHOD__ . ": API Error HTTP " . $httpcode . " on URL " . $url, LOG_ERR);
+		dol_syslog(__METHOD__ . ": API Error HTTP " . $httpcode . " on URL " . $urlForLog, LOG_ERR);
 		dol_syslog(__METHOD__ . ": Trace-ID: " . $this->traceId, LOG_ERR);
 		dol_syslog(__METHOD__ . ": API error response (truncated): " . substr($content, 0, 200), LOG_ERR);
 
