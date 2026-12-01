@@ -2,12 +2,12 @@ QontoSync=QontoSync
 QontoSyncSetup=Configuración de QontoSync
 
 # Permissions
-PermissionQontoSyncReconciliationRead=Conciliación bancaria: consultar transacciones y correspondencias
-PermissionQontoSyncReconciliationLink=Conciliación bancaria: vincular y conciliar transacciones (por lotes y avanzado)
-PermissionQontoSyncReconciliationUnlink=Conciliación bancaria: desvincular transacciones conciliadas
-PermissionQontoSyncReconciliationCreateVarious=Conciliación bancaria: crear pagos varios
-PermissionQontoSyncStatementsRead=Extractos bancarios: consultar la comparativa de extractos
-PermissionQontoSyncStatementsImport=Extractos bancarios: importar y sincronizar extractos PDF en GED
+PermissionQontoSyncReconciliationRead=Conciliación bancaria: consultar transacciones y correspondencias (da acceso a los asientos bancarios, facturas, impuestos, salarios e informes de gastos, sin los permisos de Dolibarr correspondientes)
+PermissionQontoSyncReconciliationLink=Conciliación bancaria: vincular y conciliar transacciones (crea los pagos de facturas, impuestos, salarios e informes de gastos y sus asientos bancarios, sin los permisos de Dolibarr correspondientes)
+PermissionQontoSyncReconciliationUnlink=Conciliación bancaria: desvincular transacciones conciliadas (retira la conciliación del asiento bancario, sin los permisos de Dolibarr correspondientes)
+PermissionQontoSyncReconciliationCreateVarious=Conciliación bancaria: crear pagos varios (crea el asiento bancario, sin los permisos de Dolibarr correspondientes)
+PermissionQontoSyncStatementsRead=Extractos bancarios: consultar la comparativa de extractos (saldos de la cuenta bancaria, sin los permisos de Dolibarr correspondientes)
+PermissionQontoSyncStatementsImport=Extractos bancarios: importar y sincronizar extractos PDF en GED (escribe en los documentos de los extractos, sin los permisos de Dolibarr correspondientes)
 
 # Parameters
 QontoAPIKey=Clave API de Qonto (Secret Key)

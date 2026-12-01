@@ -2,12 +2,12 @@ QontoSync=QontoSync
 QontoSyncSetup=Configuration de QontoSync
 
 # Permissions
-PermissionQontoSyncReconciliationRead=Rapprochement bancaire : consulter les transactions et correspondances
-PermissionQontoSyncReconciliationLink=Rapprochement bancaire : lier et rapprocher des transactions (par lot et avancé)
-PermissionQontoSyncReconciliationUnlink=Rapprochement bancaire : délier des transactions rapprochées
-PermissionQontoSyncReconciliationCreateVarious=Rapprochement bancaire : créer des paiements divers
-PermissionQontoSyncStatementsRead=Relevés bancaires : consulter le comparatif des relevés
-PermissionQontoSyncStatementsImport=Relevés bancaires : importer et synchroniser les relevés PDF en GED
+PermissionQontoSyncReconciliationRead=Rapprochement bancaire : consulter les transactions et correspondances (donne accès aux écritures bancaires, factures, taxes, salaires et notes de frais, sans les droits Dolibarr correspondants)
+PermissionQontoSyncReconciliationLink=Rapprochement bancaire : lier et rapprocher des transactions (crée les paiements des factures, taxes, salaires et notes de frais et leurs écritures bancaires, sans les droits Dolibarr correspondants)
+PermissionQontoSyncReconciliationUnlink=Rapprochement bancaire : délier des transactions rapprochées (retire le rapprochement de l'écriture bancaire, sans les droits Dolibarr correspondants)
+PermissionQontoSyncReconciliationCreateVarious=Rapprochement bancaire : créer des paiements divers (crée l'écriture bancaire, sans les droits Dolibarr correspondants)
+PermissionQontoSyncStatementsRead=Relevés bancaires : consulter le comparatif des relevés (soldes du compte bancaire, sans les droits Dolibarr correspondants)
+PermissionQontoSyncStatementsImport=Relevés bancaires : importer et synchroniser les relevés PDF en GED (écrit dans les documents des relevés, sans les droits Dolibarr correspondants)
 
 ## Parameters
 # Configuration

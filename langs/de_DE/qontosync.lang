@@ -2,12 +2,12 @@ QontoSync=QontoSync
 QontoSyncSetup=QontoSync-Konfiguration
 
 # Permissions
-PermissionQontoSyncReconciliationRead=Bankabgleich: Transaktionen und Zuordnungen anzeigen
-PermissionQontoSyncReconciliationLink=Bankabgleich: Transaktionen verknüpfen und abgleichen (Stapel und erweitert)
-PermissionQontoSyncReconciliationUnlink=Bankabgleich: verknüpfte Transaktionen entkoppeln
-PermissionQontoSyncReconciliationCreateVarious=Bankabgleich: sonstige Zahlungen erstellen
-PermissionQontoSyncStatementsRead=Kontoauszüge: monatlichen Auszugsvergleich anzeigen
-PermissionQontoSyncStatementsImport=Kontoauszüge: PDF-Auszüge ins DMS importieren und synchronisieren
+PermissionQontoSyncReconciliationRead=Bankabgleich: Transaktionen und Zuordnungen anzeigen (gibt Zugriff auf Bankbuchungen, Rechnungen, Steuern, Gehälter und Spesenabrechnungen, ohne die entsprechenden Dolibarr-Berechtigungen)
+PermissionQontoSyncReconciliationLink=Bankabgleich: Transaktionen verknüpfen und abgleichen (erstellt die Zahlungen von Rechnungen, Steuern, Gehältern und Spesenabrechnungen sowie deren Bankbuchungen, ohne die entsprechenden Dolibarr-Berechtigungen)
+PermissionQontoSyncReconciliationUnlink=Bankabgleich: verknüpfte Transaktionen entkoppeln (entfernt den Abgleich der Bankbuchung, ohne die entsprechenden Dolibarr-Berechtigungen)
+PermissionQontoSyncReconciliationCreateVarious=Bankabgleich: sonstige Zahlungen erstellen (erstellt die Bankbuchung, ohne die entsprechenden Dolibarr-Berechtigungen)
+PermissionQontoSyncStatementsRead=Kontoauszüge: monatlichen Auszugsvergleich anzeigen (Salden des Bankkontos, ohne die entsprechenden Dolibarr-Berechtigungen)
+PermissionQontoSyncStatementsImport=Kontoauszüge: PDF-Auszüge ins DMS importieren und synchronisieren (schreibt in die Dokumente der Auszüge, ohne die entsprechenden Dolibarr-Berechtigungen)
 
 # Parameters
 QontoAPIKey=Qonto API-Schlüssel (Secret Key)

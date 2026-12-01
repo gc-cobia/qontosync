@@ -28,7 +28,7 @@
 - An expense report is only marked as paid if its status allows it.
 
 ### Upgrade
-- The permissions have been redefined: after the update, grant them again to the users and groups in Users & Groups.
+- The permissions have been redefined: after the update, grant them again to the users and groups in Users & Groups. Each QontoSync permission grants extended rights on the documents and bank entries it reads or pays, without checking the matching Dolibarr permissions: see the Permissions section of the README before granting them.
 - If the Syslog module was enabled, the logs written by the previous versions (`dolibarr.log` and its rotations) can hold the Qonto API key in clear text. Delete or purge them, and generate a new API key in Qonto if the logs may have been read or sent to someone.
 - After replacing the files of a previous version, disable then re-enable QontoSync in Home > Setup > Modules/Applications: Qonto only appears among the platforms of EInvoicing once the module is enabled again, which declares it to EInvoicing.
 

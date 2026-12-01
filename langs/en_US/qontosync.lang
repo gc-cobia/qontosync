@@ -2,12 +2,12 @@ QontoSync=QontoSync
 QontoSyncSetup=QontoSync Setup
 
 # Permissions
-PermissionQontoSyncReconciliationRead=Bank reconciliation: view transactions and correspondences
-PermissionQontoSyncReconciliationLink=Bank reconciliation: link and reconcile transactions (batch and advanced)
-PermissionQontoSyncReconciliationUnlink=Bank reconciliation: unlink reconciled transactions
-PermissionQontoSyncReconciliationCreateVarious=Bank reconciliation: create various payments
-PermissionQontoSyncStatementsRead=Bank statements: view monthly statements comparison
-PermissionQontoSyncStatementsImport=Bank statements: import and synchronize PDF statements into EDM
+PermissionQontoSyncReconciliationRead=Bank reconciliation: view transactions and correspondences (gives access to the bank entries, invoices, taxes, salaries and expense reports, without the matching Dolibarr permissions)
+PermissionQontoSyncReconciliationLink=Bank reconciliation: link and reconcile transactions (creates the payments of invoices, taxes, salaries and expense reports and their bank entries, without the matching Dolibarr permissions)
+PermissionQontoSyncReconciliationUnlink=Bank reconciliation: unlink reconciled transactions (removes the reconciliation of the bank entry, without the matching Dolibarr permissions)
+PermissionQontoSyncReconciliationCreateVarious=Bank reconciliation: create various payments (creates the bank entry, without the matching Dolibarr permissions)
+PermissionQontoSyncStatementsRead=Bank statements: view monthly statements comparison (balances of the bank account, without the matching Dolibarr permissions)
+PermissionQontoSyncStatementsImport=Bank statements: import and synchronize PDF statements into EDM (writes in the documents of the statements, without the matching Dolibarr permissions)
 
 # Parameters
 QontoAPIKey=Qonto API Key (Secret Key)
