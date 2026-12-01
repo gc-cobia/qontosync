@@ -1698,10 +1698,22 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$document->tracking_idref = !empty($supplierInvoiceObj->ref) ? $supplierInvoiceObj->ref : 'Error'; // Should always be found here
 		$document->flow_syntax = $import['protocol_name'];
 
-		// The XML kept on the document is informative: a syntax Document::cleanXmlData() cannot handle (UBL read by
-		// the reader of QontoSync) must not prevent the flow from being stored.
+		// The XML kept on the document is what EInvoicing reads back later without calling the platform (bank account of
+		// the payee offered on the invoice card, identity of the vendor, consistency check on validation). EInvoicing
+		// reads no UBL: for a UBL invoice, the CII converted from it is kept instead (as fetchFlowData() gives it for
+		// the Converted document). A failure here must not prevent the flow from being stored.
+		$xmlToKeep = (string) ($res['xml_data'] ?? '');
+		if ($import['protocol_name'] === 'UBL' && $xmlToKeep !== '') {
+			dol_include_once('/qontosync/class/einvoicing/QontoUBLToCIIConverter.class.php');
+			$converter = new QontoUBLToCIIConverter($this->db);
+			$cii = $converter->convert($xmlToKeep);
+			if ($cii === null) {
+				dol_syslog(__METHOD__ . " UBL to CII conversion failed for flowId " . $flowId . ", no XML kept on the document: " . $converter->error, LOG_WARNING, 0, "_einvoicing");
+			}
+			$xmlToKeep = (string) $cii;
+		}
 		try {
-			$cleanedXmlData = Document::cleanXmlData($res['xml_data'] ?? '');
+			$cleanedXmlData = Document::cleanXmlData($xmlToKeep);
 			if (!empty($cleanedXmlData) && Document::checkXmlDataMaxSize($cleanedXmlData)) {
 				$document->xml_data = $cleanedXmlData;
 			}
