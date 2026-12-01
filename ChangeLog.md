@@ -2,15 +2,32 @@
 
 ## [1.5]
 
+### Security
+- HMAC signature of the Qonto transaction identifiers and of the links to the supplier attachments, against IDOR.
+- The API key and the sandbox token are no longer sent back to the browser: the setup fields stay empty (a placeholder shows that a value is stored) and an empty field keeps the stored value.
+- Direct HTTP access to the AJAX controllers is blocked.
+- Hardened download of the Qonto documents (bank statements, attachments): Dolibarr HTTP client, size limit and PDF check.
+- The badge colors are validated as hexadecimal colors before being written in the page, against CSS injection.
+- Concurrent requests can no longer create a duplicate payment or overwrite the bank link of an already reconciled line.
+
 ### Added
 - Qonto is now available as a platform (PDP) in the community module EInvoicing (version 1.4.0 or above). Reception only: the supplier e-invoices received on Qonto are synchronized from EInvoicing (sync button or scheduled job) and imported as supplier invoices (Factur-X PDF, CII or UBL XML). The Qonto credentials stay in the QontoSync setup: there is nothing to enter in the EInvoicing setup.
-- Supplier invoice statuses sent back to Qonto: a refusal (with an AFNOR reason code) rejects the invoice on Qonto, "payment sent" / "paid" mark it as paid. An invoice already paid or scheduled on Qonto is left as is. "Approved" has no Qonto equivalent: it is only recorded in Dolibarr, so approving or validating a received invoice works as usual.
-- An invoice already refused in the Qonto app when it is imported is recorded as refused and abandoned in Dolibarr, like a refusal made from Dolibarr: it never reaches the accounting.
+- Granular permissions: viewing, linking, unlinking and creating various payments in the reconciliation page, viewing and importing in the bank statements page. The menu entries are shown according to these permissions.
+- Dolibarr 24 and 25 support.
 
 ### Changed
+- Dolibarr 24 to 25 and PHP 8.2 or above are now required.
+- Batch reconciliation sends its requests concurrently, which makes it faster.
+- The reconciliation settings (payment modes, tolerance, statement format, badge colors) moved to their own setup page.
+- The statement reference format is checked against the bank statement naming rule of Dolibarr (`BANK_STATEMENT_REGEX_RULE`), and unlinking a transaction respects it.
 - A Qonto API error no longer blocks the following requests: only a missing organization slug or API key does.
 
+### Fixed
+- The matching of the supplier invoices ignores the formatting of the SIREN.
+- An expense report is only marked as paid if its status allows it.
+
 ### Upgrade
+- The permissions have been redefined: after the update, grant them again to the users and groups in Users & Groups.
 - After replacing the files of a previous version, disable then re-enable QontoSync in Home > Setup > Modules/Applications: Qonto only appears among the platforms of EInvoicing once the module is enabled again, which declares it to EInvoicing.
 
 ## [1.4]
