@@ -632,6 +632,48 @@ class QontoPDPProvider extends AbstractPDPProvider
 	}
 
 	/**
+	 * Escape a message that can carry values of a received e-invoice, before it is put in HTML (synchronization
+	 * report, tooltips, call log): keeps the line and bold tags of the messages EInvoicing builds, escapes the rest.
+	 *
+	 * Uses einvoicingSafeMessageHtml() of EInvoicing when it has it (Dolibarr/dolibarr-community-modules#1291),
+	 * else the same code here, for the EInvoicing releases without it.
+	 *
+	 * TODO EINVOICING-1.5 (Dolibarr/dolibarr-community-modules PR #1291, "SEC: Escape received e-invoice values in the
+	 * back office (stored XSS)") - to review once that PR is merged and in an EInvoicing release (1.5.0 if merged before
+	 * it: check the release that actually holds it), in the comparative audit against that release. Then:
+	 * - raise ActionsQontosync::EINVOICING_MIN_VERSION to that release, call einvoicingSafeMessageHtml() directly and
+	 *   remove this method and its local copy;
+	 * - compare runSyncFlows() with SuperPDPProvider::syncFlows() of that release (escaping of $flow['flowId'], of the
+	 *   values of 'actiondata', transnoentitiesnoconv() instead of trans(), messages through einvoicingSafeMessageHtml())
+	 *   and take back what the merged PR changed since, in the places marked "PR #1291" in this file;
+	 * - check whether the protocol now escapes its messages at their source (CommonProtocol, CIIProtocol): the escaping
+	 *   QontoSync adds on top (Qonto error texts, exception messages, importFlow() and importFromContent() messages,
+	 *   message stored in the manual-action queue) stays harmless, the helper does not encode twice, but may become
+	 *   redundant.
+	 *
+	 * @param  mixed  $message Message, already escaped at its source or not
+	 * @return string          Safe HTML text
+	 */
+	private static function safeMessageHtml($message)
+	{
+		if (function_exists('einvoicingSafeMessageHtml')) {
+			return einvoicingSafeMessageHtml((string) $message);
+		}
+
+		$message = (string) $message;
+		if ($message === '') {
+			return '';
+		}
+		// Protect the kept tags (every <br> variant becomes the plain tag: an attribute on it would survive the escaping),
+		// escape the rest without encoding twice what is already escaped, then restore the kept tags.
+		$protected = preg_replace('/<br\b[^>]*>/i', '__QONTOKEEPBR__', $message);
+		$protected = str_replace(array('<b>', '</b>'), array('__QONTOKEEPB__', '__QONTOKEEPENDB__'), $protected);
+		$escaped = dol_escape_htmltag($protected, 0, 0, 'br', 0, 1);
+
+		return str_replace(array('__QONTOKEEPBR__', '__QONTOKEEPB__', '__QONTOKEEPENDB__'), array('<br>', '<b>', '</b>'), $escaped);
+	}
+
+	/**
 	 * Build a readable error message from a failed call of QontoApi::request().
 	 *
 	 * @param array{status_code:int,content:string,data:?array,trace_id:string,error:string} $result Result of the call
@@ -904,7 +946,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		if ($skipNote === '' && ($response['status_code'] < 200 || $response['status_code'] >= 300)) {
 			// Only returned, not added to $this->errors too: the card of the invoice prints both, so the
 			// message would show twice (the other providers return it the same way).
-			$message = $langs->trans('QontoPDPStatusSendFailed', $this->name, (int) $response['status_code'], $response['errorMessage'] ?? 'No message');
+			$message = $langs->transnoentitiesnoconv('QontoPDPStatusSendFailed', $this->name, (int) $response['status_code'], dol_escape_htmltag((string) ($response['errorMessage'] ?? 'No message')));
 			return array('res' => -1, 'message' => $message);
 		}
 
@@ -1229,7 +1271,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 			$response = $this->callApi($baseResource.'&page='.$page, 'GET', false, array(), ($batchNumber == 1 ? "synchronization" : "synchronization_page"));
 
 			if ($response['status_code'] != 200 || !is_array($response['response'])) {
-				$errormessage = "Failed to retrieve flows for synchronization." . ' (HTTP ' . $response['status_code'] . (empty($response['errorMessage']) ? '' : ' - ' . $response['errorMessage']) . ')';
+				$errormessage = "Failed to retrieve flows for synchronization." . ' (HTTP ' . ((int) $response['status_code']) . (empty($response['errorMessage']) ? '' : ' - ' . dol_escape_htmltag((string) $response['errorMessage'])) . ')';
 				$this->errors[] = $errormessage;
 				$results_messages[] = $errormessage;
 				$error_messages[] = $errormessage;
@@ -1283,6 +1325,9 @@ class QontoPDPProvider extends AbstractPDPProvider
 				$db->free($resql);
 			}
 
+			// TODO EINVOICING-1.5 (Dolibarr/dolibarr-community-modules PR #1291) - see safeMessageHtml(). The escaping of
+			// the messages and of the received values below mirrors SuperPDPProvider::syncFlows() of that PR: realign it on
+			// the release that holds the PR.
 			// 3. Process the new flows of this page before reading the next one, in ascending updated_at order: the
 			// pages come that way from the API, and the page is sorted anyway (stable on equal dates), because the
 			// cursor of the next run is the last updated date stored. Flows postponed or queued for a manual action
@@ -1323,12 +1368,12 @@ class QontoPDPProvider extends AbstractPDPProvider
 								'actionurl' => ($res['actionurl'] ?? ''),
 								'actioncode' => $res['actioncode'],
 								'action' => $res['action'],
-								'businessmessage' => (empty($res['businessmessage']) ? $langs->trans("CantReadTheDocumentOfTheImportedInvoice", $flow['flowId']) : $res['businessmessage'])
-									. $form->textwithpicto('', "ERROR_SYNCFLOW - Failed to synchronize flow " . $flow['flowId'] . ": " . $res['message'], 1, 'help', '', 0, 2, 'help')
+								'businessmessage' => (empty($res['businessmessage']) ? $langs->transnoentitiesnoconv("CantReadTheDocumentOfTheImportedInvoice", dol_escape_htmltag((string) $flow['flowId'])) : $res['businessmessage'])
+									. $form->textwithpicto('', "ERROR_SYNCFLOW - Failed to synchronize flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . self::safeMessageHtml($res['message'] ?? ''), 1, 'help', '', 0, 2, 'help')
 							);
 
 							dol_syslog(__METHOD__ . " Flow " . $flow['flowId'] . " postponed: " . $res['message'], LOG_WARNING, 0, "_einvoicing");
-							$results_messages[] = "Flow " . dol_escape_htmltag((string) $flow['flowId']) . " postponed, it will be retried on the next synchronization: " . $res['message'];
+							$results_messages[] = "Flow " . dol_escape_htmltag((string) $flow['flowId']) . " postponed, it will be retried on the next synchronization: " . self::safeMessageHtml($res['message'] ?? '');
 
 							$postponedFlows++;
 							continue;
@@ -1344,11 +1389,11 @@ class QontoPDPProvider extends AbstractPDPProvider
 							);
 							// Some error return directly the business action to do.
 							if (!empty($res['businessmessage'])) {
-								$actions[$rescode]['businessmessage'] = $res['businessmessage'] . $form->textwithpicto('', "ERROR_SYNCFLOW - Failed to synchronize flow " . $flow['flowId'] . ": " . $res['message'], 1, 'help', '', 0, 2, 'help');
+								$actions[$rescode]['businessmessage'] = $res['businessmessage'] . $form->textwithpicto('', "ERROR_SYNCFLOW - Failed to synchronize flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . self::safeMessageHtml($res['message'] ?? ''), 1, 'help', '', 0, 2, 'help');
 							}
 
 							// Complete the $actions array with the Business error message for common known cases.
-							$technicalTip = $form->textwithpicto('', "ERROR_SYNCFLOW - Failed to synchronize flow " . $flow['flowId'] . ": " . $res['message'], 1, 'help', '', 0, 2, 'help');
+							$technicalTip = $form->textwithpicto('', "ERROR_SYNCFLOW - Failed to synchronize flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . self::safeMessageHtml($res['message'] ?? ''), 1, 'help', '', 0, 2, 'help');
 							if ($rescode == 'THIRDPARTY_NOT_FOUND') {
 								$infostring = '';
 								foreach ($res['actiondata'] ?? [] as $datakey => $dataval) {
@@ -1362,16 +1407,16 @@ class QontoPDPProvider extends AbstractPDPProvider
 										}
 										$infostring .= ($infostring ? ', ' : '');
 										$infostring .= $langs->transnoentitiesnoconv($transdatakey);
-										$infostring .= ': '.$dataval;
+										$infostring .= ': '.dol_escape_htmltag((string) $dataval);
 									}
 								}
-								$actions[$rescode]['businessmessage'] = $langs->trans("CantFindThirdpartyFromTheImportedInvoice", $infostring) . $technicalTip;
+								$actions[$rescode]['businessmessage'] = $langs->transnoentitiesnoconv("CantFindThirdpartyFromTheImportedInvoice", $infostring) . $technicalTip;
 							}
 							if ($rescode == 'THIRDPARTY_DUPLICATE_VAT') {
-								$actions[$rescode]['businessmessage'] = $langs->trans("SuppliersWithDuplicateVATCode", $res['actiondata']['vatnumber'] ?? '') . $technicalTip;
+								$actions[$rescode]['businessmessage'] = $langs->transnoentitiesnoconv("SuppliersWithDuplicateVATCode", dol_escape_htmltag((string) ($res['actiondata']['vatnumber'] ?? ''))) . $technicalTip;
 							}
 							if ($rescode == 'THIRDPARTY_DUPLICATE_SUPPLIER_CODE') {
-								$actions[$rescode]['businessmessage'] = $langs->trans("SuppliersWithDuplicateCode", $res['actiondata']['suppliercode'] ?? '') . $technicalTip;
+								$actions[$rescode]['businessmessage'] = $langs->transnoentitiesnoconv("SuppliersWithDuplicateCode", dol_escape_htmltag((string) ($res['actiondata']['suppliercode'] ?? ''))) . $technicalTip;
 							}
 							if ($rescode == 'PRODUCT_NOT_FOUND') {
 								$langs->load("products");
@@ -1379,7 +1424,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 								if (!empty($res['actiondata']['socid'])) {
 									$tmpthirdparty = new Societe($db);
 									$tmpthirdparty->fetch($res['actiondata']['socid']);
-									$infostring .= $langs->transnoentitiesnoconv("Supplier") . ': ' . $tmpthirdparty->name;
+									$infostring .= $langs->transnoentitiesnoconv("Supplier") . ': ' . dol_escape_htmltag((string) $tmpthirdparty->name);
 								}
 								foreach ($res['actiondata'] ?? [] as $datakey => $dataval) {
 									if ($datakey && $dataval && in_array($datakey, array('supplierref', 'label'))) {
@@ -1392,10 +1437,10 @@ class QontoPDPProvider extends AbstractPDPProvider
 										}
 										$infostring .= ($infostring ? ', ' : '');
 										$infostring .= $langs->transnoentitiesnoconv($transdatakey);
-										$infostring .= ': '.$dataval;
+										$infostring .= ': '.dol_escape_htmltag((string) $dataval);
 									}
 								}
-								$actions[$rescode]['businessmessage'] = $langs->trans("CantFindProductFromTheImportedInvoice", $infostring) . $technicalTip;
+								$actions[$rescode]['businessmessage'] = $langs->transnoentitiesnoconv("CantFindProductFromTheImportedInvoice", $infostring) . $technicalTip;
 							}
 						}
 
@@ -1412,15 +1457,15 @@ class QontoPDPProvider extends AbstractPDPProvider
 							} elseif (!empty($res['actionurl'])) {
 								$manualactions[] = array('key' => ($rescode == 'THIRDPARTY_NOT_FOUND' ? 'createthirdparty' : 'create'), 'url' => $res['actionurl'], 'label' => '');
 							}
-							$syncPending->queueFromFlow($flow, $providershort, $rescode, ($res['message'] ?? ''), $manualactions, $user, ($res['action'] ?? ''), ($res['actiondata'] ?? array()));
+							$syncPending->queueFromFlow($flow, $providershort, $rescode, self::safeMessageHtml($res['message'] ?? ''), $manualactions, $user, ($res['action'] ?? ''), ($res['actiondata'] ?? array()));
 							dol_syslog(__METHOD__ . " Flow " . $flow['flowId'] . " queued for manual action (" . $rescode . "), synchronization continues.", LOG_WARNING, 0, "_einvoicing");
-							$results_messages[] = "<span class=\"opacitylow\">Flow " . dol_escape_htmltag((string) $flow['flowId']) . " queued for manual action (" . $rescode . "): " . $res['message'] . "</span>";
+							$results_messages[] = "<span class=\"opacitylow\">Flow " . dol_escape_htmltag((string) $flow['flowId']) . " queued for manual action (" . dol_escape_htmltag((string) $rescode) . "): " . self::safeMessageHtml($res['message'] ?? '') . "</span>";
 							$pendingQueued++;
 							continue;
 						}
 
 						dol_syslog(__METHOD__ . " Failed to synchronize flow " . $flow['flowId'] . ": " . $res['message'], LOG_DEBUG, 0, "_einvoicing");
-						$errormessage = "ERROR_SYNCFLOW - Failed to synchronize flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . $res['message'];
+						$errormessage = "ERROR_SYNCFLOW - Failed to synchronize flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . self::safeMessageHtml($res['message'] ?? '');
 						$results_messages[] = $errormessage;
 						$error_messages[] = $errormessage;
 
@@ -1429,7 +1474,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 					// If res == 0, commit but count it as already existed
 					if ($res['res'] == 0) {
-						$results_messages[] = "<span class=\"opacitylow\">Flow " . dol_escape_htmltag((string) $flow['flowId']) . " skipped: " . $res['message'] . "</span>";
+						$results_messages[] = "<span class=\"opacitylow\">Flow " . dol_escape_htmltag((string) $flow['flowId']) . " skipped: " . self::safeMessageHtml($res['message'] ?? '') . "</span>";
 						$alreadyExist++;
 					}
 
@@ -1639,7 +1684,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		// 1. Metadata of the invoice
 		$response = $this->callApi('v2/supplier_invoices/' . rawurlencode($flowId), 'GET', false, array(), 'get_flow_for_supplier_invoice');
 		if ($response['status_code'] != 200 || !is_array($response['response']) || !is_array($response['response']['supplier_invoice'] ?? null)) {
-			return array('res' => -1, 'message' => "ERROR_FLOW_METADATA Failed to retrieve the Qonto supplier invoice for flowId: " . $flowId . ' (HTTP ' . $response['status_code'] . (empty($response['errorMessage']) ? '' : ' - ' . $response['errorMessage']) . ')');
+			return array('res' => -1, 'message' => "ERROR_FLOW_METADATA Failed to retrieve the Qonto supplier invoice for flowId: " . dol_escape_htmltag($flowId) . ' (HTTP ' . ((int) $response['status_code']) . (empty($response['errorMessage']) ? '' : ' - ' . dol_escape_htmltag((string) $response['errorMessage'])) . ')');
 		}
 		$qontoInvoice = $response['response']['supplier_invoice'];
 
@@ -1727,7 +1772,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		}
 
 		$returnRes = 1;		// If invoice did already exists, we process one more line from list of flows, so we must return 1, even if nothing was done.
-		$returnMessage = "Supplier invoice " . $supplierInvoiceObj->ref . " created or already existing for flowId: " . $flowId . ". " . ($res['message'] ?? '');
+		$returnMessage = "Supplier invoice " . dol_escape_htmltag((string) $supplierInvoiceObj->ref) . " created or already existing for flowId: " . dol_escape_htmltag($flowId) . ". " . self::safeMessageHtml($res['message'] ?? '');
 
 		$resCreate = $document->create($user);
 		if ($resCreate < 0) {
@@ -1927,13 +1972,13 @@ class QontoPDPProvider extends AbstractPDPProvider
 			if (stripos($rawMsg, 'No invoice attachment found in the PDF') !== false || stripos(get_class($e), 'NoPdfAttachment') !== false) {
 				return $this->unsupportedFormatFailure($langs->trans('QontoPDPPdfNotFacturX'), $uuid);
 			}
-			return array('res' => -1, 'message' => $rawMsg . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
+			return array('res' => -1, 'message' => dol_escape_htmltag($rawMsg) . ' (' . dol_escape_htmltag(basename($e->getFile())) . ':' . $e->getLine() . ')');
 		}
 
 		if (!is_array($res) || !isset($res['res']) || (int) $res['res'] < 0) {
 			$retarray = array(
 				'res' => -1,
-				'message' => "Failed to create supplier invoice from E-invoice document for flowId: " . $uuid . ". " . (is_array($res) ? ($res['message'] ?? '') : '')
+				'message' => "Failed to create supplier invoice from E-invoice document for flowId: " . dol_escape_htmltag((string) $uuid) . ". " . (is_array($res) ? self::safeMessageHtml($res['message'] ?? '') : '')
 			);
 			if (is_array($res)) {
 				$retarray['actioncode'] = $res['actioncode'] ?? null;
