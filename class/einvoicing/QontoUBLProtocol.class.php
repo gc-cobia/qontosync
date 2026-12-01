@@ -40,11 +40,12 @@ class QontoUBLProtocol extends CIIProtocol
 	{
 		$doc = new \DOMDocument();
 		$previous = libxml_use_internal_errors(true);
-		if (!$doc->loadXML(self::stripStrayXmlDeclarations($xml))) {
+		$reason = '';
+		if (!self::loadReceivedXml($doc, self::stripStrayXmlDeclarations($xml), $reason)) {
 			$errors = libxml_get_errors();
 			libxml_clear_errors();
 			libxml_use_internal_errors($previous);
-			$msg = $errors ? trim($errors[0]->message) : 'unknown XML error';
+			$msg = ($reason === 'not well formed' && $errors) ? trim($errors[0]->message) : $reason;
 			throw new \InvalidArgumentException("Invalid UBL XML provided: {$msg}");
 		}
 		libxml_clear_errors();
@@ -55,6 +56,48 @@ class QontoUBLProtocol extends CIIProtocol
 		$xpath->registerNamespace('cac', self::NS_CAC);
 
 		return array($doc, $xpath, $doc->documentElement);
+	}
+
+	/**
+	 * Load a received XML document. UBL uses no DOCTYPE: a document that carries one is refused, before parsing when
+	 * the DOCTYPE is in the prolog and after it otherwise (the document is then emptied). Nothing is fetched from the
+	 * network (LIBXML_NONET).
+	 *
+	 * TODO EINVOICING-XMLLOADER - to review in the comparative audit against a later EInvoicing release.
+	 *
+	 * @param  \DOMDocument $doc    Document to load into
+	 * @param  string       $xml    Received XML
+	 * @param  string       $reason Why the load failed, when it did ('' otherwise)
+	 * @return bool                 True when the document is loaded
+	 */
+	private static function loadReceivedXml(\DOMDocument $doc, string $xml, string &$reason = ''): bool
+	{
+		$reason = '';
+		if ($xml === '') {
+			$reason = 'empty document';
+			return false;
+		}
+
+		// Only a byte order mark, white space, processing instructions and comments may precede a DOCTYPE
+		if (preg_match('/\A(?>\xEF\xBB\xBF|\s+|<\?.*?\?>|<!--.*?-->)*+<!DOCTYPE/s', $xml) === 1) {
+			$reason = 'a DOCTYPE is not accepted in a received document';
+			return false;
+		}
+
+		if (!$doc->loadXML($xml, LIBXML_NONET)) {
+			$reason = 'not well formed';
+			return false;
+		}
+
+		if ($doc->doctype !== null) {
+			while ($doc->firstChild !== null) {
+				$doc->removeChild($doc->firstChild);
+			}
+			$reason = 'a DOCTYPE is not accepted in a received document';
+			return false;
+		}
+
+		return true;
 	}
 
 	/**
@@ -780,8 +823,9 @@ class QontoUBLProtocol extends CIIProtocol
 	{
 		$xmlData = self::stripStrayXmlDeclarations($xmlData);
 		$xmlDoc = new \DOMDocument();
-		if (!$xmlDoc->loadXML($xmlData)) {
-			throw new \Exception(__METHOD__ . ' : failed to load XML data');
+		$reason = '';
+		if (!self::loadReceivedXml($xmlDoc, $xmlData, $reason)) {
+			throw new \Exception(__METHOD__ . ' : failed to load XML data (' . $reason . ')');
 		}
 
 		$xpath = new \DOMXPath($xmlDoc);
@@ -817,8 +861,9 @@ class QontoUBLProtocol extends CIIProtocol
 
 		$xmlDoc = new \DOMDocument();
 		$xmlData = self::stripStrayXmlDeclarations($xmlData);
-		if (!@$xmlDoc->loadXML($xmlData)) {
-			dol_syslog(__METHOD__ . ' failed to load XML data, no attachment extracted', LOG_WARNING, 0, '_einvoicing');
+		$reason = '';
+		if (!@self::loadReceivedXml($xmlDoc, $xmlData, $reason)) {
+			dol_syslog(__METHOD__ . ' failed to load XML data (' . $reason . '), no attachment extracted', LOG_WARNING, 0, '_einvoicing');
 			return $attachments;
 		}
 
