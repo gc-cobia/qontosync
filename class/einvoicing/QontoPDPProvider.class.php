@@ -348,6 +348,26 @@ class QontoPDPProvider extends AbstractPDPProvider
 	}
 
 	/**
+	 * Report Qonto as connected to the home page of the EInvoicing module.
+	 *
+	 * That page only considers a provider connected when its token data holds a token, and Qonto has none.
+	 * Once the API key of QontoSync is set, a fixed marker stands for the token. It is not a credential:
+	 * it is never sent to Qonto and never shows the API key.
+	 *
+	 * @return array<string,mixed>	Token data
+	 */
+	public function getTokenData()
+	{
+		$tokenData = parent::getTokenData();
+
+		if ($this->getApi()->isConfigured()) {
+			$tokenData['token'] = 'qonto-api-key';
+		}
+
+		return $tokenData;
+	}
+
+	/**
 	 * A Qonto API key never expires, so there is never a token to refresh.
 	 *
 	 * @return boolean	Always false
