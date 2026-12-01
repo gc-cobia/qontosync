@@ -1028,7 +1028,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 	 *
 	 * @param   int   $syncFromDate     Timestamp from which to start synchronization. If 0, begins from epoch.
 	 * @param   int   $limit            Maximum number of flows to synchronize. 0 means no limit.
-	 * @return 	bool|array{res:int, messages:string[], totalFlows?:?int, alreadyExist?:int, syncedFlows?:int, batchlimit?:int, actions?:array<string,array{actionurl:string,actioncode:string,action:string,businessmessage:string}>, details?:string[], errors?:string[]}
+	 * @return 	bool|array{res:int, messages:string[], alreadyrunning?:int, totalFlows?:?int, alreadyExist?:int, syncedFlows?:int, batchlimit?:int, actions?:array<string,array{actionurl:string,actioncode:string,action:string,businessmessage:string}>, details?:string[], errors?:string[]}
 	 */
 	public function syncFlows($syncFromDate = 0, $limit = 0)
 	{
@@ -1053,8 +1053,11 @@ class QontoPDPProvider extends AbstractPDPProvider
 		// a private method of the same name is a PHP fatal error once that PR is merged.
 		$lock = $this->acquireQontoSyncLock();
 		if ($lock === false) {
-			$message = $langs->trans('QontoPDPSyncAlreadyRunning');
-			return array('res' => 0, 'messages' => array($message), 'errors' => array($message));
+			// Not a failure: the running one imports the new invoices. Same answer as syncFlowsLocked() of #1286:
+			// the cron job ends without error and the Synchronize page shows a notice, not an error.
+			dol_syslog(__METHOD__." Another synchronization is running, this one is skipped", LOG_WARNING, 0, "_einvoicing");
+			return array('res' => 1, 'alreadyrunning' => 1, 'messages' => array($langs->trans('QontoPDPSyncAlreadyRunning')),
+				'totalFlows' => null, 'alreadyExist' => 0, 'syncedFlows' => 0, 'batchlimit' => $limit);
 		}
 
 		try {
