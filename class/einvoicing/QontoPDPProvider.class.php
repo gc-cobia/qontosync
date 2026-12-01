@@ -1038,7 +1038,13 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		// The cron job and the "Synchronize" button can run at the same time: both would read the same new
 		// invoices and store each of them twice. Only one run at a time, the other one stops at once.
-		$lock = $this->acquireSyncLock();
+		// TODO Remove this lock, acquireQontoSyncLock(), releaseQontoSyncLock() and getQontoSyncLockName(),
+		// the key QontoPDPSyncAlreadyRunning and isFlowStored(), once the minimum EInvoicing version holds
+		// Dolibarr/dolibarr-community-modules#1286: its syncFlowsLocked() takes the same lock around every
+		// call of syncFlows() (cron job, Synchronize button, retry of a pending flow). Our methods use other
+		// names than its public acquireSyncLock()/releaseSyncLock() and protected getSyncLockName(): a private
+		// method of the same name would be a PHP fatal error once that PR is merged.
+		$lock = $this->acquireQontoSyncLock();
 		if ($lock === false) {
 			$message = $langs->trans('QontoPDPSyncAlreadyRunning');
 			return array('res' => 0, 'messages' => array($message), 'errors' => array($message));
@@ -1048,21 +1054,22 @@ class QontoPDPProvider extends AbstractPDPProvider
 			return $this->runSyncFlows($syncFromDate, $limit);
 		} finally {
 			if ($lock === true) {
-				$this->releaseSyncLock();
+				$this->releaseQontoSyncLock();
 			}
 		}
 	}
 
 	/**
-	 * Name of the lock that serializes the synchronizations of an entity.
+	 * Name of the lock that serializes the synchronizations of an entity. MySQL lock names are shared by the
+	 * whole server, so the database name is part of it (64 characters max).
 	 *
 	 * @return string
 	 */
-	private function getSyncLockName()
+	private function getQontoSyncLockName()
 	{
 		global $conf;
 
-		return 'qontosync_einvoicing_sync_'.((int) $conf->entity);
+		return 'qontosync_sync_'.md5((string) $this->db->database_name).'_'.((int) $conf->entity);
 	}
 
 	/**
@@ -1073,9 +1080,9 @@ class QontoPDPProvider extends AbstractPDPProvider
 	 *
 	 * @return bool|null True if taken, false if another run holds it, null if no lock is available
 	 */
-	private function acquireSyncLock()
+	private function acquireQontoSyncLock()
 	{
-		$name = $this->getSyncLockName();
+		$name = $this->getQontoSyncLockName();
 		if ($this->db->type == 'mysqli') {
 			$resql = $this->db->query("SELECT GET_LOCK('".$this->db->escape($name)."', 0) as acquired");
 		} elseif ($this->db->type == 'pgsql') {
@@ -1094,13 +1101,13 @@ class QontoPDPProvider extends AbstractPDPProvider
 	}
 
 	/**
-	 * Release the lock taken by acquireSyncLock().
+	 * Release the lock taken by acquireQontoSyncLock().
 	 *
 	 * @return void
 	 */
-	private function releaseSyncLock()
+	private function releaseQontoSyncLock()
 	{
-		$name = $this->getSyncLockName();
+		$name = $this->getQontoSyncLockName();
 		if ($this->db->type == 'mysqli') {
 			$this->db->query("SELECT RELEASE_LOCK('".$this->db->escape($name)."')");
 		} elseif ($this->db->type == 'pgsql') {
@@ -1307,8 +1314,11 @@ class QontoPDPProvider extends AbstractPDPProvider
 				continue;
 			}
 
-			// Stored since the listing by another run (a database with no synchronization lock): not imported
-			// twice. Checked here and not in syncFlow(), which EInvoicing calls on a stored flow to import it again.
+			// Stored since the listing by a retry of a pending flow (sync_pending_list.php calls syncFlow()
+			// outside our lock): not imported twice. Checked here and not in syncFlow(), which EInvoicing calls
+			// on a stored flow to import it again.
+			// TODO Remove this check and isFlowStored() with the lock of syncFlows(): EInvoicing with
+			// Dolibarr/dolibarr-community-modules#1286 takes the same lock around these retries.
 			if ($this->isFlowStored($flow['flowId'])) {
 				dol_syslog(__METHOD__ . " #" . $i . " Flow " . $flow['flowId'] . " stored meanwhile, discard it.", LOG_DEBUG, 0, "_einvoicing");
 				$alreadyExist++;
