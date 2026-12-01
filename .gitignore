@@ -20,3 +20,6 @@ dev/lab/
 __pycache__/
 *.py[cod]
 
+
+# Local audit work files (not shipped, not committed)
+dev/audit/
