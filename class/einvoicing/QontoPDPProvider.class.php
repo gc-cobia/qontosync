@@ -1041,8 +1041,10 @@ class QontoPDPProvider extends AbstractPDPProvider
 		// syncFlow() takes the same lock, for the retries of a pending flow.
 		// TODO EINVOICING-1.5 (Dolibarr/dolibarr-community-modules issue #1285, PR #1286) - to review and remove
 		// in the comparative audit against EInvoicing 1.5, if #1286 is part of it. Its syncFlowsLocked() then
-		// takes a lock of its own around syncFlows() (cron job, Synchronize button) and around syncFlow() in
-		// sync_pending_list.php (retries of a pending flow). Remove then: this lock (syncFlows() calls
+		// takes a lock of its own around syncFlows() (cron job, Synchronize button), and the PR takes it around
+		// syncFlow() in sync_pending_list.php (retries of a pending flow) and in Document::reimport() (commit
+		// c5dd6e64: two reimports of a document at the same time left the lines of its draft several times).
+		// Every call of our provider is then locked by EInvoicing. Remove then: this lock (syncFlows() calls
 		// runSyncFlows() directly, and runSyncFlows() can be merged back into it), the lock of syncFlow()
 		// (importFlow() becomes syncFlow() again), acquireQontoSyncLock(), releaseQontoSyncLock(),
 		// getQontoSyncLockName() and the key QontoPDPSyncAlreadyRunning in the four qontoeinvoicing.lang files.
@@ -1548,8 +1550,9 @@ class QontoPDPProvider extends AbstractPDPProvider
 		global $langs;
 
 		// EInvoicing calls syncFlow() on its own to retry a pending flow (sync_pending_list.php) or to import a
-		// stored flow again (Document): under the lock of syncFlows(), so that a run cannot import the same
-		// flow meanwhile. Refused at once if a run holds it.
+		// stored flow again (Document::reimport()): under the lock of syncFlows(), so that neither a run nor a
+		// second reimport of the same document imports the same flow meanwhile (two reimports at the same time
+		// left the lines of the draft several times). Refused at once if another call holds it.
 		// TODO EINVOICING-1.5 (Dolibarr/dolibarr-community-modules issue #1285, PR #1286) - see syncFlows().
 		$lock = $this->acquireQontoSyncLock();
 		if ($lock === false) {
