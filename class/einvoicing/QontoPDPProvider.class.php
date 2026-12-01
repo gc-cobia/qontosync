@@ -1038,12 +1038,17 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		// The cron job and the "Synchronize" button can run at the same time: both would read the same new
 		// invoices and store each of them twice. Only one run at a time, the other one stops at once.
-		// TODO Remove this lock, acquireQontoSyncLock(), releaseQontoSyncLock() and getQontoSyncLockName(),
-		// the key QontoPDPSyncAlreadyRunning and isFlowStored(), once the minimum EInvoicing version holds
-		// Dolibarr/dolibarr-community-modules#1286: its syncFlowsLocked() takes the same lock around every
-		// call of syncFlows() (cron job, Synchronize button, retry of a pending flow). Our methods use other
-		// names than its public acquireSyncLock()/releaseSyncLock() and protected getSyncLockName(): a private
-		// method of the same name would be a PHP fatal error once that PR is merged.
+		// syncFlow() takes the same lock, for the retries of a pending flow.
+		// TODO EINVOICING-1.5 (Dolibarr/dolibarr-community-modules issue #1285, PR #1286) - to review and remove
+		// in the comparative audit against EInvoicing 1.5, if #1286 is part of it. Its syncFlowsLocked() then
+		// takes a lock of its own around syncFlows() (cron job, Synchronize button) and around syncFlow() in
+		// sync_pending_list.php (retries of a pending flow). Remove then: this lock (syncFlows() calls
+		// runSyncFlows() directly, and runSyncFlows() can be merged back into it), the lock of syncFlow()
+		// (importFlow() becomes syncFlow() again), acquireQontoSyncLock(), releaseQontoSyncLock(),
+		// getQontoSyncLockName() and the key QontoPDPSyncAlreadyRunning in the four qontoeinvoicing.lang files.
+		// Raise ActionsQontosync::EINVOICING_MIN_VERSION to 1.5.0 at the same time. Until then, keep our names
+		// apart from the #1286 public acquireSyncLock()/releaseSyncLock() and protected getSyncLockName():
+		// a private method of the same name is a PHP fatal error once that PR is merged.
 		$lock = $this->acquireQontoSyncLock();
 		if ($lock === false) {
 			$message = $langs->trans('QontoPDPSyncAlreadyRunning');
@@ -1113,31 +1118,6 @@ class QontoPDPProvider extends AbstractPDPProvider
 		} elseif ($this->db->type == 'pgsql') {
 			$this->db->query("SELECT pg_advisory_unlock(".((int) crc32($name)).")");
 		}
-	}
-
-	/**
-	 * Tell whether a flow is already stored in the EInvoicing documents of this provider and entity.
-	 *
-	 * @param  string $flowId UUID of the Qonto supplier invoice
-	 * @return bool           False on a failed query (the import then goes on as before)
-	 */
-	private function isFlowStored($flowId)
-	{
-		global $conf;
-
-		$sql = "SELECT rowid FROM ".$this->db->prefix()."einvoicing_document";
-		$sql .= " WHERE flow_id = '".$this->db->escape((string) $flowId)."'";
-		$sql .= " AND provider = '".$this->db->escape($this->getProviderCode())."'";
-		$sql .= " AND entity = ".((int) $conf->entity);
-		$sql .= $this->db->plimit(1);
-		$resql = $this->db->query($sql);
-		if (!$resql) {
-			return false;
-		}
-		$stored = ($this->db->num_rows($resql) > 0);
-		$this->db->free($resql);
-
-		return $stored;
 	}
 
 	/**
@@ -1314,23 +1294,12 @@ class QontoPDPProvider extends AbstractPDPProvider
 				continue;
 			}
 
-			// Stored since the listing by a retry of a pending flow (sync_pending_list.php calls syncFlow()
-			// outside our lock): not imported twice. Checked here and not in syncFlow(), which EInvoicing calls
-			// on a stored flow to import it again.
-			// TODO Remove this check and isFlowStored() with the lock of syncFlows(): EInvoicing with
-			// Dolibarr/dolibarr-community-modules#1286 takes the same lock around these retries.
-			if ($this->isFlowStored($flow['flowId'])) {
-				dol_syslog(__METHOD__ . " #" . $i . " Flow " . $flow['flowId'] . " stored meanwhile, discard it.", LOG_DEBUG, 0, "_einvoicing");
-				$alreadyExist++;
-				continue;
-			}
-
 			$rescode = '';
 			try {
 				dol_syslog(__METHOD__ . " #" . $i . " Process flow " . $flow['flowId'], LOG_DEBUG, 0, "_einvoicing");
 
-				// Do a unitary sync of flow $flow['flowId']
-				$res = $this->syncFlow($flow['flowId'], $call_id);
+				// Do a unitary sync of flow $flow['flowId'] (importFlow(): this run already holds the lock)
+				$res = $this->importFlow($flow['flowId'], $call_id);
 
 				// If res < 0, rollback
 				if ($res['res'] < 0) {
@@ -1575,6 +1544,36 @@ class QontoPDPProvider extends AbstractPDPProvider
 	 * @return array{res:int<-1,1>, message:string, postponeflow?:int, actioncode?:string|null, actionurl?:string|null, action?:string|null, actiondata?:array<string,mixed>, businessmessage?:string}
 	 */
 	public function syncFlow($flowId, $call_id = null)
+	{
+		global $langs;
+
+		// EInvoicing calls syncFlow() on its own to retry a pending flow (sync_pending_list.php) or to import a
+		// stored flow again (Document): under the lock of syncFlows(), so that a run cannot import the same
+		// flow meanwhile. Refused at once if a run holds it.
+		// TODO EINVOICING-1.5 (Dolibarr/dolibarr-community-modules issue #1285, PR #1286) - see syncFlows().
+		$lock = $this->acquireQontoSyncLock();
+		if ($lock === false) {
+			$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync'));
+			return array('res' => -1, 'message' => $langs->trans('QontoPDPSyncAlreadyRunning'));
+		}
+
+		try {
+			return $this->importFlow($flowId, $call_id);
+		} finally {
+			if ($lock === true) {
+				$this->releaseQontoSyncLock();
+			}
+		}
+	}
+
+	/**
+	 * Body of syncFlow(), run under the synchronization lock (taken by syncFlow() or by syncFlows()).
+	 *
+	 * @param string 		$flowId        	Flow id: UUID of the Qonto supplier invoice
+	 * @param string|null 	$call_id  		Call ID for logging purposes
+	 * @return array{res:int<-1,1>, message:string, postponeflow?:int, actioncode?:string|null, actionurl?:string|null, action?:string|null, actiondata?:array<string,mixed>, businessmessage?:string}
+	 */
+	private function importFlow($flowId, $call_id = null)
 	{
 		global $db, $conf, $user, $langs;
 
