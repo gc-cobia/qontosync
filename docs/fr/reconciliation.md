@@ -1,0 +1,65 @@
+# Rapprochement
+
+[Documentation](index.md) · [English](../reconciliation.md)
+
+Menu **Banques/Caisses > QontoSync > Rapprochement**. Nécessite le droit *Rapprochement bancaire : consulter* ; les actions nécessitent les autres droits *Rapprochement bancaire* (voir [Droits](permissions.md)).
+
+## Charger les transactions
+
+1. Choisissez le **Mois / Année** et le **Compte bancaire**. Le compte bancaire Dolibarr doit avoir l'IBAN du compte Qonto (voir [Configuration](configuration.md#relier-un-compte-bancaire-dolibarr-à-qonto)).
+2. Cliquez sur **Rechercher**.
+
+Les transactions Qonto réglées dans le mois sont lues en direct sur Qonto et listées avec leur date, leur libellé, leur référence Qonto et leur montant. Rien n'est copié depuis Qonto tant que vous ne liez pas une transaction.
+
+Le commutateur en forme d'œil, à côté du bouton de recherche, masque les transactions déjà rapprochées. Il est mémorisé pour chaque utilisateur.
+
+## Lire la liste
+
+La colonne **Correspondance** indique l'état de chaque transaction :
+
+- **Lié (# id)** : la transaction est déjà liée à une écriture bancaire Dolibarr. Le badge ouvre l'écriture.
+- **Une liste déroulante** : la transaction n'est pas liée, et QontoSync a trouvé des éléments Dolibarr du même montant. Ils sont regroupés par type :
+  - **Écritures bancaires** : écritures Dolibarr pas encore liées à Qonto, datées dans la [tolérance de date](configuration.md#correspondances-des-documents) de la transaction ;
+  - **factures clients** et **factures fournisseurs**, **TVA**, **charges sociales**, **salaires** et **notes de frais** impayés, dans l'[historique maximum](configuration.md#correspondances-des-documents). Pour une facture en devise étrangère, le montant dans la devise de la facture est aussi comparé au montant de la transaction dans cette devise.
+- **Aucune correspondance trouvée** : rien n'a exactement le même montant. Utilisez la [recherche avancée](#recherche-avancée) ou [créez un paiement divers](#créer-un-paiement-divers).
+- **Erreur : Trop de correspondances trouvées en base** : plusieurs écritures bancaires Dolibarr sont liées à cette transaction. Corrigez les liens avant de continuer (voir la [FAQ](faq.md#une-transaction-est-liée-à-plusieurs-écritures-bancaires)).
+
+## Lier des transactions
+
+1. Dans la colonne **Correspondance**, choisissez l'élément correspondant de chaque transaction à lier. Un élément déjà choisi pour une transaction est désactivé dans les autres listes.
+2. Cliquez sur **Valider** (en haut à droite) pour lier d'un coup toutes les transactions choisies.
+
+Selon l'élément choisi :
+
+- **Écriture bancaire existante** : l'écriture est liée à la transaction Qonto, ses dates sont mises à jour avec celles de Qonto, et elle est rapprochée avec la [référence de relevé](configuration.md#format-des-relevés-bancaires).
+- **Document** (facture, TVA, charge sociale, salaire, note de frais) : le paiement du document est créé avec son écriture bancaire, avec le [mode de paiement](configuration.md#correspondances-types-de-paiements) du type de transaction. L'écriture bancaire est liée et rapprochée, et le document est classé payé s'il ne reste rien à payer.
+
+Un message indique le nombre de transactions liées et d'échecs.
+
+## Recherche avancée
+
+Pour un paiement partiel, un paiement qui couvre plusieurs factures, ou un document dont le montant ne correspond pas, ouvrez le menu d'actions (☰) de la transaction, puis **Recherche avancée**. La fenêtre affiche :
+
+- les **détails de la transaction Qonto** : libellé, date, montant, type et référence ;
+- si la transaction est déjà liée, les documents payés par son écriture bancaire ;
+- sinon, les **documents en attente**, avec un champ de recherche (référence, tiers...).
+
+Cochez les documents à payer. Le **Montant à imputer** de chaque document coché est rempli automatiquement avec ce qui reste de la transaction, dans l'ordre où vous les cochez (les premiers cochés sont payés en premier). Vous pouvez modifier les montants, puis cliquer sur **Valider**.
+
+Règles :
+
+- Une transaction ne peut payer plusieurs **factures** que si elles sont du même type et du **même tiers**. Les avoirs de ce tiers peuvent être inclus.
+- **TVA, charges sociales, salaires et notes de frais** se paient un par un.
+- Le total imputé ne peut pas dépasser le montant de la transaction. Il peut être inférieur : les documents pas entièrement payés restent impayés pour leur reste à payer.
+
+**Factures en devises étrangères** : quand une transaction Qonto dans la devise de la facture en paie le montant total dans cette devise, l'écart de change entre la facture et le paiement est clôturé automatiquement, et la facture est classée payée.
+
+## Créer un paiement divers
+
+Pour une transaction sans document dans Dolibarr (frais bancaires, remboursement...), ouvrez le menu d'actions (☰) de la transaction, puis **Nouvelle Opération Diverse (OD)**. Vérifiez la date, le libellé et le montant, choisissez le **Compte comptable**, et joignez un fichier si besoin (le justificatif, par exemple). À la confirmation, le paiement divers est créé avec son écriture bancaire, lié à la transaction et rapproché. Le fichier est enregistré dans les documents du paiement divers.
+
+Cette action nécessite le droit *Rapprochement bancaire : créer des paiements divers*.
+
+## Délier une transaction
+
+Ouvrez le menu d'actions (☰) d'une transaction liée, puis **Délier la transaction**. Le lien Qonto et le rapprochement (référence de relevé) de l'écriture bancaire sont retirés. **Le paiement et l'écriture bancaire sont conservés** : supprimez-les dans Dolibarr s'ils étaient erronés.

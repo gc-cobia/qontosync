@@ -1,0 +1,65 @@
+# Reconciliation
+
+[Documentation](index.md) · [Français](fr/reconciliation.md)
+
+Menu **Bank > QontoSync > Reconciliation**. Requires the permission *Bank reconciliation: view*; the actions require the other *Bank reconciliation* permissions (see [Permissions](permissions.md)).
+
+## Loading the transactions
+
+1. Choose the **Month / Year** and the **Bank account**. The Dolibarr bank account must have the IBAN of the Qonto account (see [Configuration](configuration.md#linking-a-dolibarr-bank-account-to-qonto)).
+2. Click **Search**.
+
+The Qonto transactions settled during the month are read live from Qonto and listed with their date, label, Qonto reference and amount. Nothing is copied from Qonto until you link a transaction.
+
+The eye switch next to the search button hides the transactions that are already linked. It is remembered for each user.
+
+## Reading the list
+
+The **Correspondence** column shows the state of each transaction:
+
+- **Linked (# id)**: the transaction is already linked to a Dolibarr bank entry. The badge opens the bank entry.
+- **A drop-down list**: the transaction is not linked, and QontoSync found Dolibarr items with the same amount. They are grouped by type:
+  - **Bank Transactions**: Dolibarr bank entries not yet linked to Qonto, dated within the [date tolerance](configuration.md#document-matching) of the transaction;
+  - unpaid **customer invoices** and **supplier invoices**, **VAT**, **social contributions**, **salaries** and **expense reports**, within the [maximum history](configuration.md#document-matching). For a foreign-currency invoice, the amount in the invoice currency is also compared with the amount of the transaction in that currency.
+- **No correspondence found**: nothing has exactly the same amount. Use the [advanced search](#advanced-search) or [create a various payment](#creating-a-various-payment).
+- **Error: Too many matching transactions found in database**: several Dolibarr bank entries are linked to this transaction. Fix the links before continuing (see [FAQ](faq.md#a-transaction-is-linked-to-several-bank-entries)).
+
+## Linking transactions
+
+1. In the **Correspondence** column, select the matching item of each transaction you want to link. An item already selected for one transaction is disabled in the other lists.
+2. Click **Validate** (top right) to link all the selected transactions at once.
+
+According to the selected item:
+
+- **Existing bank entry**: the entry is linked to the Qonto transaction, its dates are updated with the Qonto dates, and it is reconciled with the [statement reference](configuration.md#bank-statement-format).
+- **Document** (invoice, VAT, social contribution, salary, expense report): the payment of the document is created with its bank entry, using the [payment mode](configuration.md#payment-types-mapping) of the transaction type. The bank entry is linked and reconciled, and the document is marked as paid when nothing is left to pay.
+
+A message gives the number of transactions linked and of failures.
+
+## Advanced search
+
+For partial payments, a payment covering several invoices, or a document whose amount does not match, open the action menu (☰) of the transaction, then **Advanced Search**. The window shows:
+
+- the **details of the Qonto transaction**: label, date, amount, type and reference;
+- if the transaction is already linked, the documents paid by its bank entry;
+- otherwise, the **pending documents**, with a search field (reference, third party...).
+
+Tick the documents to pay. The **Amount to impute** of each ticked document is filled in automatically with what remains of the transaction, in the order you tick them (the first ticked are paid first). You can change the amounts, then click **Validate**.
+
+Rules:
+
+- Several **invoices** can be paid by one transaction only if they are of the same type and for the **same third party**. Credit notes of that third party can be included.
+- **VAT, social contributions, salaries and expense reports** are paid one at a time.
+- The total imputed cannot exceed the amount of the transaction. It can be lower: the documents not fully paid stay unpaid for their remaining amount.
+
+**Foreign-currency invoices**: when a Qonto transaction in the currency of the invoice pays its full amount in that currency, the exchange rate difference between the invoice and the payment is closed automatically, so the invoice is marked as paid.
+
+## Creating a various payment
+
+For a transaction with no document in Dolibarr (bank fees, a refund...), open the action menu (☰) of the transaction, then **New miscellaneous payment**. Check the date, label and amount, choose the **Accounting account**, and attach a file if needed (the receipt, for example). On confirmation, the various payment is created with its bank entry, linked to the transaction and reconciled. The file is stored in the documents of the various payment.
+
+This action requires the permission *Bank reconciliation: create various payments*.
+
+## Unlinking a transaction
+
+Open the action menu (☰) of a linked transaction, then **Unlink transaction**. The Qonto link and the reconciliation (statement reference) of the bank entry are removed. **The payment and the bank entry are kept**: delete them in Dolibarr if they were wrong.

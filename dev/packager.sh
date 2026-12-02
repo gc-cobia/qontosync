@@ -107,6 +107,7 @@ rm -rf "$TARGET_DIR/.claude"
 rm -f "$TARGET_DIR/AGENTS.md"
 rm -f "$TARGET_DIR/.gitignore"
 rm -rf "$TARGET_DIR/dev"
+rm -rf "$TARGET_DIR/docs"
 rm -f "$TARGET_DIR/module_${MODULE_NAME}-"*.zip
 find "$TARGET_DIR" -name ".DS_Store" -type f -delete 2>/dev/null || true
 find "$TARGET_DIR" -name "Thumbs.db" -type f -delete 2>/dev/null || true

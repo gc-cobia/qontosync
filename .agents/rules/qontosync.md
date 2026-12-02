@@ -34,6 +34,10 @@ These rules apply to the entire QontoSync repository and override conflicting in
 - Keys used only by the setup pages (`admin/*.php` and `qontosyncAdminPrepareHead()`) live in `langs/<locale>/qontoadmin.lang` (loaded as `qontoadmin@qontosync` by the setup pages only), kept in sync across the same four locales. A key also used outside the setup pages stays in `qontosync.lang`.
 - E-invoicing keys (`QontoPDP*`, used by `class/einvoicing/` and the `einvoicingproviders` hook) live in a separate domain, `langs/<locale>/qontoeinvoicing.lang` (loaded as `qontoeinvoicing@qontosync`), kept in sync across the same four locales. Do not name it `einvoicing.lang`: Dolibarr tracks loaded domains without the module suffix, so it would collide with the EInvoicing module's own `einvoicing@einvoicing`.
 
+## Documentation
+- User and developer documentation lives in `docs/` (English) and `docs/fr/` (French, same file names). When a change affects what users see or do (setting, page, permission, message, dev tool), update the matching page in both languages in the same change. `README.md` and `LISEZMOI.md` stay short and link to `docs/`.
+- `docs/` is excluded from the release zip by `dev/packager.sh`.
+
 ## Local References & Packaging
 - Consult local references (`dev/docs-qonto/`, `dev/dolibarr/`, `dev/einvoicing/`) per `.agents/skills/qontosync/SKILL.md` before searching the web.
 - Keep all dev-only tooling inside `.agents/` or `dev/` so `dev/packager.sh` cleanly excludes them from release zips.
