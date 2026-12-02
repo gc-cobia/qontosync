@@ -50,7 +50,7 @@ dev/checks/biome.sh       # JavaScript (js/) and CSS (css/) lint
 
 - `dev/checks/phpstan.neon` analyses the module at level 5 for PHP 8.2; Dolibarr and EInvoicing sources are scanned only to resolve symbols.
 - Known errors live in `dev/checks/phpstan-baseline.neon`, so `dev/checks/phpstan.sh` reports only new ones: run it after changing PHP code and fix what it reports. Never add new entries to the baseline to silence an error; after fixing baselined errors, shrink it with `dev/checks/phpstan.sh --generate-baseline`.
-- `dev/checks/biome.jsonc` uses Biome's recommended rules plus `noUndeclaredVariables` (only `$`/`jQuery` are declared globals), with a few style-only rules turned off; formatting is disabled. Run `dev/checks/biome.sh` after changing JS or CSS: it fails on errors and lists warnings, which should not grow. Do not reformat files or disable rules to silence a finding.
+- `dev/checks/biome.jsonc` uses Biome's recommended rules plus `noUndeclaredVariables` (only `$`/`jQuery` are declared globals), with a few style-only rules turned off; formatting is disabled. Run `dev/checks/biome.sh` after changing JS or CSS: the code has no findings, so it fails on any warning or error: fix what it reports. Do not reformat files or disable rules to silence a finding.
 
 ## How to Use Each Reference
 
