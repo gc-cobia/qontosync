@@ -94,7 +94,7 @@ python3 dev/setup/sync-refs.py      # références locales : doc de l'API Qonto,
 ### Contrôles du code
 
 ```bash
-dev/checks/phpstan.sh               # analyse statique PHP (niveau 5, PHP 8.2)
+dev/checks/phpstan.sh               # analyse statique PHP (niveau 5, PHP 8.2 à 8.5)
 dev/checks/biome.sh                 # lint JavaScript et CSS
 dev/checks/qonto-mock.sh            # fausse API Qonto contrôlée par rapport à la documentation Qonto
 ```

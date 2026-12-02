@@ -16,7 +16,12 @@ includes:
 
 parameters:
     level: 5
-    phpVersion: 80200 # PHP 8.2 : version minimale supportée par le module
+    # Toutes les versions de PHP supportées, de la minimale du module (8.2) à la dernière (8.5, celle de
+    # dev/setup/fetch-php.sh par défaut) : signale aussi bien une fonction ou une syntaxe absente de PHP 8.2 qu'un
+    # comportement qui change ou disparaît dans une version plus récente. Monter « max » à chaque nouvelle version de PHP.
+    phpVersion:
+        min: 80200
+        max: 80599
     tmpDir: ../.tmp-phpstan # cache, ignoré par git (dev/.tmp-*)
     fileExtensions:
         - php
