@@ -1,15 +1,15 @@
 # Configuration PHPStan du module QontoSync.
 #
-# Prérequis : dev/fetch-php.sh (PHP CLI), dev/fetch-tools.sh (PHPStan) et python3 dev/sync-refs.py
+# Prérequis : dev/setup/fetch-php.sh (PHP CLI), dev/setup/fetch-tools.sh (PHPStan) et python3 dev/setup/sync-refs.py
 # (sources de Dolibarr et d'EInvoicing dans dev/dolibarr/ et dev/einvoicing/).
 #
-# Lancement : dev/phpstan.sh (fixe la limite mémoire et vérifie les prérequis).
+# Lancement : dev/checks/phpstan.sh (fixe la limite mémoire et vérifie les prérequis).
 #
-# Les erreurs déjà connues sont listées dans dev/phpstan-baseline.neon : l'analyse ne signale que les
+# Les erreurs déjà connues sont listées dans dev/checks/phpstan-baseline.neon : l'analyse ne signale que les
 # nouvelles. Après avoir corrigé des erreurs de la baseline, la régénérer (elle ne doit que rétrécir) :
-#   dev/phpstan.sh --generate-baseline
+#   dev/checks/phpstan.sh --generate-baseline
 #
-# Les chemins sont relatifs à ce fichier (dev/). Les sources de Dolibarr et d'EInvoicing ne sont pas
+# Les chemins sont relatifs à ce fichier (dev/checks/). Les sources de Dolibarr et d'EInvoicing ne sont pas
 # analysées : elles servent seulement à connaître les classes, fonctions et constantes appelées par le module.
 includes:
     - phpstan-baseline.neon
@@ -17,32 +17,32 @@ includes:
 parameters:
     level: 5
     phpVersion: 80200 # PHP 8.2 : version minimale supportée par le module
-    tmpDir: .tmp-phpstan # cache, ignoré par git (dev/.tmp-*)
+    tmpDir: ../.tmp-phpstan # cache, ignoré par git (dev/.tmp-*)
     fileExtensions:
         - php
     paths:
-        - ../admin
-        - ../ajax
-        - ../class
-        - ../core
-        - ../lib
-        - ../tpl
-        - ../index.php
-        - ../reconciliation.php
-        - ../statements.php
+        - ../../admin
+        - ../../ajax
+        - ../../class
+        - ../../core
+        - ../../lib
+        - ../../tpl
+        - ../../index.php
+        - ../../reconciliation.php
+        - ../../statements.php
     bootstrapFiles:
         - phpstan-bootstrap.php
     scanDirectories:
-        - dolibarr/htdocs
-        - einvoicing
+        - ../dolibarr/htdocs
+        - ../einvoicing
     excludePaths:
         analyseAndScan:
-            - dolibarr/htdocs/custom/*
-            - dolibarr/htdocs/install/*
+            - ../dolibarr/htdocs/custom/*
+            - ../dolibarr/htdocs/install/*
             # Repli pour un PHP sans extension json : ses json_encode()/json_decode() à 1 et 2 paramètres
             # masqueraient les fonctions natives de PHP. Le module n'utilise pas les dol_json_*() de ce fichier.
-            - dolibarr/htdocs/core/lib/json.lib.php
-            - einvoicing/test/*
+            - ../dolibarr/htdocs/core/lib/json.lib.php
+            - ../einvoicing/test/*
     # Valeurs propres à chaque installation : PHPStan ne doit pas se fier aux valeurs de phpstan-bootstrap.php
     dynamicConstantNames:
         - DOL_DOCUMENT_ROOT

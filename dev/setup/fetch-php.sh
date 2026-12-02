@@ -4,18 +4,19 @@
 # l'archive de release (dev/ est exclu par dev/packager.sh).
 #
 # Usage :
-#   dev/fetch-php.sh                      installe la dernière version CLI disponible sur le miroir
-#   dev/fetch-php.sh --version 8.2.30    installe une version précise (ex. pour tester le minimum 8.2)
-#   dev/fetch-php.sh --sha256 HASH       vérifie l'archive contre un SHA256 obtenu par ailleurs
-#   dev/fetch-php.sh --force             réinstalle même si la version demandée est déjà présente
+#   dev/setup/fetch-php.sh                      installe la dernière version CLI disponible sur le miroir
+#   dev/setup/fetch-php.sh --version 8.2.30    installe une version précise (ex. pour tester le minimum 8.2)
+#   dev/setup/fetch-php.sh --sha256 HASH       vérifie l'archive contre un SHA256 obtenu par ailleurs
+#   dev/setup/fetch-php.sh --force             réinstalle même si la version demandée est déjà présente
 #
 # Le miroir ne publie pas de somme de contrôle : sans --sha256, l'intégrité repose sur HTTPS et le
 # SHA256 de l'archive est enregistré dans dev/php/SHA256SUMS pour pouvoir être comparé plus tard.
 set -euo pipefail
 
 MIRROR="https://dl.static-php.dev/static-php-cli/bulk"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-INSTALL_DIR="$SCRIPT_DIR/php"
+# Ce script est dans dev/setup/ ; le binaire est installé dans dev/php/
+DEV_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+INSTALL_DIR="$DEV_DIR/php"
 
 REQUESTED_VERSION=""
 EXPECTED_SHA256=""

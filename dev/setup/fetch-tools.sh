@@ -1,24 +1,24 @@
 #!/bin/bash
 # Télécharge les outils d'analyse dans dev/tools/ :
-#   - PHPStan (archive phar), exécuté avec le PHP local de dev/php/ (voir dev/fetch-php.sh) ;
+#   - PHPStan (archive phar), exécuté avec le PHP local de dev/php/ (voir dev/setup/fetch-php.sh) ;
 #   - Biome (binaire statique Linux, sans Node), pour le JavaScript et le CSS.
 # Rien n'est committé (dev/tools/ est dans .gitignore) ni livré dans l'archive de release (dev/ est exclu par
 # dev/packager.sh).
 #
 # Usage :
-#   dev/fetch-tools.sh            installe les outils absents ou différents des versions figées ci-dessous
-#   dev/fetch-tools.sh --force    réinstalle même si la bonne version est déjà présente
+#   dev/setup/fetch-tools.sh            installe les outils absents ou différents des versions figées ci-dessous
+#   dev/setup/fetch-tools.sh --force    réinstalle même si la bonne version est déjà présente
 #
-# Lancement des analyses : dev/phpstan.sh et dev/biome.sh
+# Lancement des analyses : dev/checks/phpstan.sh et dev/checks/biome.sh
 #
 # Versions figées : le même script installe toujours les mêmes fichiers, vérifiés par leur SHA256 avant toute
 # exécution. Pour passer à une nouvelle version :
 #   - PHPStan : télécharger https://github.com/phpstan/phpstan/releases/download/<VERSION>/phpstan.phar et .asc,
 #     vérifier la signature (gpg --verify phpstan.phar.asc phpstan.phar, clé de PHPStan, voir son README),
-#     reporter la version et le sha256sum ci-dessous, relancer dev/phpstan.sh (et régénérer la baseline si besoin) ;
+#     reporter la version et le sha256sum ci-dessous, relancer dev/checks/phpstan.sh (et régénérer la baseline si besoin) ;
 #   - Biome : reporter la version et, pour chaque architecture, l'empreinte sha256 affichée par GitHub pour les
 #     fichiers biome-linux-x64-musl et biome-linux-arm64-musl de la release (aussi donnée par l'API GitHub,
-#     champ « digest » des assets), mettre à jour l'URL du « $schema » de dev/biome.jsonc, relancer dev/biome.sh.
+#     champ « digest » des assets), mettre à jour l'URL du « $schema » de dev/checks/biome.jsonc, relancer dev/checks/biome.sh.
 set -euo pipefail
 
 PHPSTAN_VERSION="2.3.7"
@@ -28,8 +28,9 @@ BIOME_VERSION="2.6.9"
 BIOME_SHA256_X64="b39d1fcf5972f7975edec75ca378be0c8241200292ae05c8b6aeec638354f4fb"
 BIOME_SHA256_ARM64="50dad6aea034a9551e5fba75137911c143a78e6beae108e48a6b2dc5a282db97"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-TOOLS_DIR="$SCRIPT_DIR/tools"
+# Ce script est dans dev/setup/ ; les outils sont installés dans dev/tools/
+DEV_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+TOOLS_DIR="$DEV_DIR/tools"
 
 FORCE=0
 while [ $# -gt 0 ]; do

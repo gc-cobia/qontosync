@@ -442,7 +442,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Invalid --only value: {args.only!r}. Choose from qonto, dolibarr, einvoicing.", file=sys.stderr)
         return 2
 
-    dev_dir = Path(__file__).resolve().parent
+    # Ce script est dans dev/setup/ ; les références sont téléchargées dans dev/
+    dev_dir = Path(__file__).resolve().parent.parent
     if "qonto" in selected:
         sync_qonto(dev_dir, args.force, args.if_older_than)
     if "dolibarr" in selected:

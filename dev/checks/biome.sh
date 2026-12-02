@@ -1,27 +1,28 @@
 #!/bin/bash
-# Analyse le JavaScript (js/) et le CSS (css/) du module avec Biome et la configuration dev/biome.jsonc.
+# Analyse le JavaScript (js/) et le CSS (css/) du module avec Biome et la configuration dev/checks/biome.jsonc.
 #
 # Usage (depuis n'importe quel dossier) :
-#   dev/biome.sh                       analyse js/ et css/ ; échoue s'il y a des erreurs (pas pour des avertissements)
-#   dev/biome.sh --write               applique en plus les corrections sûres proposées par Biome (relire le diff)
-#   dev/biome.sh --error-on-warnings   échoue aussi sur les avertissements
-#   dev/biome.sh <options> <fichiers>  toute autre option est transmise à « biome lint » ; des fichiers donnés
+#   dev/checks/biome.sh                       analyse js/ et css/ ; échoue s'il y a des erreurs (pas pour des avertissements)
+#   dev/checks/biome.sh --write               applique en plus les corrections sûres proposées par Biome (relire le diff)
+#   dev/checks/biome.sh --error-on-warnings   échoue aussi sur les avertissements
+#   dev/checks/biome.sh <options> <fichiers>  toute autre option est transmise à « biome lint » ; des fichiers donnés
 #                                      (relatifs à la racine du dépôt) remplacent js/ et css/ ; les options
 #                                      à valeur s'écrivent --option=valeur (ex. --reporter=github)
 #
-# Prérequis : dev/fetch-tools.sh.
+# Prérequis : dev/setup/fetch-tools.sh.
 set -euo pipefail
 
+# Ce script et sa configuration sont dans dev/checks/ ; Biome est dans dev/tools/
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd -P)"
-BIOME="$SCRIPT_DIR/tools/biome"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd -P)"
+BIOME="$ROOT_DIR/dev/tools/biome"
 
 case "${1:-}" in
     -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}"; exit 0 ;;
 esac
 
 if [ ! -x "$BIOME" ]; then
-    echo "❌ Erreur : $BIOME introuvable. Lancez d'abord dev/fetch-tools.sh."
+    echo "❌ Erreur : $BIOME introuvable. Lancez d'abord dev/setup/fetch-tools.sh."
     exit 1
 fi
 

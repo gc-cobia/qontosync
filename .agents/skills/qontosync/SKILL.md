@@ -21,17 +21,17 @@ Local development references live under `dev/` at the `qontosync` repository roo
 Before relying on local references in a task (or after a fresh `git clone`), run from the `qontosync/` repository root:
 
 ```bash
-python3 dev/sync-refs.py --if-older-than 7d
+python3 dev/setup/sync-refs.py --if-older-than 7d
 ```
 
 - When all three references exist locally and are less than 7 days old, this check reads only local metadata (`METADATA.json` / `.sync-meta.json`) and exits immediately with zero network calls.
 - When any reference (`dev/docs-qonto/INDEX.md`, `dev/dolibarr/`, or `dev/einvoicing/`) is missing or older than 7 days, it automatically downloads missing references or checks for newer releases.
 
 Manual / targeted options:
-- Check and update immediately regardless of age: `python3 dev/sync-refs.py`
-- Sync only specific targets: `python3 dev/sync-refs.py --only qonto`, `--only dolibarr,einvoicing`, etc.
-- Pin a Dolibarr tag if needed: `python3 dev/sync-refs.py --only dolibarr --dolibarr-version 24.0.4`.
-- Pin an EInvoicing version if needed: `python3 dev/sync-refs.py --only einvoicing --einvoicing-version 1.4.0`.
+- Check and update immediately regardless of age: `python3 dev/setup/sync-refs.py`
+- Sync only specific targets: `python3 dev/setup/sync-refs.py --only qonto`, `--only dolibarr,einvoicing`, etc.
+- Pin a Dolibarr tag if needed: `python3 dev/setup/sync-refs.py --only dolibarr --dolibarr-version 24.0.4`.
+- Pin an EInvoicing version if needed: `python3 dev/setup/sync-refs.py --only einvoicing --einvoicing-version 1.4.0`.
 - Force re-download: add `--force`.
 
 Note: After bootstrapping `dev/dolibarr/` on a fresh clone, start a new conversation if you need `.agents/skills.json` to load the newly downloaded Dolibarr skills (`skill-doli-devmodule`, `skill-doli-dev`, `skill-doli-code-review`, `skill-doli-translation`, `skill-doli-test-*`).
@@ -41,16 +41,16 @@ Note: After bootstrapping `dev/dolibarr/` on a fresh clone, start a new conversa
 No system PHP or Node is required: the dev tooling installs its own, under gitignored folders excluded from release zips.
 
 ```bash
-dev/fetch-php.sh        # static PHP CLI into dev/php/ (latest; --version 8.2.30 to test the 8.2 minimum)
-dev/fetch-tools.sh      # PHPStan and Biome into dev/tools/ (pinned versions, SHA256 checked before use)
-dev/php/php -l <file>   # PHP syntax check
-dev/phpstan.sh          # PHP static analysis (needs dev/dolibarr/ and dev/einvoicing/ from sync-refs.py)
-dev/biome.sh            # JavaScript (js/) and CSS (css/) lint
+dev/setup/fetch-php.sh    # static PHP CLI into dev/php/ (latest; --version 8.2.30 to test the 8.2 minimum)
+dev/setup/fetch-tools.sh  # PHPStan and Biome into dev/tools/ (pinned versions, SHA256 checked before use)
+dev/php/php -l <file>     # PHP syntax check
+dev/checks/phpstan.sh     # PHP static analysis (needs dev/dolibarr/ and dev/einvoicing/ from sync-refs.py)
+dev/checks/biome.sh       # JavaScript (js/) and CSS (css/) lint
 ```
 
-- `dev/phpstan.neon` analyses the module at level 5 for PHP 8.2; Dolibarr and EInvoicing sources are scanned only to resolve symbols.
-- Known errors live in `dev/phpstan-baseline.neon`, so `dev/phpstan.sh` reports only new ones: run it after changing PHP code and fix what it reports. Never add new entries to the baseline to silence an error; after fixing baselined errors, shrink it with `dev/phpstan.sh --generate-baseline`.
-- `dev/biome.jsonc` uses Biome's recommended rules plus `noUndeclaredVariables` (only `$`/`jQuery` are declared globals), with a few style-only rules turned off; formatting is disabled. Run `dev/biome.sh` after changing JS or CSS: it fails on errors and lists warnings, which should not grow. Do not reformat files or disable rules to silence a finding.
+- `dev/checks/phpstan.neon` analyses the module at level 5 for PHP 8.2; Dolibarr and EInvoicing sources are scanned only to resolve symbols.
+- Known errors live in `dev/checks/phpstan-baseline.neon`, so `dev/checks/phpstan.sh` reports only new ones: run it after changing PHP code and fix what it reports. Never add new entries to the baseline to silence an error; after fixing baselined errors, shrink it with `dev/checks/phpstan.sh --generate-baseline`.
+- `dev/checks/biome.jsonc` uses Biome's recommended rules plus `noUndeclaredVariables` (only `$`/`jQuery` are declared globals), with a few style-only rules turned off; formatting is disabled. Run `dev/checks/biome.sh` after changing JS or CSS: it fails on errors and lists warnings, which should not grow. Do not reformat files or disable rules to silence a finding.
 
 ## How to Use Each Reference
 
