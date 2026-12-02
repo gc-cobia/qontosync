@@ -13,8 +13,8 @@ dev/dolibarr/
 dev/einvoicing/
 dev/.tmp-*
 
-# Local Dolibarr + EInvoicing test lab (podman), see dev/lab/README.md
-dev/lab/
+# State of the local test lab (database, Dolibarr copy, logs), created by dev/lab/up.sh
+dev/lab/var/
 
 # Local PHP CLI binary (static-php-cli), installed by dev/setup/fetch-php.sh
 dev/php/
