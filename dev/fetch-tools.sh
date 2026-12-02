@@ -1,36 +1,41 @@
 #!/bin/bash
-# Télécharge PHPStan (archive phar) dans dev/tools/, pour l'exécuter avec le binaire PHP local de dev/php/
-# (voir dev/fetch-php.sh). Rien n'est committé (dev/tools/ est dans .gitignore) ni livré dans l'archive de
-# release (dev/ est exclu par dev/packager.sh).
+# Télécharge les outils d'analyse dans dev/tools/ :
+#   - PHPStan (archive phar), exécuté avec le PHP local de dev/php/ (voir dev/fetch-php.sh) ;
+#   - Biome (binaire statique Linux, sans Node), pour le JavaScript et le CSS.
+# Rien n'est committé (dev/tools/ est dans .gitignore) ni livré dans l'archive de release (dev/ est exclu par
+# dev/packager.sh).
 #
 # Usage :
-#   dev/fetch-tools.sh            installe PHPStan s'il est absent ou différent de la version figée ci-dessous
+#   dev/fetch-tools.sh            installe les outils absents ou différents des versions figées ci-dessous
 #   dev/fetch-tools.sh --force    réinstalle même si la bonne version est déjà présente
 #
-# Lancement de l'analyse (depuis la racine du dépôt) :
-#   dev/php/php dev/tools/phpstan.phar analyse -c dev/phpstan.neon
+# Lancement des analyses : dev/phpstan.sh et dev/biome.sh
 #
-# Version figée : le même script installe toujours le même fichier, vérifié par son SHA256 avant toute
+# Versions figées : le même script installe toujours les mêmes fichiers, vérifiés par leur SHA256 avant toute
 # exécution. Pour passer à une nouvelle version :
-#   1. télécharger https://github.com/phpstan/phpstan/releases/download/<VERSION>/phpstan.phar et .asc ;
-#   2. vérifier la signature : gpg --verify phpstan.phar.asc phpstan.phar (clé de PHPStan, voir son README) ;
-#   3. reporter la version et le résultat de sha256sum phpstan.phar ci-dessous ;
-#   4. relancer l'analyse et régénérer dev/phpstan-baseline.neon si besoin (voir dev/phpstan.neon).
+#   - PHPStan : télécharger https://github.com/phpstan/phpstan/releases/download/<VERSION>/phpstan.phar et .asc,
+#     vérifier la signature (gpg --verify phpstan.phar.asc phpstan.phar, clé de PHPStan, voir son README),
+#     reporter la version et le sha256sum ci-dessous, relancer dev/phpstan.sh (et régénérer la baseline si besoin) ;
+#   - Biome : reporter la version et, pour chaque architecture, l'empreinte sha256 affichée par GitHub pour les
+#     fichiers biome-linux-x64-musl et biome-linux-arm64-musl de la release (aussi donnée par l'API GitHub,
+#     champ « digest » des assets), mettre à jour l'URL du « $schema » de dev/biome.jsonc, relancer dev/biome.sh.
 set -euo pipefail
 
 PHPSTAN_VERSION="2.3.7"
 PHPSTAN_SHA256="87fa9aa451bb9b61d7c65d40ec7d14d5bab67e3ad74ce75a09b3140d6f22631a"
-PHPSTAN_URL="https://github.com/phpstan/phpstan/releases/download/$PHPSTAN_VERSION/phpstan.phar"
+
+BIOME_VERSION="2.6.9"
+BIOME_SHA256_X64="b39d1fcf5972f7975edec75ca378be0c8241200292ae05c8b6aeec638354f4fb"
+BIOME_SHA256_ARM64="50dad6aea034a9551e5fba75137911c143a78e6beae108e48a6b2dc5a282db97"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 TOOLS_DIR="$SCRIPT_DIR/tools"
-TARGET="$TOOLS_DIR/phpstan.phar"
 
 FORCE=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --force)   FORCE=1; shift ;;
-        -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}"; exit 0 ;;
+        -h|--help) sed -n '2,21p' "${BASH_SOURCE[0]}"; exit 0 ;;
         *) echo "❌ Option inconnue : $1"; exit 1 ;;
     esac
 done
@@ -43,28 +48,55 @@ for cmd in curl sha256sum; do
     fi
 done
 
-# 2. Déjà installé ? Le fichier présent est comparé au SHA256 figé, sans téléchargement.
-if [ "$FORCE" -eq 0 ] && [ -f "$TARGET" ] \
-    && [ "$(sha256sum "$TARGET" | awk '{print $1}')" = "$PHPSTAN_SHA256" ]; then
-    echo "✅ PHPStan $PHPSTAN_VERSION est déjà installé : $TARGET (utilisez --force pour le réinstaller)."
-    exit 0
+if [ "$(uname -s)" != "Linux" ]; then
+    echo "❌ Erreur : ce script ne prend en charge que Linux."
+    exit 1
 fi
+case "$(uname -m)" in
+    x86_64)  BIOME_ASSET="biome-linux-x64-musl";   BIOME_SHA256="$BIOME_SHA256_X64" ;;
+    aarch64) BIOME_ASSET="biome-linux-arm64-musl"; BIOME_SHA256="$BIOME_SHA256_ARM64" ;;
+    *) echo "❌ Erreur : architecture non prise en charge : $(uname -m)"; exit 1 ;;
+esac
 
-# 3. Téléchargement dans un dossier temporaire, nettoyé automatiquement
 TMP_DIR="$(mktemp -d -t fetch-tools.XXXXXX)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-echo "⬇️  Téléchargement de PHPStan $PHPSTAN_VERSION..."
-curl -fsSL -o "$TMP_DIR/phpstan.phar" "$PHPSTAN_URL"
+# 2. Installation d'un outil à version figée
+#    $1 : libellé (ex. « PHPStan 2.3.7 »)   $2 : URL   $3 : SHA256 attendu   $4 : nom du fichier dans dev/tools/
+install_pinned() {
+    local label="$1" url="$2" expected_sha256="$3" name="$4"
+    local target="$TOOLS_DIR/$name" downloaded="$TMP_DIR/$name"
 
-# 4. Vérification du SHA256 avant toute exécution du fichier
-ACTUAL_SHA256="$(sha256sum "$TMP_DIR/phpstan.phar" | awk '{print $1}')"
-if [ "$ACTUAL_SHA256" != "$PHPSTAN_SHA256" ]; then
-    echo "❌ Erreur : SHA256 inattendu ($ACTUAL_SHA256, attendu $PHPSTAN_SHA256). Archive rejetée."
-    exit 1
-fi
+    # Déjà installé ? Le fichier présent est comparé au SHA256 figé, sans téléchargement.
+    if [ "$FORCE" -eq 0 ] && [ -f "$target" ] \
+        && [ "$(sha256sum "$target" | awk '{print $1}')" = "$expected_sha256" ]; then
+        echo "✅ $label est déjà installé : $target"
+        return 0
+    fi
 
-# 5. Installation (remplacement atomique du fichier précédent)
-mkdir -p "$TOOLS_DIR"
-mv -f "$TMP_DIR/phpstan.phar" "$TARGET"
-echo "🎉 PHPStan $PHPSTAN_VERSION installé : $TARGET"
+    echo "⬇️  Téléchargement de $label..."
+    curl -fsSL -o "$downloaded" "$url"
+
+    # Vérification du SHA256 avant toute exécution du fichier
+    local actual_sha256
+    actual_sha256="$(sha256sum "$downloaded" | awk '{print $1}')"
+    if [ "$actual_sha256" != "$expected_sha256" ]; then
+        echo "❌ Erreur : SHA256 inattendu pour $label ($actual_sha256, attendu $expected_sha256). Fichier rejeté."
+        exit 1
+    fi
+
+    # Installation (remplacement atomique du fichier précédent)
+    mkdir -p "$TOOLS_DIR"
+    chmod +x "$downloaded"
+    mv -f "$downloaded" "$target"
+    echo "🎉 $label installé : $target"
+}
+
+install_pinned "PHPStan $PHPSTAN_VERSION" \
+    "https://github.com/phpstan/phpstan/releases/download/$PHPSTAN_VERSION/phpstan.phar" \
+    "$PHPSTAN_SHA256" phpstan.phar
+
+# Le nom de la release Biome contient « @biomejs/biome@ », encodé dans l'URL
+install_pinned "Biome $BIOME_VERSION" \
+    "https://github.com/biomejs/biome/releases/download/%40biomejs%2Fbiome%40$BIOME_VERSION/$BIOME_ASSET" \
+    "$BIOME_SHA256" biome

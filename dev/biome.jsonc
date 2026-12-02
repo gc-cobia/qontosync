@@ -1,0 +1,33 @@
+// Configuration Biome du module QontoSync : analyse du JavaScript (js/) et du CSS (css/), sans formatage.
+// Lancement : dev/biome.sh (voir ce script pour les options).
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  // Seule l'analyse est utilisée : ni reformatage du code, ni tri des imports
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "javascript": {
+    // jQuery est chargé par Dolibarr sur toutes les pages, avant les scripts du module
+    "globals": ["$", "jQuery"]
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        // Scripts chargés tels quels par le navigateur, sans compilation : une variable non déclarée
+        // (faute de frappe, globale oubliée) ne se voit qu'à l'exécution
+        "noUndeclaredVariables": "error"
+      },
+      "complexity": {
+        // Question de goût, et les gestionnaires jQuery reposent souvent sur « this »
+        "useArrowFunction": "off",
+        // Nécessaire pour passer devant les styles du thème Dolibarr
+        "noImportantStyles": "off"
+      },
+      "style": {
+        // Question de goût : la concaténation reste lisible pour les petits morceaux de HTML
+        "useTemplate": "off"
+      }
+    }
+  }
+}
