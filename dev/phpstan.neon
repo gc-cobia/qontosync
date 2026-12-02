@@ -1,0 +1,24 @@
+# Configuration PHPStan du module QontoSync.
+# Lancement (depuis la racine du dépôt) :
+#   dev/php/php dev/tools/phpstan.phar analyse -c dev/phpstan.neon
+#
+# Les chemins sont relatifs à ce fichier (dev/). Les sources de Dolibarr, récupérées par dev/sync-refs.py
+# dans dev/dolibarr/, ne sont pas analysées : elles servent seulement à connaître les classes et fonctions
+# appelées par le module.
+parameters:
+    level: 5
+    phpVersion: 80200 # PHP 8.2 : version minimale supportée par le module
+    fileExtensions:
+        - php
+    paths:
+        - ../admin
+        - ../ajax
+        - ../class
+        - ../core
+        - ../lib
+        - ../tpl
+        - ../index.php
+        - ../reconciliation.php
+        - ../statements.php
+    scanDirectories:
+        - ../dev/dolibarr/htdocs
