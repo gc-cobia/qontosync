@@ -37,7 +37,7 @@ $(document).ready(function () {
         if (response.status === 401 || response.status === 403) {
             // The router answers SESSION_EXPIRED, INVALID_TOKEN or PERMISSION_DENIED: show its translation
             const denied = await response.json().catch(() => null);
-            throw new Error(translateError((denied && denied.error) ? denied.error : 'PERMISSION_DENIED'));
+            throw new Error(translateError(denied?.error || 'PERMISSION_DENIED'));
         }
 
         const result = await response.json().catch(() => null);
@@ -106,7 +106,7 @@ $(document).ready(function () {
                 showNotification(data.error, 'error');
             } else if (data.error_count > 0) {
                 const translationsElem = document.getElementById('qonto-statements-translations');
-                const batchPattern = (translationsElem && translationsElem.dataset.successSyncBatch) ? translationsElem.dataset.successSyncBatch : 'Synchronization completed: %s statement(s) downloaded, %s failed.';
+                const batchPattern = translationsElem?.dataset.successSyncBatch || 'Synchronization completed: %s statement(s) downloaded, %s failed.';
                 const successCount = (data.success_count !== undefined) ? data.success_count : 0;
                 const errorCount = (data.error_count !== undefined) ? data.error_count : 0;
                 let msg = batchPattern;
@@ -119,7 +119,7 @@ $(document).ready(function () {
                 loadStatements();
             } else {
                 const translationsElem = document.getElementById('qonto-statements-translations');
-                const msg = (translationsElem && translationsElem.dataset.successSync) ? translationsElem.dataset.successSync : 'Bank statements successfully synchronized.';
+                const msg = translationsElem?.dataset.successSync || 'Bank statements successfully synchronized.';
                 showNotification(msg, 'success');
                 loadStatements();
             }
@@ -175,7 +175,7 @@ $(document).ready(function () {
             const camelKey = 'error' + parts.map(function (w) {
                 return w.charAt(0).toUpperCase() + w.slice(1);
             }).join('');
-            if (translationsElem.dataset && translationsElem.dataset[camelKey]) {
+            if (translationsElem.dataset?.[camelKey]) {
                 return translationsElem.dataset[camelKey];
             }
         }
@@ -220,9 +220,9 @@ $(document).ready(function () {
             statementsWrapper.setAttribute('data-year', data.year || '');
         }
 
-        const transOpen = (translationsElem && translationsElem.dataset.open) ? translationsElem.dataset.open : 'Open';
-        const transAvailable = (translationsElem && translationsElem.dataset.available) ? translationsElem.dataset.available : 'Available';
-        const transNotAvailable = (translationsElem && translationsElem.dataset.notAvailable) ? translationsElem.dataset.notAvailable : 'Not available';
+        const transOpen = translationsElem?.dataset.open || 'Open';
+        const transAvailable = translationsElem?.dataset.available || 'Available';
+        const transNotAvailable = translationsElem?.dataset.notAvailable || 'Not available';
 
         const months = data.statements || [];
 

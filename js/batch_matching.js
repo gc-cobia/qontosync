@@ -8,12 +8,12 @@
 $(document).ready(function () {
     // PREVENT DUPLICATE SELECTION IN DROPDOWNS
     $(document).on('change', 'select[name^="target_val"]', function () {
-        let allSelects = $('select[name^="target_val"]');
-        let selectedValues = [];
+        const allSelects = $('select[name^="target_val"]');
+        const selectedValues = [];
 
         // Collect all selected values
         allSelects.each(function () {
-            let val = $(this).val();
+            const val = $(this).val();
             if (val) {
                 selectedValues.push(val);
             }
@@ -21,12 +21,12 @@ $(document).ready(function () {
 
         // Update the options of each dropdown
         allSelects.each(function () {
-            let currentSelect = $(this);
-            let currentVal = currentSelect.val();
+            const currentSelect = $(this);
+            const currentVal = currentSelect.val();
             let hasChanged = false;
 
             currentSelect.find('option').each(function () {
-                let optionVal = $(this).val();
+                const optionVal = $(this).val();
 
                 // Ignore empty options (placeholder)
                 if (optionVal) {

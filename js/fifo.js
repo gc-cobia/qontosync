@@ -10,18 +10,18 @@ $(document).ready(function () {
     // Function to parse an amount (handles French comma)
     function getAmount(val) {
         if (!val) return 0;
-        let clean = String(val).replace(/\s/g, '').replace(',', '.');
+        const clean = String(val).replace(/\s/g, '').replace(',', '.');
         return parseFloat(clean) || 0;
     }
 
     // 1. AUTO-FILL WHEN CHECKING THE BOX
     $(document).on("change", ".check_link_doc", function () {
-        let amountInput = $(this).closest("tr").find(".amount_input");
-        let modalForm = $(this).closest("form");
+        const amountInput = $(this).closest("tr").find(".amount_input");
+        const modalForm = $(this).closest("form");
 
         if ($(this).is(":checked")) {
             // The transaction amount is always absolute in HTML
-            let totalBank = getAmount($("#qonto_trx_amount").val());
+            const totalBank = getAmount($("#qonto_trx_amount").val());
 
             // Add the values already entered (positive or negative)
             let otherAllocated = 0;
@@ -32,10 +32,10 @@ $(document).ready(function () {
             });
 
             // Remaining amount to allocate
-            let available = totalBank - otherAllocated;
+            const available = totalBank - otherAllocated;
 
             // Remaining amount to pay (positive for invoice, negative for credit note)
-            let remain = getAmount($(this).data("remain"));
+            const remain = getAmount($(this).data("remain"));
             let toAllocate = 0;
 
             if (remain > 0) {
@@ -57,11 +57,11 @@ $(document).ready(function () {
 
     // 2. LIVE CONTROL DURING ENTRY (UX)
     $(document).on("input", ".amount_input", function () {
-        let checkbox = $(this).closest("tr").find(".check_link_doc");
+        const checkbox = $(this).closest("tr").find(".check_link_doc");
         if (!checkbox.is(":checked")) return;
 
         let rawVal = $(this).val();
-        let remain = getAmount(checkbox.data("remain"));
+        const remain = getAmount(checkbox.data("remain"));
 
         // --- LIVE UX FEATURE: FORCING SIGNS DIRECTLY ---
         if (remain < 0 && rawVal !== "" && rawVal !== "-" && !rawVal.startsWith("-")) {
@@ -97,7 +97,7 @@ $(document).ready(function () {
 
     // 3. CLEAN FORMATTING WHEN LEAVING THE FIELD
     $(document).on("change", ".amount_input", function () {
-        let rawVal = $(this).val();
+        const rawVal = $(this).val();
         // When the user clicks elsewhere, ensure cents are displayed (e.g.: -50.00)
         if (rawVal !== "" && rawVal !== "-") {
             $(this).val(getAmount(rawVal).toFixed(2));

@@ -8,10 +8,10 @@
 $(document).ready(function () {
     // Event delegation is required because the modal content is loaded via AJAX
     $(document).on("change", ".check_link_doc", function () {
-        let modalForm = $(this).closest("form");
-        let checkedBoxes = modalForm.find(".check_link_doc:checked");
-        let row = $(this).closest("tr");
-        let amountInput = row.find(".amount_input");
+        const modalForm = $(this).closest("form");
+        const checkedBoxes = modalForm.find(".check_link_doc:checked");
+        const row = $(this).closest("tr");
+        const amountInput = row.find(".amount_input");
 
         // Enable/Disable the amount input field for the current row
         if ($(this).is(":checked")) {
@@ -27,17 +27,17 @@ $(document).ready(function () {
             modalForm.find(".doc_row").removeClass("opacitymedium");
         } else {
             // If at least one checkbox is checked, retrieve its attributes
-            let firstChecked = checkedBoxes.first();
-            let docType = firstChecked.data("doctype");
-            let thirdParty = firstChecked.data("thirdparty");
+            const firstChecked = checkedBoxes.first();
+            const docType = firstChecked.data("doctype");
+            const thirdParty = firstChecked.data("thirdparty");
 
             // Definition of strictly "1 to 1" document types
-            let isStrictlyOneToOne = ['vat', 'social', 'salary', 'expense'].includes(docType);
+            const isStrictlyOneToOne = ['vat', 'social', 'salary', 'expense'].includes(docType);
 
             modalForm.find(".check_link_doc").each(function () {
                 if (!$(this).prop("checked")) {
-                    let thisType = $(this).data("doctype");
-                    let thisThirdParty = $(this).data("thirdparty");
+                    const thisType = $(this).data("doctype");
+                    const thisThirdParty = $(this).data("thirdparty");
 
                     // If it is a 1-to-1 document, disable all other cases
                     // Otherwise (ex: invoices), just check that it's the same type and same third party
@@ -59,7 +59,7 @@ $(document).ready(function () {
         // The event is ignored if the user clicked directly on the checkbox or in the input field
         if ($(e.target).is("input")) return;
 
-        let checkbox = $(this).find(".check_link_doc");
+        const checkbox = $(this).find(".check_link_doc");
         
         // If the line is not grayed out or disabled, a click on the checkbox is simulated
         if (!checkbox.prop("disabled")) {
@@ -69,13 +69,13 @@ $(document).ready(function () {
     
     // Live Search
     $(document).on("keyup", "#advanced_search_input", function() {
-        let value = $(this).val().toLowerCase().replace(/\./g, ',').replace(/\s+/g, '');
-        let modalContainer = $(this).closest("#qontosync_advanced_wrapper");
+        const value = $(this).val().toLowerCase().replace(/\./g, ',').replace(/\s+/g, '');
+        const modalContainer = $(this).closest("#qontosync_advanced_wrapper");
         
         let visibleCount = 0;
         
         modalContainer.find(".doc_row").each(function() {
-            let rowText = $(this).text().toLowerCase().replace(/\s+/g, '');
+            const rowText = $(this).text().toLowerCase().replace(/\s+/g, '');
             
             if (rowText.indexOf(value) > -1) {
                 $(this).show();
