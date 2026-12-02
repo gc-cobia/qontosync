@@ -1,0 +1,32 @@
+# QontoSync - setup pages only (loaded as qontoadmin@qontosync by admin/*.php)
+
+# Setup tabs
+QontoSyncSetup=QontoSync Setup
+Reconciliation=Reconciliation
+
+# API connection (admin/setup.php)
+QontoSlug=Qonto Login (Slug)
+QontoAPIKey=Qonto API Key (Secret Key)
+QontoSandboxMode=Sandbox Mode
+QontoSandboxToken=Sandbox Token (Staging Token)
+Connected=Successfully connected to Qonto API.
+ConnectionError=Failed to connect to Qonto API. Please check your credentials.
+NoParameters=Please enter your Qonto API Key and Login/Slug.
+
+# Reconciliation settings (admin/reconciliation.php)
+QontoPaymentsMethodsCorrespondences=Payment types mapping
+QontoPMTransfer=Payment mode for Transfers (Incoming / Outgoing)
+QontoPMCard=Payment mode for Cards
+QontoPMDD=Payment mode for Direct Debits
+QontoPMCheck=Payment mode for Checks
+QontoTXCorrespondences=Document matching
+QontoToleranceDays=Date tolerance for matching
+QontoToleranceDaysTooltip=Number of days before and after the Qonto transaction to search for a corresponding bank entry (e.g., 7).
+QontoMaxMonths=Maximum invoice history (in months)
+QontoMaxMonthsTooltip=Number of months of history scanned to find unpaid invoices (e.g., 24). A high number can slow down the loading.
+QontoBankStatementFormat=Bank statement format
+QontoStatementFormat=Custom formatting mask
+QontoStatementFormatTooltip=Define the name of the bank statements (num_releve). Everything inside {} is parsed using standard PHP date() tokens (e.g., Y=4-digit year, y=2-digit year, m=Month with zero, d=Day). Ex: QONTO-{Y}-{m} or {Y-m} or STATEMENT-{Y}
+QontoView=Display settings
+QontoReferenceBadgeColor=Reference badge color
+QontoDarkThemeMode=Dark mode

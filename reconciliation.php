@@ -17,7 +17,7 @@ if ($user->socid > 0 || !$user->hasRight('qontosync', 'reconciliation', 'read'))
     accessforbidden();
 }
 
-$langs->loadLangs(array("qontosync@qontosync", "banks", "bills", "trips", "compta", "other"));
+$langs->loadLangs(array("qontosync@qontosync", "banks", "bills", "trips", "compta", "other", "accountancy"));
 
 if (!function_exists('qontosyncVersionedAssets')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 

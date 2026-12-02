@@ -1,0 +1,32 @@
+# QontoSync - nur Konfigurationsseiten (als qontoadmin@qontosync von admin/*.php geladen)
+
+# Setup tabs
+QontoSyncSetup=QontoSync-Konfiguration
+Reconciliation=Abgleich
+
+# API connection (admin/setup.php)
+QontoSlug=Qonto-Anmeldename (Slug)
+QontoAPIKey=Qonto API-Schlüssel (Secret Key)
+QontoSandboxMode=Sandbox-Modus
+QontoSandboxToken=Sandbox-Token (Staging Token)
+Connected=Erfolgreich mit der Qonto-API verbunden.
+ConnectionError=Verbindung zur Qonto-API fehlgeschlagen. Bitte überprüfen Sie Ihre Zugangsdaten.
+NoParameters=Bitte geben Sie Ihren Qonto API-Schlüssel und Login/Slug ein.
+
+# Reconciliation settings (admin/reconciliation.php)
+QontoPaymentsMethodsCorrespondences=Zuordnung der Zahlungsarten
+QontoPMTransfer=Zahlungsart für Überweisungen (Ein- / Ausgehend)
+QontoPMCard=Zahlungsart für Kartenzahlungen
+QontoPMDD=Zahlungsart für Lastschriften
+QontoPMCheck=Zahlungsart für Schecks
+QontoTXCorrespondences=Dokumentenzuordnung
+QontoToleranceDays=Datumstoleranz für den Abgleich
+QontoToleranceDaysTooltip=Anzahl der Tage vor und nach der Qonto-Transaktion, um nach einer entsprechenden Bankbuchung zu suchen (z. B. 7).
+QontoMaxMonths=Maximaler Rechnungsverlauf (in Monaten)
+QontoMaxMonthsTooltip=Anzahl der Monate des Verlaufs, die bei der Suche nach unbezahlten Rechnungen analysiert werden sollen (z. B. 24). Eine hohe Zahl kann die Ladezeit verlangsamen.
+QontoBankStatementFormat=Format der Bankauszüge
+QontoStatementFormat=Freie Formatierungsmaske
+QontoStatementFormatTooltip=Legen Sie den Namen der Bankauszüge (num_releve) fest. Alles innerhalb von {} wird mit den nativen PHP-date()-Tags interpretiert (z. B. Y=4-stelliges Jahr, y=2-stelliges Jahr, m=Monat mit Null, d=Tag). Z.B.: QONTO-{Y}-{m} oder {Y-m}
+QontoView=Anzeigeeinstellungen
+QontoReferenceBadgeColor=Farbe des Referenz-Badges
+QontoDarkThemeMode=Dunkelmodus

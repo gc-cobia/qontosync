@@ -84,7 +84,11 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
      data-error-error-fetching-transactions="<?php print dol_escape_htmltag($langs->trans('ErrorFetchingTransactions')); ?>"
      data-error-no-transactions-found="<?php print dol_escape_htmltag($langs->trans('NoTransactionsFound')); ?>"
      data-error-error-fetching-statements="<?php print dol_escape_htmltag($langs->trans('ErrorFetchingStatements')); ?>"
-     data-error-invalid-token="<?php print dol_escape_htmltag($langs->trans('InvalidToken')); ?>">
+     data-error-invalid-token="<?php print dol_escape_htmltag($langs->trans('InvalidToken')); ?>"
+     data-error-session-expired="<?php print dol_escape_htmltag($langs->trans('ErrorSessionExpired')); ?>"
+     data-error-module-is-not-enabled="<?php print dol_escape_htmltag($langs->trans('ErrorModuleNotEnabled')); ?>"
+     data-error-malformed-json="<?php print dol_escape_htmltag($langs->trans('ErrorMalformedRequest')); ?>"
+     data-error-internal-server-error="<?php print dol_escape_htmltag($langs->trans('ErrorInternalServer')); ?>">
 </div>
 
 <!-- ========================================== -->

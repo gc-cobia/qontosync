@@ -66,7 +66,7 @@ if ($user->socid > 0) {
     exit;
 }
 
-$langs->loadLangs(['qontosync@qontosync', 'banks', 'bills', 'trips', 'compta', 'other']);
+$langs->loadLangs(['qontosync@qontosync', 'banks', 'bills', 'trips', 'compta', 'other', 'salaries']);
 
 // Release PHP session lock early to prevent blocking concurrent AJAX requests
 if (session_status() === PHP_SESSION_ACTIVE) {

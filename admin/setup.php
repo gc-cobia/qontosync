@@ -16,7 +16,7 @@ if (!function_exists('dolibarr_set_const')) require_once DOL_DOCUMENT_ROOT.'/cor
 if (!function_exists('qontosyncAdminPrepareHead')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php');
 
-$langs->loadLangs(array("admin", "qontosync@qontosync"));
+$langs->loadLangs(array("admin", "qontosync@qontosync", "qontoadmin@qontosync"));
 
 // Check if user is admin
 if (!$user->admin) {

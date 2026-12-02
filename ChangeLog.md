@@ -26,6 +26,7 @@
 ### Fixed
 - The matching of the supplier invoices ignores the formatting of the SIREN.
 - An expense report is only marked as paid if its status allows it.
+- Translations: the setup pages are fully translated in English, Spanish and German (several labels were shown as raw keys), the messages missing in Spanish and German are added, and the session, request and server errors of the AJAX calls are translated instead of a fixed French sentence. The keys of the setup pages moved to their own file, `qontoadmin.lang`.
 
 ### Upgrade
 - The permissions have been redefined: after the update, grant them again to the users and groups in Users & Groups. Each QontoSync permission grants extended rights on the documents and bank entries it reads or pays, without checking the matching Dolibarr permissions: see the Permissions section of the README before granting them.

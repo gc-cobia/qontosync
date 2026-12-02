@@ -1,5 +1,4 @@
 QontoSync=QontoSync
-QontoSyncSetup=Configuration de QontoSync
 
 # Permissions
 PermissionQontoSyncReconciliationRead=Rapprochement bancaire : consulter les transactions et correspondances (donne accès aux écritures bancaires, factures, taxes, salaires et notes de frais, sans les droits Dolibarr correspondants)
@@ -11,39 +10,13 @@ PermissionQontoSyncStatementsImport=Relevés bancaires : importer et synchronise
 
 ## Parameters
 # Configuration
-QontoAPIKey=Clé API Qonto (Secret Key)
-QontoSlug=Identifiant Qonto (Slug)
-QontoSandboxMode=Mode Bac à sable (Sandbox)
-QontoSandboxToken=Jeton Sandbox (Staging Token)
 # Reconciliation
-Reconciliation=Rapprochement
-QontoPaymentsMethodsCorrespondences=Correspondances types de paiements
-QontoPMTransfer=Mode de paiement pour les Virements (reçus / émis)
-QontoPMCard=Mode de paiement pour les Cartes bancaire
-QontoPMDD=Mode de paiement pour les Prélèvements
-QontoPMCheck=Mode de paiement pour les Chèques
-QontoBankStatementFormat=Format des relevés bancaires
-QontoStatementFormat=Masque de formatage libre
-QontoStatementFormatTooltip=Définissez le nom des relevés (num_releve). Tout ce qui est entre {} est interprété avec les balises de la fonction PHP date() (ex: Y=Année 4 chiff., y=Année 2 chiff., m=Mois avec zéro, d=Jour). Ex: QONTO-{Y}-{m} ou {Y-m} ou RELEVE-{Y}
-QontoTXCorrespondences=Correspondances des documents
-QontoToleranceDays=Tolérance de date pour le rapprochement
-QontoToleranceDaysTooltip=Nombre de jours avant et après la transaction Qonto pour chercher une écriture bancaire correspondante (ex: 7).
-QontoMaxMonths=Historique maximum des factures (en mois)
-QontoMaxMonthsTooltip=Nombre de mois d'historique à analyser pour la recherche des factures impayées (ex: 24). Un nombre élevé peut ralentir le chargement.
-QontoView=Paramètres d'affichage
-QontoReferenceBadgeColor=Couleur du badge de référence
-QontoDarkThemeMode=Mode sombre
 
 # Messages
-SetupSaved=La configuration a été enregistrée.
-NoParameters=Veuillez saisir votre clé API Qonto et votre identifiant (Slug).
-ConnectionError=Impossible de se connecter à l'API Qonto. Veuillez vérifier vos identifiants.
-Connected=Connexion réussie à l'API Qonto.
 BatchProcessingCompleted=Traitement de masse terminé : %s transaction(s) liée(s) avec succès, %s échec(s).
 QontoSyncAjaxError=Erreur système
 QontoSyncProcessingBatch=Traitement en cours...
 QontoSyncProcessingAdvanced=Traitement du rapprochement complexe en cours...
-QontoSyncErrorMainWindow=Erreur : la fenêtre principale n'est pas prête.
 QontoSyncInitialMessage=Veuillez sélectionner une période et un compte bancaire, puis lancer la recherche.
 QontoSyncSearching=Recherche des transactions en cours...
 QontoSyncAllReconciled=Toutes les transactions de cette période sont déjà rapprochées.
@@ -79,8 +52,6 @@ SupplierInvoices=Factures fournisseurs
 VAT=TVA
 NoCorrespondenceFound=Aucune correspondance trouvée
 Validate=Valider
-Select=Sélectionner
-Parameters=Paramètres
 HideLinked=Masquer les opérations déjà rapprochées
 
 # Advanced Modal
@@ -105,4 +76,11 @@ MultipleLinks=plusieurs rapprochements
 ConfirmNewVariousPaymentQuestion=Êtes-vous sûr de vouloir créer un nouveau paiement divers pour cette transaction ?
 UnlinkTransaction=Délier la transaction
 ConfirmUnlinkTransaction=Êtes-vous sûr de vouloir délier cette transaction Qonto de son écriture bancaire dans Dolibarr ?
-TransactionSuccessfullyUnlinked=Transaction déliée avec succès.
+
+# Added in 1.5 (missing translations, error codes of the AJAX router)
+Document=Document
+ErrorSessionExpired=Votre session a expiré. Rechargez la page et reconnectez-vous.
+ErrorModuleNotEnabled=Le module QontoSync n'est pas activé.
+ErrorMalformedRequest=La requête envoyée au serveur est invalide. Rechargez la page et réessayez.
+ErrorInternalServer=Erreur interne du serveur. Consultez le journal Dolibarr pour le détail.
+ErrorTooManyLinks=Cette transaction Qonto est liée à plusieurs écritures bancaires. Corrigez les liens avant de continuer.

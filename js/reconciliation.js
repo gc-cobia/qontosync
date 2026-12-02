@@ -35,7 +35,9 @@ $(document).ready(function () {
         });
 
         if (response.status === 401 || response.status === 403) {
-            throw new Error("Session expirée ou permission refusée");
+            // The router answers SESSION_EXPIRED, INVALID_TOKEN or PERMISSION_DENIED: show its translation
+            const denied = await response.json().catch(() => null);
+            throw new Error(translateError((denied && denied.error) ? denied.error : 'PERMISSION_DENIED'));
         }
 
         const result = await response.json().catch(() => null);

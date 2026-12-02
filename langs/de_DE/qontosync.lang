@@ -1,5 +1,4 @@
 QontoSync=QontoSync
-QontoSyncSetup=QontoSync-Konfiguration
 
 # Permissions
 PermissionQontoSyncReconciliationRead=Bankabgleich: Transaktionen und Zuordnungen anzeigen (gibt Zugriff auf Bankbuchungen, Rechnungen, Steuern, Gehälter und Spesenabrechnungen, ohne die entsprechenden Dolibarr-Berechtigungen)
@@ -10,33 +9,12 @@ PermissionQontoSyncStatementsRead=Kontoauszüge: monatlichen Auszugsvergleich an
 PermissionQontoSyncStatementsImport=Kontoauszüge: PDF-Auszüge ins DMS importieren und synchronisieren (schreibt in die Dokumente der Auszüge, ohne die entsprechenden Dolibarr-Berechtigungen)
 
 # Parameters
-QontoAPIKey=Qonto API-Schlüssel (Secret Key)
-QontoSlug=Qonto-Anmeldename (Slug)
-QontoSandboxMode=Sandbox-Modus
-QontoSandboxToken=Sandbox-Token (Staging Token)
-QontoSyncToleranceDays=Datumstoleranz für den Abgleich
-QontoSyncToleranceDaysTooltip=Anzahl der Tage vor und nach der Qonto-Transaktion, um nach einer entsprechenden Bankbuchung zu suchen (z. B. 7).
-QontoSyncPMTransfer=Zahlungsart für Überweisungen (Ein- / Ausgehend)
-QontoSyncPMCard=Zahlungsart für Kartenzahlungen
-QontoSyncPMDD=Zahlungsart für Lastschriften
-QontoSyncPMCheck=Zahlungsart für Schecks
-QontoSyncMaxMonths=Maximaler Rechnungsverlauf (in Monaten)
-QontoSyncMaxMonthsTooltip=Anzahl der Monate des Verlaufs, die bei der Suche nach unbezahlten Rechnungen analysiert werden sollen (z. B. 24). Eine hohe Zahl kann die Ladezeit verlangsamen.
-BankStatementFormat=Format der Bankauszüge
-QontoSyncStatementFormat=Freie Formatierungsmaske
-QontoSyncStatementFormatTooltip=Legen Sie den Namen der Bankauszüge (num_releve) fest. Alles innerhalb von {} wird mit den nativen PHP-date()-Tags interpretiert (z. B. Y=4-stelliges Jahr, y=2-stelliges Jahr, m=Monat mit Null, d=Tag). Z.B.: QONTO-{Y}-{m} oder {Y-m}
-ReferenceBadgeColor=Farbe des Referenz-Badges
 
 # Messages
-SetupSaved=Einstellungen wurden gespeichert.
-NoParameters=Bitte geben Sie Ihren Qonto API-Schlüssel und Login/Slug ein.
-ConnectionError=Verbindung zur Qonto-API fehlgeschlagen. Bitte überprüfen Sie Ihre Zugangsdaten.
-Connected=Erfolgreich mit der Qonto-API verbunden.
 BatchProcessingCompleted=Stapelverarbeitung abgeschlossen: %s Transaktion(en) erfolgreich verknüpft, %s fehlgeschlagen.
 QontoSyncAjaxError=Systemfehler
 QontoSyncProcessingBatch=Verarbeitung läuft...
 QontoSyncProcessingAdvanced=Erweiterter Abgleich wird verarbeitet...
-QontoSyncErrorMainWindow=Fehler: Das Hauptfenster ist nicht bereit.
 QontoSyncInitialMessage=Bitte wählen Sie einen Zeitraum und ein Bankkonto aus und starten Sie dann die Suche.
 QontoSyncSearching=Suche nach Transaktionen...
 QontoSyncAllReconciled=Alle Transaktionen für diesen Zeitraum sind bereits abgestimmt.
@@ -63,8 +41,6 @@ SupplierInvoices=Lieferantenrechnungen
 VAT=MwSt.
 NoCorrespondenceFound=Keine Übereinstimmung gefunden
 Validate=Bestätigen
-Select=Auswählen
-Parameters=Parameter
 HideLinked=Bereits abgestimmte Transaktionen ausblenden
 
 # Advanced Modal
@@ -90,3 +66,19 @@ ConfirmNewVariousPaymentQuestion=Sind Sie sicher, dass Sie für diese Transaktio
 UnlinkTransaction=Transaktion entkoppeln
 ConfirmUnlinkTransaction=Sind Sie sicher, dass Sie die Verknüpfung dieser Qonto-Transaktion mit der Bankbuchung in Dolibarr aufheben möchten?
 TransactionSuccessfullyUnlinked=Verknüpfung der Transaktion erfolgreich aufgehoben.
+
+# Added in 1.5 (missing translations, error codes of the AJAX router)
+Document=Dokument
+BankAccountNotFound=Bankkonto nicht gefunden
+ErrorFetchingStatements=Fehler beim Abrufen der Kontoauszüge von Qonto
+ErrorUnlinkingTransaction=Fehler beim Aufheben der Verknüpfung der Transaktion
+FailedToCreatePayment=Die sonstige Zahlung konnte nicht erstellt werden
+FailedToSaveAttachment=Der Anhang konnte nicht gespeichert werden
+StatementsSuccessfullySynchronized=Kontoauszüge erfolgreich synchronisiert.
+StatementsSyncBatchCompleted=Synchronisierung abgeschlossen: %s Auszug/Auszüge heruntergeladen, %s fehlgeschlagen.
+VariousPaymentCreatedSuccessfully=Sonstige Zahlung erfolgreich erstellt
+ErrorSessionExpired=Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu und melden Sie sich erneut an.
+ErrorModuleNotEnabled=Das Modul QontoSync ist nicht aktiviert.
+ErrorMalformedRequest=Die an den Server gesendete Anfrage ist ungültig. Laden Sie die Seite neu und versuchen Sie es erneut.
+ErrorInternalServer=Interner Serverfehler. Details finden Sie im Dolibarr-Protokoll.
+ErrorTooManyLinks=Diese Qonto-Transaktion ist mit mehreren Bankbuchungen verknüpft. Korrigieren Sie die Verknüpfungen, bevor Sie fortfahren.

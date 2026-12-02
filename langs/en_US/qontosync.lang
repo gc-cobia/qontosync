@@ -1,5 +1,4 @@
 QontoSync=QontoSync
-QontoSyncSetup=QontoSync Setup
 
 # Permissions
 PermissionQontoSyncReconciliationRead=Bank reconciliation: view transactions and correspondences (gives access to the bank entries, invoices, taxes, salaries and expense reports, without the matching Dolibarr permissions)
@@ -10,31 +9,12 @@ PermissionQontoSyncStatementsRead=Bank statements: view monthly statements compa
 PermissionQontoSyncStatementsImport=Bank statements: import and synchronize PDF statements into EDM (writes in the documents of the statements, without the matching Dolibarr permissions)
 
 # Parameters
-QontoAPIKey=Qonto API Key (Secret Key)
-QontoSlug=Qonto Login (Slug)
-QontoSandboxMode=Sandbox Mode
-QontoSandboxToken=Sandbox Token (Staging Token)
-QontoSyncToleranceDays=Date tolerance for matching
-QontoSyncToleranceDaysTooltip=Number of days before and after the Qonto transaction to search for a corresponding bank entry (e.g., 7).
-QontoSyncPMTransfer=Payment mode for Transfers (Incoming / Outgoing)
-QontoSyncPMCard=Payment mode for Cards
-QontoSyncPMDD=Payment mode for Direct Debits
-QontoSyncPMCheck=Payment mode for Checks
-BankStatementFormat=Bank statement format
-QontoSyncStatementFormat=Custom formatting mask
-QontoSyncStatementFormatTooltip=Define the name of the bank statements (num_releve). Everything inside {} is parsed using standard PHP date() tokens (e.g., Y=4-digit year, y=2-digit year, m=Month with zero, d=Day). Ex: QONTO-{Y}-{m} or {Y-m} or STATEMENT-{Y}
-ReferenceBadgeColor=Reference badge color
 
 # Messages
-SetupSaved=Setup has been saved.
-NoParameters=Please enter your Qonto API Key and Login/Slug.
-ConnectionError=Failed to connect to Qonto API. Please check your credentials.
-Connected=Successfully connected to Qonto API.
 BatchProcessingCompleted=Batch processing completed: %s transaction(s) successfully linked, %s failed.
 QontoSyncAjaxError=System Error
 QontoSyncProcessingBatch=Processing in progress...
 QontoSyncProcessingAdvanced=Processing advanced matching...
-QontoSyncErrorMainWindow=Error: the main window is not ready.
 QontoSyncInitialMessage=Please select a period and a bank account, then start the search.
 QontoSyncSearching=Searching for transactions...
 QontoSyncAllReconciled=All transactions for this period are already reconciled.
@@ -70,8 +50,6 @@ SupplierInvoices=Supplier Invoices
 VAT=VAT
 NoCorrespondenceFound=No correspondence found
 Validate=Validate
-Select=Select
-Parameters=Parameters
 HideLinked=Hide already linked transactions
 
 # Advanced Modal
@@ -96,4 +74,11 @@ MultipleLinks=multiple links
 ConfirmNewVariousPaymentQuestion=Are you sure you want to create a new various payment for this transaction?
 UnlinkTransaction=Unlink transaction
 ConfirmUnlinkTransaction=Are you sure you want to unlink this Qonto transaction from its Dolibarr bank entry?
-TransactionSuccessfullyUnlinked=Transaction successfully unlinked.
+
+# Added in 1.5 (missing translations, error codes of the AJAX router)
+Document=Document
+ErrorSessionExpired=Your session has expired. Reload the page and log in again.
+ErrorModuleNotEnabled=The QontoSync module is not enabled.
+ErrorMalformedRequest=The request sent to the server is invalid. Reload the page and try again.
+ErrorInternalServer=Internal server error. See the Dolibarr log for details.
+ErrorTooManyLinks=This Qonto transaction is linked to several bank entries. Fix the links before going on.

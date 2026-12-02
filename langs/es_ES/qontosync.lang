@@ -1,5 +1,4 @@
 QontoSync=QontoSync
-QontoSyncSetup=Configuración de QontoSync
 
 # Permissions
 PermissionQontoSyncReconciliationRead=Conciliación bancaria: consultar transacciones y correspondencias (da acceso a los asientos bancarios, facturas, impuestos, salarios e informes de gastos, sin los permisos de Dolibarr correspondientes)
@@ -10,35 +9,12 @@ PermissionQontoSyncStatementsRead=Extractos bancarios: consultar la comparativa 
 PermissionQontoSyncStatementsImport=Extractos bancarios: importar y sincronizar extractos PDF en GED (escribe en los documentos de los extractos, sin los permisos de Dolibarr correspondientes)
 
 # Parameters
-QontoAPIKey=Clave API de Qonto (Secret Key)
-QontoSlug=Usuario de Qonto (Slug)
-QontoSandboxMode=Modo Sandbox (Pruebas)
-QontoSandboxToken=Token de Sandbox (Staging Token)
-QontoSyncToleranceDays=Tolerancia de fecha para la conciliación
-QontoSyncToleranceDaysTooltip=Número de días antes y después de la transacción de Qonto para buscar un asiento bancario correspondiente (ej. 7).
-QontoSyncPMTransfer=Modo de pago para Transferencias (Entrantes / Salientes)
-QontoSyncPMCard=Modo de pago para Tarjetas
-QontoSyncPMDD=Modo de pago para Domiciliaciones (Direct Debit)
-QontoSyncPMCheck=Modo de pago para Cheques
-QontoSyncMaxMonths=Historial máximo de facturas (en meses)
-QontoSyncMaxMonthsTooltip=Número de meses de historial a analizar para la búsqueda de facturas impagadas (ej. 24). Un número elevado puede ralentizar la carga.
-QontoSyncStatementFormat=Bank statement format
-QontoSyncStatementFormatTooltip=Define the name of the bank statements (num_releve). Everything inside {} is parsed using standard PHP date() tokens (e.g., Y=4-digit year, y=2-digit year, m=Month with zero, d=Day). Ex: QONTO-{Y}-{m} or {Y-m} or STATEMENT-{Y}
-BankStatementFormat=Formato de extractos bancarios
-QontoSyncStatementFormat=Máscara de formato libre
-QontoSyncStatementFormatTooltip=Defina el nombre de los extractos (num_releve). Todo lo que esté entre {} se interpreta con las etiquetas nativas de date() de PHP (ej: Y=Año 4 díg., y=Año 2 díg., m=Mes con cero, d=Día). Ej: QONTO-{Y}-{m} o {Y-m}
-ReferenceBadgeColor=Color de la insignia de referencia
 
 # Messages
-SetupSaved=La configuración se ha guardado.
-NoParameters=Por favor, introduzca su Clave API y Usuario (Slug) de Qonto.
-ConnectionError=Error al conectar con la API de Qonto. Verifique sus credenciales.
-Connected=Conectado con éxito a la API de Qonto.
 BatchProcessingCompleted=Procesamiento por lotes completado: %s transacción(es) vinculada(s) con éxito, %s fallida(s).
 QontoSyncAjaxError=Error del sistema
 QontoSyncProcessingBatch=Procesamiento en curso...
 QontoSyncProcessingAdvanced=Procesamiento de conciliación avanzada en curso...
-QontoSyncErrorMainWindow=Error: la ventana principal no está lista.
 QontoSyncInitialMessage=Seleccione un período y una cuenta bancaria, luego inicie la búsqueda.
 QontoSyncSearching=Buscando transacciones...
 QontoSyncAllReconciled=Todas las transacciones de este período ya están conciliadas.
@@ -65,8 +41,6 @@ SupplierInvoices=Facturas de proveedores
 VAT=IVA
 NoCorrespondenceFound=No se encontró correspondencia
 Validate=Validar
-Select=Seleccionar
-Parameters=Parámetros
 HideLinked=Ocultar operaciones ya conciliadas
 
 # Advanced Modal
@@ -92,3 +66,19 @@ ConfirmNewVariousPaymentQuestion=¿Está seguro de que desea crear un nuevo pago
 UnlinkTransaction=Desvincular transacción
 ConfirmUnlinkTransaction=¿Está seguro de que desea desvincular esta transacción de Qonto de su asiento bancario en Dolibarr?
 TransactionSuccessfullyUnlinked=Transacción desvinculada con éxito.
+
+# Added in 1.5 (missing translations, error codes of the AJAX router)
+Document=Documento
+BankAccountNotFound=Cuenta bancaria no encontrada
+ErrorFetchingStatements=Error al obtener los extractos de Qonto
+ErrorUnlinkingTransaction=Error al desvincular la transacción
+FailedToCreatePayment=No se pudo crear el pago vario
+FailedToSaveAttachment=No se pudo guardar el archivo adjunto
+StatementsSuccessfullySynchronized=Extractos bancarios sincronizados con éxito.
+StatementsSyncBatchCompleted=Sincronización terminada: %s extracto(s) descargado(s), %s fallido(s).
+VariousPaymentCreatedSuccessfully=Pago vario creado con éxito
+ErrorSessionExpired=Su sesión ha caducado. Recargue la página e inicie sesión de nuevo.
+ErrorModuleNotEnabled=El módulo QontoSync no está activado.
+ErrorMalformedRequest=La solicitud enviada al servidor no es válida. Recargue la página e inténtelo de nuevo.
+ErrorInternalServer=Error interno del servidor. Consulte el registro de Dolibarr para más detalles.
+ErrorTooManyLinks=Esta transacción de Qonto está vinculada a varios asientos bancarios. Corrija los vínculos antes de continuar.
