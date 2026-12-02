@@ -34,7 +34,7 @@ class modQontosync extends DolibarrModules
 		$this->module_position = '50';
 		$this->name = preg_replace('/^mod/i', '', get_class($this));
 		$this->description = "Manual bank reconciliation module between Qonto API and Dolibarr, and Qonto provider for the EInvoicing module (supplier e-invoices reception).";
-		$this->version = '1.5';
+		$this->version = '1.6';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'qonto.svg@qontosync';
 
