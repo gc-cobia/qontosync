@@ -30,9 +30,9 @@ $arrayofjs = qontosyncVersionedAssets(array(
     '/qontosync/js/fifo.js'
 ));
 
-llxHeader(qontosyncCssHeadTag(), $langs->trans("QontoSync"), '', '', 0, 0, $arrayofjs);
+llxHeader(qontosyncCssHeadTag(), $langs->trans("QontoSync").' - '.$langs->trans("Conciliation"), '', '', 0, 0, $arrayofjs);
 
-print load_fiche_titre($langs->trans("QontoSync"), '', 'object_qonto.svg@qontosync');
+print load_fiche_titre($langs->trans("QontoSync").' - '.$langs->trans("Conciliation"), '', 'object_qonto.svg@qontosync');
 
 // Prepare variables for view
 $action = GETPOST('action', 'alpha');
