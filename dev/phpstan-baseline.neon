@@ -1,0 +1,469 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: ../admin/reconciliation.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: ../admin/setup.php
+
+		-
+			message: '#^Comparison operation "\<" between 0 and 0 is always false\.$#'
+			identifier: smaller.alwaysFalse
+			count: 1
+			path: ../ajax/reconciliation.ctrl.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$data$#'
+			identifier: parameter.notFound
+			count: 4
+			path: ../ajax/reconciliation.ctrl.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between QontoGed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../ajax/reconciliation.ctrl.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 2
+			path: ../ajax/router.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$data$#'
+			identifier: parameter.notFound
+			count: 2
+			path: ../ajax/statements.ctrl.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../class/actions_qontosync.class.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{res\: int, message\: string, action\: string\|null, created\?\: int\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''action'' on array\{res\: \-1, message\: string, postponeflow\?\: int, actioncode\?\: string\|null, actionurl\?\: string\|null, action\: non\-empty\-string, actiondata\?\: array\<string, mixed\>, businessmessage\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''actioncode'' on array\{res\: int, message\: string, action\: string\|null, created\?\: int\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''actiondata'' on array\{res\: int, message\: string, action\: string\|null, created\?\: int\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''actionurl'' on array\{res\: int, message\: string, action\: string\|null, created\?\: int\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''allactiondata'' does not exist on array\{res\: \-1, message\: string, postponeflow\?\: int, actioncode\?\: string\|null, actionurl\?\: string\|null, action\: non\-empty\-string, actiondata\?\: array\<string, mixed\>, businessmessage\?\: string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''allactiondata'' on array\{res\: \-1, message\: string, postponeflow\?\: int, actioncode\?\: string\|null, actionurl\?\: string\|null, action\: non\-empty\-string, actiondata\?\: array\<string, mixed\>, businessmessage\?\: string\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''allactiondata'' on array\{res\: int, message\: string, action\: string\|null, created\?\: int\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''businessmessage'' does not exist on array\{res\: int, message\: string, action\: string\|null, created\?\: int\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''businessmessage'' on array\{res\: int, message\: string, action\: string\|null, created\?\: int\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''error_code'' on array\{protocol_object\: AbstractProtocol\|null, detected_protocol_name\: string\|null, success\: bool, error_code\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''label'' on array\{label\: ''ReasonContractTermi…'', desc\: ''Contrat terminé,…''\}\|array\{label\: ''ReasonDoubleInvoice'', desc\: ''Prestation ou…''\}\|array\{label\: ''ReasonDuplicateInvo…'', desc\: ''Facture en doublon …''\}\|array\{label\: ''ReasonIncorrectOrMi…'', desc\: ''Purchase Order \(PO\)…''\}\|array\{label\: ''ReasonIncorrectTota…'', desc\: ''One of the invoice…''\}\|array\{label\: ''ReasonIncorrectVATR…'', desc\: ''Un taux de TVA…''\}\|array\{label\: ''ReasonInvalidElectr…'', desc\: ''L\\''adresse de…''\}\|array\{label\: ''ReasonInvoiceCalcul…'', desc\: ''Soit détecté au…''\}\|array\{label\: ''ReasonMissingContra…'', desc\: ''A contractually…''\}\|array\{label\: ''ReasonMissingLegalM…'', desc\: ''Toute mention…''\}\|array\{label\: ''ReasonRecipientError'', desc\: ''The recipient legal…''\}\|array\{label\: ''ReasonUnknownIssuer'', desc\: ''L\\''émetteur de la…''\}\|array\{label\: ''ReasonUnknownTransa…'', desc\: ''La facture ne…''\} in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''message'' on array\{res\: \-1, message\: string, postponeflow\: int\<min, \-1\>\|int\<1, max\>, actioncode\?\: string\|null, actionurl\?\: string\|null, action\?\: string\|null, actiondata\?\: array\<string, mixed\>, businessmessage\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''message'' on array\{res\: \-1, message\: string, postponeflow\?\: int, actioncode\?\: string\|null, actionurl\?\: string\|null, action\: non\-empty\-string, actiondata\?\: array\<string, mixed\>, businessmessage\: non\-falsy\-string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''message'' on array\{res\: \-1, message\: string, postponeflow\?\: int, actioncode\?\: string\|null, actionurl\?\: string\|null, action\: non\-empty\-string, actiondata\?\: array\<string, mixed\>, businessmessage\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 3
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''message'' on array\{res\: \-1, message\: string, postponeflow\?\: int, actioncode\?\: string\|null, actionurl\?\: string\|null, action\?\: string\|null, actiondata\?\: array\<string, mixed\>, businessmessage\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''message'' on array\{res\: 0, message\: string, postponeflow\?\: int, actioncode\?\: string\|null, actionurl\?\: string\|null, action\?\: string\|null, actiondata\?\: array\<string, mixed\>, businessmessage\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''message'' on array\{res\: int, message\: string, action\: string\|null, created\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''postponeflow'' does not exist on array\{res\: int, message\: string, action\: string\|null, created\?\: int\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''postponeflow'' on array\{res\: int, message\: string, action\: string\|null, created\?\: int\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''res'' on array\{res\: int, message\: string, action\: string\|null, created\?\: int\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''status_code'' on array\{status_code\: int, response\: array\<string, mixed\>\|string\|null, call_id\: string\|null, errorMessage\: mixed\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Offset ''status_code'' on array\{status_code\: int, response\: array\<string, mixed\>\|string\|null, call_id\: string\|null, errorMessage\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Property AbstractPDPProvider\:\:\$exchangeProtocol \(AbstractProtocol\) in empty\(\) is not falsy\.$#'
+			identifier: empty.property
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../class/einvoicing/QontoPDPProvider.class.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../class/qontoged.class.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{http_code\: int, content\: string, curl_error_no\: int, curl_error_msg\: string\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../class/qontoged.class.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{http_code\: int, content\: string, curl_error_no\: int\<min, \-1\>\|int\<1, max\>, curl_error_msg\: string\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../class/qontoged.class.php
+
+		-
+			message: '#^Offset ''content'' on array\{http_code\: int, content\: string, curl_error_no\: 0, curl_error_msg\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/qontoged.class.php
+
+		-
+			message: '#^Offset ''curl_error_msg'' on array\{http_code\: int, content\: string, curl_error_no\: int\<min, \-1\>\|int\<1, max\>, curl_error_msg\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/qontoged.class.php
+
+		-
+			message: '#^Offset ''curl_error_no'' on array\{http_code\: int, content\: string, curl_error_no\: int\<min, \-1\>\|int\<1, max\>, curl_error_msg\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/qontoged.class.php
+
+		-
+			message: '#^Offset ''http_code'' on array\{http_code\: int, content\: string, curl_error_no\: 0, curl_error_msg\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../class/qontoged.class.php
+
+		-
+			message: '#^PHPDoc tag @param for parameter \$db with type DoliDB\|null is not subtype of native type DoliDB\.$#'
+			identifier: parameter.phpDocType
+			count: 1
+			path: ../class/qontoged.class.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: ../class/qontoged.class.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int\<min, \-1\>\|int\<1, 62\>\|int\<64, max\> and 63 will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../class/qontoged.class.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../class/qontomatching.class.php
+
+		-
+			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../class/qontomatching.class.php
+
+		-
+			message: '#^Comparison operation "\<\=" between 1\|2\|3\|4\|5\|6\|7\|8\|9\|10\|11\|12 and 12 is always true\.$#'
+			identifier: smallerOrEqual.alwaysTrue
+			count: 1
+			path: ../class/qontomatching.class.php
+
+		-
+			message: '#^Comparison operation "\>\=" between 1\|2\|3\|4\|5\|6\|7\|8\|9\|10\|11\|12 and 1 is always true\.$#'
+			identifier: greaterOrEqual.alwaysTrue
+			count: 1
+			path: ../class/qontomatching.class.php
+
+		-
+			message: '#^PHPDoc tag @param for parameter \$db with type DoliDB\|null is not subtype of native type DoliDB\.$#'
+			identifier: parameter.phpDocType
+			count: 1
+			path: ../class/qontomatching.class.php
+
+		-
+			message: '#^Parameter \#1 \$string of function urlencode expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../class/qontomatching.class.php
+
+		-
+			message: '#^Result of && is always true\.$#'
+			identifier: booleanAnd.alwaysTrue
+			count: 1
+			path: ../class/qontomatching.class.php
+
+		-
+			message: '#^Unary operation "\-" on string results in an error\.$#'
+			identifier: unaryOp.invalid
+			count: 6
+			path: ../class/qontomatching.class.php
+
+		-
+			message: '#^PHPDoc tag @param for parameter \$db with type DoliDB\|null is not subtype of native type DoliDB\.$#'
+			identifier: parameter.phpDocType
+			count: 1
+			path: ../class/qontorepository.class.php
+
+		-
+			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../class/qontoupdater.class.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../class/qontoupdater.class.php
+
+		-
+			message: '#^Class PaymentVAT referenced with incorrect case\: PaymentVat\.$#'
+			identifier: class.nameCase
+			count: 1
+			path: ../class/qontoupdater.class.php
+
+		-
+			message: '#^Parameter \#2 \$cat of method AccountLine\:\:update_conciliation\(\) expects int, null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../class/qontoupdater.class.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../class/qontoupdater.class.php
+
+		-
+			message: '#^Variable \$lock_ids in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: ../class/qontoupdater.class.php
+
+		-
+			message: '#^Variable \$payment might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../class/qontoupdater.class.php
+
+		-
+			message: '#^Variable \$payment_label_ref might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../class/qontoupdater.class.php
+
+		-
+			message: '#^Variable \$payment_type_str might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../class/qontoupdater.class.php
+
+		-
+			message: '#^Variable \$valid_amounts might not be defined\.$#'
+			identifier: variable.undefined
+			count: 3
+			path: ../class/qontoupdater.class.php
+
+		-
+			message: '#^Parameter \#16 \$entity of method ExtraFields\:\:addExtraField\(\) expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../core/modules/modQontosync.class.php
+
+		-
+			message: '#^Parameter \#5 \$size of method ExtraFields\:\:addExtraField\(\) expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../core/modules/modQontosync.class.php
+
+		-
+			message: '#^Property DolibarrModules\:\:\$menu \(1\|array\<array\{commentgroup\?\: string, mainmenu\: string, leftmenu\: string, langs\: string, enabled\: int\|string, target\: string, titre\: string, user\: int, \.\.\.\}\>\) does not accept non\-empty\-array\<array\{commentgroup\?\: string, mainmenu\: string, leftmenu\: string, langs\: string, enabled\: int\|string, target\: string, titre\: string, user\: int, \.\.\.\}\|array\{fk_menu\: ''fk_mainmenu\=bank'', type\: ''left'', mainmenu\: ''bank'', leftmenu\: ''qontosync_main'', url\: ''/qontosync/index\.php'', langs\: ''qontosync@qontosync'', position\: 2000, enabled\: ''isModEnabled\(…'', \.\.\.\}\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: ../core/modules/modQontosync.class.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: ../index.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between int and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../lib/qontosync.lib.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: ../reconciliation.php
+
+		-
+			message: '#^Parameter \#2 \$array of method Form\:\:selectarray\(\) expects array\<array\{label\: string, data\-html\?\: string, data\-noparam\?\: int\<0, 1\>, data\-placeholder\?\: string, disable\?\: int\<0, 1\>, css\?\: string\}\|string\>, array\<int, float\|int\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../reconciliation.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: ../statements.php
+
+		-
+			message: '#^Parameter \#2 \$array of method Form\:\:selectarray\(\) expects array\<array\{label\: string, data\-html\?\: string, data\-noparam\?\: int\<0, 1\>, data\-placeholder\?\: string, disable\?\: int\<0, 1\>, css\?\: string\}\|string\>, array\<int, float\|int\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../statements.php
+
+		-
+			message: '#^Variable \$select_comptes_html might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../tpl/reconciliation.tpl.php
+
+		-
+			message: '#^Variable \$select_month_html might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../tpl/reconciliation.tpl.php
+
+		-
+			message: '#^Variable \$select_year_html might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../tpl/reconciliation.tpl.php
+
+		-
+			message: '#^Variable \$select_comptes_html might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../tpl/statements.tpl.php
+
+		-
+			message: '#^Variable \$select_year_html might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: ../tpl/statements.tpl.php

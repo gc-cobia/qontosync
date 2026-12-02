@@ -19,7 +19,7 @@ dev/lab/
 # Local PHP CLI binary (static-php-cli), installed by dev/fetch-php.sh
 dev/php/
 
-# Local PHP tools (Composer, PHPUnit, PHPStan phars), installed by dev/fetch-tools.sh
+# Local PHP tools (PHPStan phar), installed by dev/fetch-tools.sh
 dev/tools/
 
 # Python cache

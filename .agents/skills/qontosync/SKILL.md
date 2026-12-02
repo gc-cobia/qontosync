@@ -4,7 +4,8 @@ description: >-
   Use this skill when developing QontoSync, integrating Qonto API endpoints
   (auth, transactions, statements, webhooks, e-invoicing, OpenAPI schemas),
   checking Dolibarr core APIs/conventions, inspecting the EInvoicing module
-  reference, or bootstrapping and refreshing local dev references in dev/.
+  reference, bootstrapping and refreshing local dev references in dev/, or
+  running local PHP checks (php -l, PHPStan).
 ---
 
 # QontoSync Development & Local References
@@ -34,6 +35,20 @@ Manual / targeted options:
 - Force re-download: add `--force`.
 
 Note: After bootstrapping `dev/dolibarr/` on a fresh clone, start a new conversation if you need `.agents/skills.json` to load the newly downloaded Dolibarr skills (`skill-doli-devmodule`, `skill-doli-dev`, `skill-doli-code-review`, `skill-doli-translation`, `skill-doli-test-*`).
+
+## Local PHP Checks (PHP CLI + PHPStan)
+
+No system PHP is required: the dev tooling installs its own, under gitignored folders excluded from release zips.
+
+```bash
+dev/fetch-php.sh        # static PHP CLI into dev/php/ (latest; --version 8.2.30 to test the 8.2 minimum)
+dev/fetch-tools.sh      # PHPStan into dev/tools/ (pinned version, SHA256 checked before use)
+dev/php/php -l <file>   # syntax check
+dev/phpstan.sh          # static analysis (needs dev/dolibarr/ and dev/einvoicing/ from sync-refs.py)
+```
+
+- `dev/phpstan.neon` analyses the module at level 5 for PHP 8.2; Dolibarr and EInvoicing sources are scanned only to resolve symbols.
+- Known errors live in `dev/phpstan-baseline.neon`, so `dev/phpstan.sh` reports only new ones: run it after changing PHP code and fix what it reports. Never add new entries to the baseline to silence an error; after fixing baselined errors, shrink it with `dev/phpstan.sh --generate-baseline`.
 
 ## How to Use Each Reference
 
