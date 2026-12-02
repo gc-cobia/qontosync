@@ -788,16 +788,20 @@ $(document).ready(function () {
         batchLinkAdvanced(this);
     });
 
-    // Toggle switch to hide/show linked transactions
-    $(document).on('click', '[id*="QONTOSYNC_HIDE_LINKED"]', function () {
-        $('.trx-linked').toggle();
-        const eyeIcon = $('#qontosync_eye_icon');
-        if (eyeIcon.hasClass('fa-eye-slash')) {
-            eyeIcon.removeClass('fa-eye-slash').addClass('fa-eye');
-        } else {
-            eyeIcon.removeClass('fa-eye').addClass('fa-eye-slash');
+    // Hide/show linked transactions. The native Dolibarr switch (ajax_constantonoff) only swaps its
+    // #set_/#del_ spans once the server has saved the user setting: reflect that state, never guess it.
+    $(document).ajaxSuccess(function (_event, _xhr, settings) {
+        if (String(settings.url).indexOf('/core/ajax/constantonoff.php') === -1
+            || String(settings.data).indexOf('name=QONTOSYNC_HIDE_LINKED') === -1) {
+            return;
         }
-        checkAllLinkedVisibility();
+        // Deferred so that the native success callback has updated the switch first
+        setTimeout(function () {
+            const hide = $('#del_QONTOSYNC_HIDE_LINKED').is(':visible');
+            $('.trx-linked').toggle(!hide);
+            $('#qontosync_eye_icon').toggleClass('fa-eye-slash', hide).toggleClass('fa-eye', !hide);
+            checkAllLinkedVisibility();
+        }, 0);
     });
 
     // Auto-loader if bank account is already selected

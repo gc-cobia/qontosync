@@ -370,7 +370,7 @@ class ReconciliationController
         return [
             'http_code' => 200,
             'bank_rowid' => (int) $this->account->id,
-            'hide_linked' => (bool) getDolGlobalBool('QONTOSYNC_HIDE_LINKED'),
+            'hide_linked' => (bool) getDolUserInt('QONTOSYNC_HIDE_LINKED', 0, $user),
             'transactions' => (array) $formatted_transactions
         ];
     }

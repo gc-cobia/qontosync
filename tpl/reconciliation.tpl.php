@@ -57,11 +57,11 @@ $style_select = "width: {$fixed_width}; max-width: {$fixed_width}; box-sizing: b
     	        <!-- Toggle switch to hide linked transactions-->
                 <div class="inline-block valignmiddle qontosync-toggle-wrapper">
     	            <span class="classfortooltip valignmiddle qontosync-tooltip-trigger" title="<?php print dol_escape_htmltag($langs->trans("HideLinked")); ?>">
-                        <?php $eye_icon = getDolGlobalString('QONTOSYNC_HIDE_LINKED') ? 'fa-eye-slash' : 'fa-eye'; ?>
+                        <?php $eye_icon = getDolUserInt('QONTOSYNC_HIDE_LINKED', 0, $user) ? 'fa-eye-slash' : 'fa-eye'; ?>
                         <span id="qontosync_eye_icon" class="fa <?php print $eye_icon; ?> qontosync-eye-icon"></span>
                     </span>
     	            <div class="inline-block valignmiddle qontosync-switch-container">
-                        <?php print ajax_constantonoff('QONTOSYNC_HIDE_LINKED'); ?>
+                        <?php print ajax_constantonoff('QONTOSYNC_HIDE_LINKED', array(), null, 0, 0, 0, 2, 0, 0, '', '', 'inline-block', $user); ?>
                     </div>
                 </div>
     	
