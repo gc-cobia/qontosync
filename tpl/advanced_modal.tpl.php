@@ -16,11 +16,8 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 <template id="tpl-advanced-wrapper">
 <div id="qontosync_advanced_wrapper" class="fiche" style="padding: 15px; display: flex; flex-direction: column; gap: 15px;">
 
-    <!-- Initial Spinner / Loader -->
-    <div id="advanced_modal_loader" class="qonto-loading-container opacitymedium" style="text-align: center; padding: 50px;">
-        <i class="fas fa-spinner fa-pulse fa-3x"></i><br><br>
-        <span><?php print dol_escape_htmltag($langs->trans("Processing")); ?></span>
-    </div>
+    <!-- Initial Loader, filled from the Template Spinner / Loader by reconciliation.js -->
+    <div id="advanced_modal_loader"></div>
 
     <!-- Error Container -->
     <div id="advanced_error_container" style="display: none;"></div>
@@ -165,10 +162,8 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
             </div>
             <?php endif; ?>
 
-            <!-- Internal Loader during submission -->
-            <div id="advanced_match_loader" class="opacitymedium" style="display: none; text-align: center; padding: 15px;">
-                <i class="fas fa-spinner fa-pulse fa-2x"></i>
-            </div>
+            <!-- Internal Loader during submission, filled from the Template Spinner / Loader by reconciliation.js -->
+            <div id="advanced_match_loader" style="display: none;"></div>
         </form>
     </div>
 </template>

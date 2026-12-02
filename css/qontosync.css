@@ -157,3 +157,18 @@
     filter: brightness(95%);
     outline: none;
 }
+
+/* Template Spinner / Loader (tpl-spinner) */
+.qonto-loading-container {
+    text-align: center;
+    padding: 50px;
+}
+
+/* Compact variant, for a loader inside a form (e.g. while an advanced reconciliation is saved) */
+.qonto-loading-container.qonto-loading-compact {
+    padding: 15px;
+}
+
+.qonto-loading-container.qonto-loading-compact .fa-spinner {
+    font-size: 2em;
+}

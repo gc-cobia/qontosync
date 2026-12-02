@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6]
+
+### Changed
+- Unified loading indicator: the search and batch processing of the reconciliation page, the bank statements page and the advanced reconciliation dialog (while it loads and while a reconciliation is saved) all show the same loading template, with its message under the icon.
+
+### Fixed
+- While an advanced reconciliation is saved, the dialog shows "Processing advanced matching..." under its loading icon, instead of the icon alone.
+
 ## [1.5]
 
 ### Security

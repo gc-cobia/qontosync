@@ -187,6 +187,7 @@ $(document).ready(function () {
         const tplWrapper = document.getElementById('tpl-advanced-wrapper');
         if (tplWrapper) {
             $dialog.append(tplWrapper.content.cloneNode(true));
+            displaySpinner(langProcessing, $dialog.find('#advanced_modal_loader'));
         }
 
         $dialog.dialog({
@@ -221,7 +222,9 @@ $(document).ready(function () {
     async function batchLinkAdvanced(formEl) {
         const modalForm = $(formEl);
         modalForm.find('.action-buttons').hide();
-        modalForm.find('#advanced_match_loader').show();
+        const matchLoader = modalForm.find('#advanced_match_loader');
+        displaySpinner(langProcessAdvanced, matchLoader, true);
+        matchLoader.show();
 
         const qontoId = modalForm.find('input[name="qonto_id"]').val() || '';
         const trxSig = modalForm.find('input[name="trx_sig"]').val() || '';
@@ -342,14 +345,18 @@ $(document).ready(function () {
 
     // Fetching translations from HTML
     const langAjaxError = searchForm.data('lang-ajax-error') || 'Error';
+    const langProcessing = searchForm.data('lang-processing') || 'Processing...';
     const langProcessBatch = searchForm.data('lang-processing-batch') || 'Processing...';
+    const langProcessAdvanced = searchForm.data('lang-processing-advanced') || 'Processing...';
     const langSearching = searchForm.data('lang-searching') || 'Searching...';
 
     // ==========================================
     // HELPER FUNCTIONS FOR DOM RENDERING
     // ==========================================
 
-    function displaySpinner(message) {
+    // Show the Template Spinner / Loader with its message in target (the results container by default).
+    // compact: smaller icon and padding, for a loader inside a form (see .qonto-loading-compact in qontosync.css)
+    function displaySpinner(message, target = container, compact = false) {
         const tpl = document.getElementById('tpl-spinner');
         if (!tpl) return;
         const clone = tpl.content.cloneNode(true);
@@ -357,7 +364,11 @@ $(document).ready(function () {
         if (textSpan) {
             textSpan.textContent = message;
         }
-        container.empty().append(clone);
+        const loadingBox = clone.querySelector('.qonto-loading-container');
+        if (compact && loadingBox) {
+            loadingBox.classList.add('qonto-loading-compact');
+        }
+        $(target).empty().append(clone);
     }
 
     function displayAlert(type, message) {

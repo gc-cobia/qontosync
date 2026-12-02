@@ -21,6 +21,7 @@ $style_select = "width: {$fixed_width}; max-width: {$fixed_width}; box-sizing: b
 <form id="qontosync_search_form" method="post" style="margin: 0; flex-shrink: 0;"
           data-lang-ajax-error="<?php print dol_escape_htmltag($langs->transnoentities("QontoSyncAjaxError")); ?>"
           data-lang-processing-batch="<?php print dol_escape_htmltag($langs->transnoentities("QontoSyncProcessingBatch")); ?>"
+          data-lang-processing="<?php print dol_escape_htmltag($langs->transnoentities("Processing")); ?>"
           data-lang-processing-advanced="<?php print dol_escape_htmltag($langs->transnoentities("QontoSyncProcessingAdvanced")); ?>"
           data-lang-searching="<?php print dol_escape_htmltag($langs->transnoentities("QontoSyncSearching")); ?>">
 
@@ -160,7 +161,7 @@ $has_dark_color  = colorValidateHex($badge_color_dark);
 
 <!-- Template Spinner / Loader -->
 <template id="tpl-spinner">
-    <div class="qonto-loading-container opacitymedium" style="text-align: center; padding: 50px;">
+    <div class="qonto-loading-container opacitymedium">
         <i class="fas fa-spinner fa-pulse fa-3x"></i><br><br>
         <span class="qonto-spinner-text"></span>
     </div>
