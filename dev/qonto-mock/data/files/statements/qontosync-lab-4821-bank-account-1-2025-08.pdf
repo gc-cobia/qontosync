@@ -1,0 +1,79 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1861 >>
+stream
+BT
+/F1 10 Tf
+50 800 Td
+14 TL
+/F1 14 Tf
+(Relevé de compte — 08-2025) Tj T*
+/F1 10 Tf
+(QONTOSYNC LAB SAS — Compte principal) Tj T*
+(IBAN : FR76 1695 8000 0184 2100 0010 161   BIC : QNTOFRP1XXX) Tj T*
+(Solde au 01/08/2025 : 141 066,43 €) Tj T*
+(Total des crédits : 25 431,64 €   Total des débits : 18 772,47 €) Tj T*
+(Solde au 31/08/2025 : 147 725,60 €) Tj T*
+() Tj T*
+(02/08/2025   Qonto   -29,00 €) Tj T*
+(02/08/2025   OVH SAS   -9,96 €) Tj T*
+(03/08/2025   SNCF CONNECT   -124,79 €) Tj T*
+(04/08/2025   SCI LES BUREAUX   -1 850,00 €) Tj T*
+(04/08/2025   HOTEL IBIS LYON   -157,76 €) Tj T*
+(05/08/2025   URSSAF ILE DE FRANCE   -3 793,88 €) Tj T*
+(06/08/2025   BUREAU VALLEE   -105,06 €) Tj T*
+(08/08/2025   TOTALENERGIES   -51,78 €) Tj T*
+(10/08/2025   AXA FRANCE IARD   -64,00 €) Tj T*
+(11/08/2025   Virement vers Épargne   -1 000,00 €) Tj T*
+(13/08/2025   CABINET LEROY AVOCATS   +1 147,71 €) Tj T*
+(13/08/2025   LE PETIT BISTRO PARIS   -26,54 €) Tj T*
+(13/08/2025   SARL DUPONT BATIMENT   +3 739,66 €) Tj T*
+(13/08/2025   CABINET LEROY AVOCATS   +4 632,33 €) Tj T*
+(13/08/2025   MONOPRIX   -39,04 €) Tj T*
+(14/08/2025   EDF ENTREPRISES   -161,94 €) Tj T*
+(14/08/2025   ATELIER GIRAUD   +7 963,96 €) Tj T*
+(15/08/2025   AUDIT & CO EXPERTISE   -1 543,67 €) Tj T*
+(17/08/2025   MONOPRIX   -36,20 €) Tj T*
+(19/08/2025   HOTEL IBIS LYON   -135,75 €) Tj T*
+(23/08/2025   GITHUB   -11,20 €) Tj T*
+(23/08/2025   ATELIER GIRAUD   +4 426,33 €) Tj T*
+(24/08/2025   Remise de chèque   +120,18 €) Tj T*
+(24/08/2025   GITHUB   -16,92 €) Tj T*
+(25/08/2025   MAIRIE DE LYON   +671,28 €) Tj T*
+(25/08/2025   BOULANGERIE MARTIN   +2 730,19 €) Tj T*
+(27/08/2025   AUDIT & CO EXPERTISE   -1 594,00 €) Tj T*
+(29/08/2025   Salaire Karim HADDAD   -2 360,77 €) Tj T*
+(30/08/2025   Salaire Sophie BERNARD   -2 632,34 €) Tj T*
+(30/08/2025   Salaire Jean MARTIN   -3 027,87 €) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Title (Relevé 08-2025 Compte principal) /Producer (QontoSync faux serveur Qonto) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000002256 00000 n 
+trailer << /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+2359
+%%EOF

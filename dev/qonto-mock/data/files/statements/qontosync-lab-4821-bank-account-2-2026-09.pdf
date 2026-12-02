@@ -1,0 +1,51 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 460 >>
+stream
+BT
+/F1 10 Tf
+50 800 Td
+14 TL
+/F1 14 Tf
+(Relevé de compte — 09-2026) Tj T*
+/F1 10 Tf
+(QONTOSYNC LAB SAS — Épargne) Tj T*
+(IBAN : FR76 1695 8000 0184 2100 0020 249   BIC : QNTOFRP1XXX) Tj T*
+(Solde au 01/09/2026 : 40 396,68 €) Tj T*
+(Total des crédits : 1 054,69 €   Total des débits : 0,00 €) Tj T*
+(Solde au 30/09/2026 : 41 451,37 €) Tj T*
+() Tj T*
+(12/09/2026   QONTOSYNC LAB SAS   +1 000,00 €) Tj T*
+(30/09/2026   Rémunération du compte   +54,69 €) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Title (Relevé 09-2026 Épargne) /Producer (QontoSync faux serveur Qonto) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000000854 00000 n 
+trailer << /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+948
+%%EOF

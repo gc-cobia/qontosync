@@ -16,6 +16,9 @@ dev/.tmp-*
 # State of the local test lab (database, Dolibarr copy, logs), created by dev/lab/up.sh
 dev/lab/var/
 
+# State of the fake Qonto API server (working copy, lab certificates, log), created by dev/qonto-mock/serve.sh
+dev/qonto-mock/var/
+
 # Local PHP CLI binary (static-php-cli), installed by dev/setup/fetch-php.sh
 dev/php/
 

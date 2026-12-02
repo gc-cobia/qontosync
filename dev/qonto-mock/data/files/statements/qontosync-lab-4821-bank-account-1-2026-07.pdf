@@ -1,0 +1,75 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1665 >>
+stream
+BT
+/F1 10 Tf
+50 800 Td
+14 TL
+/F1 14 Tf
+(Relevé de compte — 07-2026) Tj T*
+/F1 10 Tf
+(QONTOSYNC LAB SAS — Compte principal) Tj T*
+(IBAN : FR76 1695 8000 0184 2100 0010 161   BIC : QNTOFRP1XXX) Tj T*
+(Solde au 01/07/2026 : 261 242,36 €) Tj T*
+(Total des crédits : 17 235,42 €   Total des débits : 17 229,75 €) Tj T*
+(Solde au 31/07/2026 : 261 248,03 €) Tj T*
+() Tj T*
+(01/07/2026   Qonto   -29,00 €) Tj T*
+(02/07/2026   GITHUB   -8,58 €) Tj T*
+(04/07/2026   SCI LES BUREAUX   -1 850,00 €) Tj T*
+(06/07/2026   URSSAF ILE DE FRANCE   -3 617,69 €) Tj T*
+(08/07/2026   SARL DUPONT BATIMENT   +5 220,97 €) Tj T*
+(09/07/2026   CABINET LEROY AVOCATS   +4 695,84 €) Tj T*
+(09/07/2026   GITHUB   -4,47 €) Tj T*
+(10/07/2026   GITHUB   -14,92 €) Tj T*
+(10/07/2026   Virement vers Épargne   -1 000,00 €) Tj T*
+(10/07/2026   AXA FRANCE IARD   -64,00 €) Tj T*
+(13/07/2026   TRANSPORTS RAPIDES   -478,78 €) Tj T*
+(13/07/2026   GITHUB   -17,80 €) Tj T*
+(13/07/2026   SARL DUPONT BATIMENT   +4 030,16 €) Tj T*
+(14/07/2026   EDF ENTREPRISES   -141,39 €) Tj T*
+(15/07/2026   Prélèvement SARL DUPONT BATIMENT   +357,57 €) Tj T*
+(15/07/2026   OVH SAS   -47,40 €) Tj T*
+(16/07/2026   BUREAU VALLEE   -9,41 €) Tj T*
+(16/07/2026   LE PETIT BISTRO PARIS   -74,82 €) Tj T*
+(18/07/2026   IMPRIMERIE MODERNE   -715,60 €) Tj T*
+(19/07/2026   OVH SAS   -43,31 €) Tj T*
+(26/07/2026   AUDIT & CO EXPERTISE   -944,57 €) Tj T*
+(28/07/2026   Salaire Jean MARTIN   -2 985,49 €) Tj T*
+(28/07/2026   SNCF CONNECT   -144,78 €) Tj T*
+(28/07/2026   Salaire Sophie BERNARD   -2 619,60 €) Tj T*
+(28/07/2026   SARL DUPONT BATIMENT   +2 930,88 €) Tj T*
+(30/07/2026   Salaire Karim HADDAD   -2 418,14 €) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Title (Relevé 07-2026 Compte principal) /Producer (QontoSync faux serveur Qonto) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000002060 00000 n 
+trailer << /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+2163
+%%EOF

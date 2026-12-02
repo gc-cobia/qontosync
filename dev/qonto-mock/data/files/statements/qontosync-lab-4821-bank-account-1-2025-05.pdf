@@ -1,0 +1,79 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1827 >>
+stream
+BT
+/F1 10 Tf
+50 800 Td
+14 TL
+/F1 14 Tf
+(Relevé de compte — 05-2025) Tj T*
+/F1 10 Tf
+(QONTOSYNC LAB SAS — Compte principal) Tj T*
+(IBAN : FR76 1695 8000 0184 2100 0010 161   BIC : QNTOFRP1XXX) Tj T*
+(Solde au 01/05/2025 : 119 396,12 €) Tj T*
+(Total des crédits : 21 767,57 €   Total des débits : 16 726,49 €) Tj T*
+(Solde au 31/05/2025 : 124 437,20 €) Tj T*
+() Tj T*
+(02/05/2025   Qonto   -29,00 €) Tj T*
+(02/05/2025   OVH SAS   -26,50 €) Tj T*
+(05/05/2025   SCI LES BUREAUX   -1 850,00 €) Tj T*
+(06/05/2025   OVH SAS   -9,94 €) Tj T*
+(06/05/2025   URSSAF ILE DE FRANCE   -3 898,75 €) Tj T*
+(06/05/2025   TOTALENERGIES   -95,51 €) Tj T*
+(08/05/2025   AXA FRANCE IARD   -64,00 €) Tj T*
+(08/05/2025   BUREAU VALLEE   -80,08 €) Tj T*
+(08/05/2025   TRANSPORTS RAPIDES   -253,26 €) Tj T*
+(10/05/2025   Virement vers Épargne   -1 000,00 €) Tj T*
+(10/05/2025   Remise de chèque   +1 683,31 €) Tj T*
+(12/05/2025   IMPRIMERIE MODERNE   -565,37 €) Tj T*
+(12/05/2025   EDF ENTREPRISES   -151,83 €) Tj T*
+(13/05/2025   HOTEL IBIS LYON   -157,40 €) Tj T*
+(14/05/2025   SNCF CONNECT   -40,64 €) Tj T*
+(15/05/2025   BOULANGERIE MARTIN   +9 396,77 €) Tj T*
+(16/05/2025   SAS NOVA CONSEIL   +7 572,35 €) Tj T*
+(16/05/2025   Prélèvement BOULANGERIE MARTIN   +164,52 €) Tj T*
+(16/05/2025   TOTALENERGIES   -89,24 €) Tj T*
+(17/05/2025   GITHUB   -9,87 €) Tj T*
+(19/05/2025   CABINET LEROY AVOCATS   +564,71 €) Tj T*
+(19/05/2025   MONOPRIX   -29,28 €) Tj T*
+(20/05/2025   GITHUB   -10,23 €) Tj T*
+(20/05/2025   TRANSPORTS RAPIDES   -350,00 €) Tj T*
+(22/05/2025   GITHUB   -4,61 €) Tj T*
+(25/05/2025   OVH SAS   -24,12 €) Tj T*
+(29/05/2025   Salaire Jean MARTIN   -2 933,52 €) Tj T*
+(30/05/2025   ATELIER GIRAUD   +2 385,91 €) Tj T*
+(30/05/2025   Salaire Sophie BERNARD   -2 639,42 €) Tj T*
+(30/05/2025   Salaire Karim HADDAD   -2 413,92 €) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Title (Relevé 05-2025 Compte principal) /Producer (QontoSync faux serveur Qonto) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000002222 00000 n 
+trailer << /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+2325
+%%EOF

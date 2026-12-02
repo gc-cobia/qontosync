@@ -1,0 +1,79 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1848 >>
+stream
+BT
+/F1 10 Tf
+50 800 Td
+14 TL
+/F1 14 Tf
+(Relevé de compte — 02-2026) Tj T*
+/F1 10 Tf
+(QONTOSYNC LAB SAS — Compte principal) Tj T*
+(IBAN : FR76 1695 8000 0184 2100 0010 161   BIC : QNTOFRP1XXX) Tj T*
+(Solde au 01/02/2026 : 197 776,77 €) Tj T*
+(Total des crédits : 26 297,29 €   Total des débits : 11 765,46 €) Tj T*
+(Solde au 28/02/2026 : 212 308,60 €) Tj T*
+() Tj T*
+(01/02/2026   Qonto   -29,00 €) Tj T*
+(02/02/2026   MONOPRIX   -58,63 €) Tj T*
+(03/02/2026   SNCF CONNECT   -36,76 €) Tj T*
+(03/02/2026   MAIRIE DE LYON   +1 463,93 €) Tj T*
+(05/02/2026   SCI LES BUREAUX   -1 850,00 €) Tj T*
+(05/02/2026   GITHUB   -10,00 €) Tj T*
+(05/02/2026   HOTEL IBIS LYON   -136,57 €) Tj T*
+(06/02/2026   BUREAU VALLEE   -34,83 €) Tj T*
+(06/02/2026   Remise de chèque   +802,56 €) Tj T*
+(06/02/2026   BUREAU VALLEE   -25,84 €) Tj T*
+(07/02/2026   TOTALENERGIES   -80,08 €) Tj T*
+(07/02/2026   URSSAF ILE DE FRANCE   -4 105,66 €) Tj T*
+(09/02/2026   AXA FRANCE IARD   -64,00 €) Tj T*
+(11/02/2026   Virement vers Épargne   -1 000,00 €) Tj T*
+(11/02/2026   IMPRIMERIE MODERNE   -299,02 €) Tj T*
+(12/02/2026   SAS NOVA CONSEIL   +1 226,30 €) Tj T*
+(12/02/2026   SARL DUPONT BATIMENT   +5 161,07 €) Tj T*
+(13/02/2026   EDF ENTREPRISES   -152,05 €) Tj T*
+(13/02/2026   LE PETIT BISTRO PARIS   -75,64 €) Tj T*
+(17/02/2026   LE PETIT BISTRO PARIS   -46,39 €) Tj T*
+(17/02/2026   LE PETIT BISTRO PARIS   -84,62 €) Tj T*
+(19/02/2026   BOULANGERIE MARTIN   +6 423,24 €) Tj T*
+(20/02/2026   BOULANGERIE MARTIN   +6 914,52 €) Tj T*
+(20/02/2026   TOTALENERGIES   -73,37 €) Tj T*
+(22/02/2026   OVH SAS   -34,60 €) Tj T*
+(22/02/2026   MAIRIE DE LYON   +4 305,67 €) Tj T*
+(22/02/2026   BUREAU VALLEE   -84,47 €) Tj T*
+(25/02/2026   IMPRIMERIE MODERNE   -767,23 €) Tj T*
+(28/02/2026   TOTALENERGIES   -62,84 €) Tj T*
+(28/02/2026   Salaire Sophie BERNARD   -2 653,86 €) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Title (Relevé 02-2026 Compte principal) /Producer (QontoSync faux serveur Qonto) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000002243 00000 n 
+trailer << /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+2346
+%%EOF

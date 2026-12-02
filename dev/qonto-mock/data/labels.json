@@ -1,0 +1,22 @@
+[
+    {
+        "id": "ee4247ee-7bf6-4d5a-bda8-22ac3e089951",
+        "name": "Frais généraux",
+        "parent_id": null
+    },
+    {
+        "id": "9bc083f0-36e8-4144-b756-5d8b759f9930",
+        "name": "Projet Alpha",
+        "parent_id": null
+    },
+    {
+        "id": "b461207e-5240-4566-b66f-5b251560bf04",
+        "name": "Projet Beta",
+        "parent_id": null
+    },
+    {
+        "id": "4145cc4e-d303-49bb-ac5c-fd833adc6506",
+        "name": "Déplacements",
+        "parent_id": "ee4247ee-7bf6-4d5a-bda8-22ac3e089951"
+    }
+]

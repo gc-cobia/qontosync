@@ -28,6 +28,16 @@ LAB_DB_USER="dolibarr"
 MARIADB_PID="$RUN_DIR/mariadb.pid"
 PHP_PID="$RUN_DIR/php-server.pid"
 
+# Faux serveur de l'API Qonto (dev/qonto-mock/), branché par défaut : Dolibarr y passe par son proxy HTTPS
+MOCK_DIR="$DEV_DIR/qonto-mock"
+export QONTO_MOCK_HTTP_PORT="${QONTO_MOCK_HTTP_PORT:-8092}"
+export QONTO_MOCK_PROXY_PORT="${QONTO_MOCK_PROXY_PORT:-8093}"
+MOCK_CA="$MOCK_DIR/var/certs/ca.pem"
+# Certificats de confiance du serveur web : ceux du système plus l'autorité du faux serveur
+CA_BUNDLE="$RUN_DIR/ca-bundle.pem"
+# Mode retenu au dernier lancement (mock ou real)
+QONTO_MODE_FILE="$VAR_DIR/qonto-mode"
+
 # Un socket Unix est limité à 108 caractères : repli sur un chemin court si le dépôt est profond
 DB_SOCKET="$RUN_DIR/mariadb.sock"
 if [ "${#DB_SOCKET}" -gt 100 ]; then

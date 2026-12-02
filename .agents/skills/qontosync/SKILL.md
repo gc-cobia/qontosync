@@ -5,9 +5,10 @@ description: >-
   (auth, transactions, statements, webhooks, e-invoicing, OpenAPI schemas),
   checking Dolibarr core APIs/conventions, inspecting the EInvoicing module
   reference, bootstrapping and refreshing local dev references in dev/,
-  running local code checks (php -l, PHPStan, Biome for JS/CSS), or running
+  running local code checks (php -l, PHPStan, Biome for JS/CSS), running
   the module in the local test lab (dev/lab/: Dolibarr + EInvoicing +
-  QontoSync, no containers).
+  QontoSync, no containers), or calling the fake Qonto API server
+  (dev/qonto-mock/: emulated endpoints, fake data, error scenarios).
 ---
 
 # QontoSync Development & Local References
@@ -79,10 +80,32 @@ dev/lab/down.sh          # stop (data is kept in dev/lab/var/)
   curl -s -c "$J" -b "$J" -o /dev/null --data-urlencode "token=$T" -d "actionlogin=login&loginfunction=loginfunction&username=admin&password=admin" "$B/index.php"
   curl -s -b "$J" -o /dev/null -w "%{http_code}\n" "$B/custom/qontosync/reconciliation.php"
   ```
-- The lab has no Qonto credentials. Calls to the Qonto API need the user's sandbox slug, key and token, entered on the QontoSync setup page of the lab: ask for them, never write them in repository files.
+- **Qonto API in the lab: the fake server by default** (see next section). `up.sh` starts `dev/qonto-mock/`, points Dolibarr's proxy (`MAIN_PROXY_*`) at it, enters its credentials in QontoSync, creates the 3 bank accounts of the fake base (`QONTO-MAIN`, `QONTO-EPARG`, `QONTO-OLD`, matched by IBAN) and the 6 suppliers of its invoices, selects Qonto as EInvoicing PDP and imports received invoice lines as free lines. Reconciliation, statements, e-invoicing sync (UBL and Factur-X), reject and mark as paid then work with no real account. Production mode by default; tick sandbox in the QontoSync setup to use the sandbox host (same data, e-invoicing absent, like Qonto).
+- `dev/lab/up.sh --real-qonto` stops the fake server and removes its proxy and credentials: the real API is then used, with the user's credentials entered on the QontoSync setup page of the lab. Ask the user for them, never write them in repository files. Plain `up.sh` switches back.
+- Dolibarr checks the Qonto hostname with a DNS lookup before calling it (SSRF protection), so the lab needs DNS even with the fake server.
+- Run EInvoicing or module code from the CLI against the lab with the lab CA bundle: `dev/php/php -d curl.cainfo=dev/lab/var/run/ca-bundle.pem script.php` (the script requires `dev/lab/var/dolibarr/htdocs/master.inc.php`). EInvoicing sync: `(new Document($db))->cronSyncFlows()` from `/einvoicing/class/document.class.php`.
 - It runs the PHP of `dev/php/` (latest by default). To test the 8.2 minimum: `dev/setup/fetch-php.sh --version 8.2.30`, then `dev/lab/down.sh && dev/lab/up.sh` (this replaces the PHP used by the code checks too).
 - Stop the lab with `dev/lab/down.sh` when your task is done, unless the user wants it kept running.
 - Not available on arm64 (MariaDB publishes no arm64 Linux archive).
+
+## Fake Qonto API Server (`dev/qonto-mock/`)
+
+An emulation of the Qonto endpoints the module uses, built from the local docs (`dev/docs-qonto/`) and serving a committed, deterministic fake database. Use it to try API calls on the fly, to reproduce API errors, or through the lab. Pure PHP (`dev/php/php`), no dependency.
+
+```bash
+dev/qonto-mock/serve.sh start|stop|restart|status|run|reset|logs   # background server; `run` = foreground
+dev/checks/qonto-mock.sh      # conformance check: committed data = generator output, every endpoint and error
+                              # compared with the doc schemas and examples, HTTPS proxy (temporary server, free ports)
+dev/php/php dev/qonto-mock/generate.php   # rebuild dev/qonto-mock/data/ after changing the generator (needs dev/einvoicing/)
+```
+
+- **Credentials** in `dev/qonto-mock/data/credentials.json` (fake ones, committed): header `Authorization: <slug>:<secret_key>`, plus `X-Qonto-Staging-Token: <staging_token>` for the sandbox. Same data in production and sandbox; the sandbox has no e-invoicing (`/v2/einvoicing/settings` is 404, `e_invoicing` invoices are hidden).
+- **Direct port** `http://127.0.0.1:8092` (`QONTO_MOCK_HTTP_PORT`): production at `/v2/...`, sandbox at `/sandbox/v2/...`. Example: `curl -g -H "Authorization: qontosync-lab-4821:<secret_key>" "http://127.0.0.1:8092/v2/transactions?iban=FR7616958000018421000010161&per_page=5"` (`-g` keeps `[]` in parameters literal).
+- **Proxy port** `127.0.0.1:8093` (`QONTO_MOCK_PROXY_PORT`, 0 disables it): HTTPS proxy serving `thirdparty.qonto.com` and `thirdparty-sandbox.staging.qonto.co` with a certificate of a lab CA (`dev/qonto-mock/var/certs/ca.pem`, created on first start, never committed); other hosts are tunnelled untouched. This is how the lab reaches it without any change to the module: `curl --proxy http://127.0.0.1:8093 --cacert dev/qonto-mock/var/certs/ca.pem https://thirdparty.qonto.com/v2/organization ...`.
+- **Control routes** (direct port only): `GET /__mock/health`, `POST /__mock/reset` (undo writes, scenarios and request log; also done at every start), `GET /__mock/requests` (requests received), `POST /__mock/scenarios` with e.g. `{"method":"GET","path":"/v2/transactions*","status":503,"times":2}` (options: `mode`, `delay_ms`, `body`, `headers`) to make the next matching calls fail, `GET`/`DELETE /__mock/scenarios`.
+- **Data** (`dev/qonto-mock/data/`, fixed dates up to 2026-11-30): organization with 3 accounts (main, savings, closed), 766 transactions of every documented operation type and status (including pay later, financing installments, deferred card repayment, direct debit hold) with consistent balances, VAT, cashflow categories, labels and receipts, 50 monthly PDF statements, 213 attachments, 18 supplier invoices (14 e-invoices, 7 UBL and 7 Factur-X — the only formats Qonto distributes, never bare CII — all statuses, one UBL credit note; one invoice from an integration with `meta`). Writes (reject, mark as paid) go to `dev/qonto-mock/var/state/`, never to `data/`.
+- Behaviour follows the docs: pagination limits, filters, sorting, error codes and bodies, `X-Tyk-Trace-Id`, reject rules (AFNOR `declined_reason_code` required for French e-invoices, forbidden otherwise), mark-as-paid transitions, signed download URLs that expire. Fix the mock when it disagrees with the docs, then run `dev/checks/qonto-mock.sh`. `check.php` also requires every documented property in every object, replays each error example of the docs with identical JSON, and compares the 200 responses with the doc examples (keys and key order). Properties the docs return only in some cases are listed in `CONDITIONAL_PROPERTIES`, contradictions inside the docs in `KNOWN_DEVIATIONS`.
+- Log: `dev/qonto-mock/var/server.log` (one line per request, with mode and status).
 
 ## How to Use Each Reference
 

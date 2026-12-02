@@ -1,0 +1,77 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1743 >>
+stream
+BT
+/F1 10 Tf
+50 800 Td
+14 TL
+/F1 14 Tf
+(Relevé de compte — 11-2025) Tj T*
+/F1 10 Tf
+(QONTOSYNC LAB SAS — Compte principal) Tj T*
+(IBAN : FR76 1695 8000 0184 2100 0010 161   BIC : QNTOFRP1XXX) Tj T*
+(Solde au 01/11/2025 : 159 608,44 €) Tj T*
+(Total des crédits : 37 521,96 €   Total des débits : 16 822,54 €) Tj T*
+(Solde au 30/11/2025 : 180 307,86 €) Tj T*
+() Tj T*
+(03/11/2025   Qonto   -29,00 €) Tj T*
+(03/11/2025   OVH SAS   -47,77 €) Tj T*
+(04/11/2025   GITHUB   -19,07 €) Tj T*
+(04/11/2025   SARL DUPONT BATIMENT   +849,20 €) Tj T*
+(04/11/2025   GITHUB   -15,62 €) Tj T*
+(05/11/2025   SCI LES BUREAUX   -1 850,00 €) Tj T*
+(05/11/2025   MAIRIE DE LYON   +7 457,07 €) Tj T*
+(06/11/2025   URSSAF ILE DE FRANCE   -4 265,88 €) Tj T*
+(08/11/2025   BUREAU VALLEE   -119,92 €) Tj T*
+(08/11/2025   ATELIER GIRAUD   +3 370,98 €) Tj T*
+(09/11/2025   MONOPRIX   -24,97 €) Tj T*
+(09/11/2025   AXA FRANCE IARD   -64,00 €) Tj T*
+(10/11/2025   OVH SAS   -37,31 €) Tj T*
+(12/11/2025   Virement vers Épargne   -1 000,00 €) Tj T*
+(13/11/2025   EDF ENTREPRISES   -186,60 €) Tj T*
+(14/11/2025   SAS NOVA CONSEIL   +5 403,37 €) Tj T*
+(16/11/2025   Prélèvement BOULANGERIE MARTIN   +376,08 €) Tj T*
+(17/11/2025   OVH SAS   -38,85 €) Tj T*
+(17/11/2025   BOULANGERIE MARTIN   +6 405,19 €) Tj T*
+(21/11/2025   AMAZON EU SARL   -114,29 €) Tj T*
+(22/11/2025   SARL DUPONT BATIMENT   +7 386,56 €) Tj T*
+(23/11/2025   IMPRIMERIE MODERNE   -843,30 €) Tj T*
+(26/11/2025   SNCF CONNECT   -104,61 €) Tj T*
+(26/11/2025   NOTION LABS   -10,19 €) Tj T*
+(28/11/2025   Salaire Sophie BERNARD   -2 646,79 €) Tj T*
+(28/11/2025   MAIRIE DE LYON   +6 273,51 €) Tj T*
+(28/11/2025   Salaire Jean MARTIN   -2 977,14 €) Tj T*
+(29/11/2025   Salaire Karim HADDAD   -2 427,23 €) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Title (Relevé 11-2025 Compte principal) /Producer (QontoSync faux serveur Qonto) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000002138 00000 n 
+trailer << /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+2241
+%%EOF

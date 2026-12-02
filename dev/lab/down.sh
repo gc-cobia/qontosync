@@ -24,4 +24,6 @@ if pid_alive "$MARIADB_PID"; then
     done
 fi
 
+"$MOCK_DIR/serve.sh" stop
+
 echo "✅ Lab arrêté"

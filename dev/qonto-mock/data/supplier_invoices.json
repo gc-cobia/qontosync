@@ -1,0 +1,2071 @@
+[
+    {
+        "id": "01a1968d-3900-7d57-aab4-c24617fa3c3e",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "465d3b7b-14eb-4987-a61e-fa72317c0e60",
+        "self_invoice_id": null,
+        "issuer_name": "SCI LES BUREAUX",
+        "file_name": "01-loy-2026-11.facturx.pdf",
+        "invoice_number": "LOY-2026-11",
+        "supplier_name": "SCI LES BUREAUX",
+        "vat_number": "FR73411223340",
+        "tin_number": "411223340",
+        "description": "Loyer bureaux novembre 2026",
+        "total_amount": {
+            "value": "1850.00",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "1541.67",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "308.33",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "308.33",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-11-01",
+        "due_date": "2026-12-01",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "to_review",
+        "iban": "FR7630002703380159667147051",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-11-01T10:00:00.000Z",
+        "updated_at": "2026-11-01T10:00:00.000Z",
+        "attachment_id": "01a1968d-3989-73e1-92e6-c34deb895ea1",
+        "display_attachment_id": "01a1968d-3989-73e1-92e6-c34deb895ea1",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-11-01T10:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-11-01T10:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-11-01T10:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "465d3b7b-14eb-4987-a61e-fa72317c0e60",
+            "name": "SCI LES BUREAUX",
+            "iban": "FR7630002703380159667147051",
+            "tin": "411223340",
+            "vat_number": "FR73411223340",
+            "email": "factures@sci-les-bureaux.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": true,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "1850.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "SCI LES BUREAUX",
+            "tin": "411223340",
+            "vat_number": "FR73411223340",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "SCI LES BUREAUX",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "facturx"
+    },
+    {
+        "id": "01a1ab5d-9781-7114-9293-0f6b3a9f0f01",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "c5455ac7-4419-4bd5-80c5-b31ceec0d325",
+        "self_invoice_id": null,
+        "issuer_name": "OVH SAS",
+        "file_name": "02-fr56789012.ubl.xml",
+        "invoice_number": "FR56789012",
+        "supplier_name": "OVH SAS",
+        "vat_number": "FR22424761419",
+        "tin_number": "424761419",
+        "description": "Serveur VPS Elite",
+        "total_amount": {
+            "value": "49.16",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "40.97",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "8.19",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "8.19",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-11-05",
+        "due_date": "2026-12-05",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "to_review",
+        "iban": "FR7630066555010079480914685",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-11-05T11:00:00.000Z",
+        "updated_at": "2026-11-13T12:00:00.000Z",
+        "attachment_id": "01a1ab5d-99f7-754e-a7fb-cf9b64c3ab69",
+        "display_attachment_id": "01a1ab5d-97ff-7ade-adde-f44757e245c1",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-11-05T11:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-11-05T11:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-11-05T11:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "c5455ac7-4419-4bd5-80c5-b31ceec0d325",
+            "name": "OVH SAS",
+            "iban": "FR7630066555010079480914685",
+            "tin": "424761419",
+            "vat_number": "FR22424761419",
+            "email": "factures@ovh-sas.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": true,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "49.16",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "OVH SAS",
+            "tin": "424761419",
+            "vat_number": "FR22424761419",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "OVH SAS",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "ubl"
+    },
+    {
+        "id": "01a1cfa1-0a02-707d-bbe7-14f80f069d0f",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "f227cd24-1d3f-4274-922f-4ac8222cb27d",
+        "self_invoice_id": null,
+        "issuer_name": "AUDIT & CO EXPERTISE",
+        "file_name": "03-ac-2026-0311.facturx.pdf",
+        "invoice_number": "AC-2026-0311",
+        "supplier_name": "AUDIT & CO EXPERTISE",
+        "vat_number": "FR16502334451",
+        "tin_number": "502334451",
+        "description": "Mission de révision des comptes",
+        "total_amount": {
+            "value": "2040.00",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "1700.00",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "340.00",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "340.00",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-11-12",
+        "due_date": "2026-12-12",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "to_review",
+        "iban": "FR7630004551820112856616021",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-11-12T12:00:00.000Z",
+        "updated_at": "2026-11-18T14:00:00.000Z",
+        "attachment_id": "01a1cfa1-0ac3-797b-8772-fd431f8b81a1",
+        "display_attachment_id": "01a1cfa1-0ac3-797b-8772-fd431f8b81a1",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-11-12T12:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-11-12T12:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-11-12T12:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "f227cd24-1d3f-4274-922f-4ac8222cb27d",
+            "name": "AUDIT & CO EXPERTISE",
+            "iban": "FR7630004551820112856616021",
+            "tin": "502334451",
+            "vat_number": "FR16502334451",
+            "email": "factures@audit-co-expertise.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": true,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "2040.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "AUDIT & CO EXPERTISE",
+            "tin": "502334451",
+            "vat_number": "FR16502334451",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "AUDIT & CO EXPERTISE",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "facturx"
+    },
+    {
+        "id": "01a15e8c-1083-779f-af53-e7f028da36df",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "8c59fa74-fd64-4143-8dd4-b1125879ccc0",
+        "self_invoice_id": null,
+        "issuer_name": "IMPRIMERIE MODERNE",
+        "file_name": "04-im-26-1187.ubl.xml",
+        "invoice_number": "IM-26-1187",
+        "supplier_name": "IMPRIMERIE MODERNE",
+        "vat_number": "FR05388990012",
+        "tin_number": "388990012",
+        "description": "Flyers A5 quadri (x5000)",
+        "total_amount": {
+            "value": "670.80",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "559.00",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "111.80",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "111.80",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-10-21",
+        "due_date": "2026-11-20",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "awaiting_payment",
+        "iban": "FR7610907865300121377940053",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-10-21T13:00:00.000Z",
+        "updated_at": "2026-10-25T16:00:00.000Z",
+        "attachment_id": "01a15e8c-1321-7bfd-97f9-66c239b410cd",
+        "display_attachment_id": "01a15e8c-1118-7a73-b8ef-50b3d22fcece",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-10-21T13:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-10-21T13:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-10-21T13:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "8c59fa74-fd64-4143-8dd4-b1125879ccc0",
+            "name": "IMPRIMERIE MODERNE",
+            "iban": "FR7610907865300121377940053",
+            "tin": "388990012",
+            "vat_number": "FR05388990012",
+            "email": "factures@imprimerie-moderne.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": true,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "670.80",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "IMPRIMERIE MODERNE",
+            "tin": "388990012",
+            "vat_number": "FR05388990012",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "IMPRIMERIE MODERNE",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "ubl"
+    },
+    {
+        "id": "01a1eef5-0f04-7acd-b3ac-042acd81c0a0",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "8c59fa74-fd64-4143-8dd4-b1125879ccc0",
+        "self_invoice_id": null,
+        "issuer_name": "IMPRIMERIE MODERNE",
+        "file_name": "05-im-26-1201.ubl.xml",
+        "invoice_number": "IM-26-1201",
+        "supplier_name": "IMPRIMERIE MODERNE",
+        "vat_number": "FR05388990012",
+        "tin_number": "388990012",
+        "description": "Avoir sur flyers défectueux",
+        "total_amount": {
+            "value": "-114.00",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "-95.00",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "-19.00",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "-19.00",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-11-18",
+        "due_date": "2026-12-18",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "to_review",
+        "iban": "FR7610907865300121377940053",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-11-18T14:00:00.000Z",
+        "updated_at": "2026-11-18T18:00:00.000Z",
+        "attachment_id": "01a1eef5-102d-78b8-b6e7-938dc02ecdb6",
+        "display_attachment_id": "01a1eef5-0f9e-7726-afd2-d419b0a2157a",
+        "is_attachment_invoice": true,
+        "attachment_category": "CREDIT_NOTE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-11-18T14:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-11-18T14:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-11-18T14:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "8c59fa74-fd64-4143-8dd4-b1125879ccc0",
+            "name": "IMPRIMERIE MODERNE",
+            "iban": "FR7610907865300121377940053",
+            "tin": "388990012",
+            "vat_number": "FR05388990012",
+            "email": "factures@imprimerie-moderne.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": true,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "-114.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": true,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "IMPRIMERIE MODERNE",
+            "tin": "388990012",
+            "vat_number": "FR05388990012",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "IMPRIMERIE MODERNE",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "ubl"
+    },
+    {
+        "id": "01a0fd21-1985-7f57-ba99-75dc3ad84c42",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "edecc3f6-65d7-47d8-9366-a1e54694a117",
+        "self_invoice_id": null,
+        "issuer_name": "TRANSPORTS RAPIDES",
+        "file_name": "06-tr-2026-4410.facturx.pdf",
+        "invoice_number": "TR-2026-4410",
+        "supplier_name": "TRANSPORTS RAPIDES",
+        "vat_number": "FR12455667782",
+        "tin_number": "455667782",
+        "description": "Transport palettes Lyon-Paris",
+        "total_amount": {
+            "value": "756.00",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "630.00",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "126.00",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "126.00",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-10-02",
+        "due_date": "2026-11-01",
+        "payment_date": "2026-10-28",
+        "scheduled_date": null,
+        "status": "paid",
+        "iban": "FR7630003429570200821582971",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-10-02T15:00:00.000Z",
+        "updated_at": "2026-10-06T20:00:00.000Z",
+        "attachment_id": "01a0fd21-1cf8-7070-aba4-d28b4ab0ae4b",
+        "display_attachment_id": "01a0fd21-1cf8-7070-aba4-d28b4ab0ae4b",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-10-02T15:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-10-02T15:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-10-02T15:01:00.000Z"
+            },
+            {
+                "status_code": 212,
+                "reason": "paid",
+                "reason_message": "Facture encaissée",
+                "timestamp": "2026-10-06T20:00:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "edecc3f6-65d7-47d8-9366-a1e54694a117",
+            "name": "TRANSPORTS RAPIDES",
+            "iban": "FR7630003429570200821582971",
+            "tin": "455667782",
+            "vat_number": "FR12455667782",
+            "email": "factures@transports-rapides.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": false,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "0.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "TRANSPORTS RAPIDES",
+            "tin": "455667782",
+            "vat_number": "FR12455667782",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "TRANSPORTS RAPIDES",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "facturx"
+    },
+    {
+        "id": "01a1f9af-a406-70cb-bdb7-cc58b7bebc2c",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "c5455ac7-4419-4bd5-80c5-b31ceec0d325",
+        "self_invoice_id": null,
+        "issuer_name": "OVH SAS",
+        "file_name": "07-fr56789555.ubl.xml",
+        "invoice_number": "FR56789555",
+        "supplier_name": "OVH SAS",
+        "vat_number": "FR22424761419",
+        "tin_number": "424761419",
+        "description": "Stockage objet 1 To",
+        "total_amount": {
+            "value": "23.99",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "19.99",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "4.00",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "4.00",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-11-20",
+        "due_date": "2026-12-20",
+        "payment_date": null,
+        "scheduled_date": "2026-12-05",
+        "status": "scheduled",
+        "iban": "FR7630066555010079480914685",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-11-20T16:00:00.000Z",
+        "updated_at": "2026-11-27T22:00:00.000Z",
+        "attachment_id": "01a1f9af-a668-7157-9220-5c7f48774e09",
+        "display_attachment_id": "01a1f9af-a5a7-7e2c-9dfc-32cadf8bece6",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-11-20T16:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-11-20T16:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-11-20T16:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "c5455ac7-4419-4bd5-80c5-b31ceec0d325",
+            "name": "OVH SAS",
+            "iban": "FR7630066555010079480914685",
+            "tin": "424761419",
+            "vat_number": "FR22424761419",
+            "email": "factures@ovh-sas.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": false,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "23.99",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "OVH SAS",
+            "tin": "424761419",
+            "vat_number": "FR22424761419",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "OVH SAS",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "ubl"
+    },
+    {
+        "id": "01a14081-a287-7318-bc2a-462207312727",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "9b9cde5c-0461-4044-a8ab-b438c36d129a",
+        "self_invoice_id": null,
+        "issuer_name": "FOURNITURES PRO DIRECT",
+        "file_name": "08-fpd-7781.ubl.xml",
+        "invoice_number": "FPD-7781",
+        "supplier_name": "FOURNITURES PRO DIRECT",
+        "vat_number": "FR94522001130",
+        "tin_number": "522001130",
+        "description": "Ramettes papier A4",
+        "total_amount": {
+            "value": "462.48",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "385.40",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "77.08",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "77.08",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-10-15",
+        "due_date": "2026-11-14",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "rejected",
+        "iban": "FR7614445473080210877421460",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-10-15T17:00:00.000Z",
+        "updated_at": "2026-10-16T00:00:00.000Z",
+        "attachment_id": "01a14081-a573-772f-a58c-b525f88ff928",
+        "display_attachment_id": "01a14081-a5ac-77b2-b4e7-86030ce5f9b9",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-10-15T17:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-10-15T17:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-10-15T17:01:00.000Z"
+            },
+            {
+                "status_code": 210,
+                "reason": "CMD_ERR",
+                "reason_message": "Quantités non commandées",
+                "timestamp": "2026-10-16T00:00:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "9b9cde5c-0461-4044-a8ab-b438c36d129a",
+            "name": "FOURNITURES PRO DIRECT",
+            "iban": "FR7614445473080210877421460",
+            "tin": "522001130",
+            "vat_number": "FR94522001130",
+            "email": "factures@fournitures-pro-direct.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": false,
+            "reasons": null
+        },
+        "declined_note": "Quantités non commandées",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "0.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "FOURNITURES PRO DIRECT",
+            "tin": "522001130",
+            "vat_number": "FR94522001130",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "FOURNITURES PRO DIRECT",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "ubl"
+    },
+    {
+        "id": "01a18df7-f508-7b34-9c58-6505d2d2a53e",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "9b9cde5c-0461-4044-a8ab-b438c36d129a",
+        "self_invoice_id": null,
+        "issuer_name": "FOURNITURES PRO DIRECT",
+        "file_name": "09-fpd-7790.facturx.pdf",
+        "invoice_number": "FPD-7790",
+        "supplier_name": "FOURNITURES PRO DIRECT",
+        "vat_number": "FR94522001130",
+        "tin_number": "522001130",
+        "description": "Chaises de bureau",
+        "total_amount": {
+            "value": "453.60",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "378.00",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "75.60",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "75.60",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-10-30",
+        "due_date": "2026-11-29",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "discarded",
+        "iban": "FR7614445473080210877421460",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-10-30T18:00:00.000Z",
+        "updated_at": "2026-11-04T02:00:00.000Z",
+        "attachment_id": "01a18df7-f71a-77df-bf51-83fe64555e23",
+        "display_attachment_id": "01a18df7-f71a-77df-bf51-83fe64555e23",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-10-30T18:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-10-30T18:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-10-30T18:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "9b9cde5c-0461-4044-a8ab-b438c36d129a",
+            "name": "FOURNITURES PRO DIRECT",
+            "iban": "FR7614445473080210877421460",
+            "tin": "522001130",
+            "vat_number": "FR94522001130",
+            "email": "factures@fournitures-pro-direct.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": false,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "0.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "FOURNITURES PRO DIRECT",
+            "tin": "522001130",
+            "vat_number": "FR94522001130",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "FOURNITURES PRO DIRECT",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "facturx"
+    },
+    {
+        "id": "01999bfe-ef89-7139-95b4-f961d0468e5e",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "f227cd24-1d3f-4274-922f-4ac8222cb27d",
+        "self_invoice_id": null,
+        "issuer_name": "AUDIT & CO EXPERTISE",
+        "file_name": "10-ac-2025-0907.facturx.pdf",
+        "invoice_number": "AC-2025-0907",
+        "supplier_name": "AUDIT & CO EXPERTISE",
+        "vat_number": "FR16502334451",
+        "tin_number": "502334451",
+        "description": "Accompagnement création filiale",
+        "total_amount": {
+            "value": "2760.00",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "2300.00",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "460.00",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "460.00",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2025-09-30",
+        "due_date": "2025-10-30",
+        "payment_date": "2025-10-20",
+        "scheduled_date": null,
+        "status": "archived",
+        "iban": "FR7630004551820112856616021",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2025-09-30T19:00:00.000Z",
+        "updated_at": "2025-10-03T04:00:00.000Z",
+        "attachment_id": "01999bfe-f309-70cd-bba9-50d0189da748",
+        "display_attachment_id": "01999bfe-f309-70cd-bba9-50d0189da748",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2025-09-30T19:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2025-09-30T19:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2025-09-30T19:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "f227cd24-1d3f-4274-922f-4ac8222cb27d",
+            "name": "AUDIT & CO EXPERTISE",
+            "iban": "FR7630004551820112856616021",
+            "tin": "502334451",
+            "vat_number": "FR16502334451",
+            "email": "factures@audit-co-expertise.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": false,
+            "unarchive": true,
+            "pay": false,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "2760.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "AUDIT & CO EXPERTISE",
+            "tin": "502334451",
+            "vat_number": "FR16502334451",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "AUDIT & CO EXPERTISE",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "facturx"
+    },
+    {
+        "id": "01a2144b-2a0a-7f23-95dc-ba21c2a481f5",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "edecc3f6-65d7-47d8-9366-a1e54694a117",
+        "self_invoice_id": null,
+        "issuer_name": "TRANSPORTS RAPIDES",
+        "file_name": "11-tr-2026-4589.ubl.xml",
+        "invoice_number": "TR-2026-4589",
+        "supplier_name": "TRANSPORTS RAPIDES",
+        "vat_number": "FR12455667782",
+        "tin_number": "455667782",
+        "description": "Course express",
+        "total_amount": {
+            "value": "136.80",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "114.00",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "22.80",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "22.80",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-11-25",
+        "due_date": "2026-12-25",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "to_approve",
+        "iban": "FR7630003429570200821582971",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-11-25T20:00:00.000Z",
+        "updated_at": "2026-11-30T18:00:00.000Z",
+        "attachment_id": "01a2144b-2dcb-73b1-9192-d94b5663cd64",
+        "display_attachment_id": "01a2144b-2ace-712a-aa57-ab054c092a8e",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-11-25T20:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-11-25T20:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-11-25T20:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "edecc3f6-65d7-47d8-9366-a1e54694a117",
+            "name": "TRANSPORTS RAPIDES",
+            "iban": "FR7630003429570200821582971",
+            "tin": "455667782",
+            "vat_number": "FR12455667782",
+            "email": "factures@transports-rapides.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": false,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": {
+            "approver_ids": [
+                "017835cc-d680-7e84-bd59-8922967561fe"
+            ],
+            "supplier_invoice_request_id": null,
+            "verified_by": null,
+            "last_approved_by": null
+        },
+        "payable_amount": {
+            "value": "136.80",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "TRANSPORTS RAPIDES",
+            "tin": "455667782",
+            "vat_number": "FR12455667782",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "TRANSPORTS RAPIDES",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "ubl"
+    },
+    {
+        "id": "01a21ece-d08b-7d8a-a413-923071e2c854",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "9b9cde5c-0461-4044-a8ab-b438c36d129a",
+        "self_invoice_id": null,
+        "issuer_name": "FOURNITURES PRO DIRECT",
+        "file_name": "12-fpd-7802.ubl.xml",
+        "invoice_number": "FPD-7802",
+        "supplier_name": "FOURNITURES PRO DIRECT",
+        "vat_number": "FR94522001130",
+        "tin_number": "522001130",
+        "description": "Fournitures diverses",
+        "total_amount": {
+            "value": "130.24",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "123.45",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "6.79",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "6.79",
+                    "currency": "EUR"
+                },
+                "tax_rate": "5.5"
+            }
+        ],
+        "issue_date": "2026-11-27",
+        "due_date": "2026-12-27",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "to_review",
+        "iban": "FR7614445473080210877421460",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-11-27T21:00:00.000Z",
+        "updated_at": "2026-11-30T18:00:00.000Z",
+        "attachment_id": "01a21ece-d35a-788d-8af5-1d05c998ceac",
+        "display_attachment_id": "01a21ece-d3ca-7461-a597-194e6fa24376",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-11-27T21:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-11-27T21:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-11-27T21:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "9b9cde5c-0461-4044-a8ab-b438c36d129a",
+            "name": "FOURNITURES PRO DIRECT",
+            "iban": "FR7614445473080210877421460",
+            "tin": "522001130",
+            "vat_number": "FR94522001130",
+            "email": "factures@fournitures-pro-direct.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": true,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "130.24",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "FOURNITURES PRO DIRECT",
+            "tin": "522001130",
+            "vat_number": "FR94522001130",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "FOURNITURES PRO DIRECT",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "ubl"
+    },
+    {
+        "id": "01a0f97b-430c-763a-a862-00b7051e76c8",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "465d3b7b-14eb-4987-a61e-fa72317c0e60",
+        "self_invoice_id": null,
+        "issuer_name": "SCI LES BUREAUX",
+        "file_name": "13-loy-2026-10.facturx.pdf",
+        "invoice_number": "LOY-2026-10",
+        "supplier_name": "SCI LES BUREAUX",
+        "vat_number": "FR73411223340",
+        "tin_number": "411223340",
+        "description": "Loyer bureaux octobre 2026",
+        "total_amount": {
+            "value": "1850.00",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "1541.67",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "308.33",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "308.33",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-10-01",
+        "due_date": "2026-10-31",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "pending",
+        "iban": "FR7630002703380159667147051",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-10-01T22:00:00.000Z",
+        "updated_at": "2026-10-04T10:00:00.000Z",
+        "attachment_id": "01a0f97b-4404-7556-afa2-a533362ba7e0",
+        "display_attachment_id": "01a0f97b-4404-7556-afa2-a533362ba7e0",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-10-01T22:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-10-01T22:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-10-01T22:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "465d3b7b-14eb-4987-a61e-fa72317c0e60",
+            "name": "SCI LES BUREAUX",
+            "iban": "FR7630002703380159667147051",
+            "tin": "411223340",
+            "vat_number": "FR73411223340",
+            "email": "factures@sci-les-bureaux.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": false,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "1850.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "SCI LES BUREAUX",
+            "tin": "411223340",
+            "vat_number": "FR73411223340",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "SCI LES BUREAUX",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "facturx"
+    },
+    {
+        "id": "01a22463-098d-7c4d-a2c0-4e09a2e6fea9",
+        "is_einvoice": true,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "8c59fa74-fd64-4143-8dd4-b1125879ccc0",
+        "self_invoice_id": null,
+        "issuer_name": "IMPRIMERIE MODERNE",
+        "file_name": "14-im-26-1210.facturx.pdf",
+        "invoice_number": "IM-26-1210",
+        "supplier_name": "IMPRIMERIE MODERNE",
+        "vat_number": "FR05388990012",
+        "tin_number": "388990012",
+        "description": "Cartes de visite",
+        "total_amount": {
+            "value": "54.00",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "45.00",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "9.00",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "9.00",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-11-28",
+        "due_date": "2026-12-28",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "to_review",
+        "iban": "FR7610907865300121377940053",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "e_invoicing",
+        "source": "e_invoicing",
+        "created_at": "2026-11-28T23:00:00.000Z",
+        "updated_at": "2026-11-30T12:00:00.000Z",
+        "attachment_id": "01a22463-0d57-7d47-8a33-395ebac9654d",
+        "display_attachment_id": "01a22463-0d57-7d47-8a33-395ebac9654d",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-11-28T23:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": [
+            {
+                "status_code": 202,
+                "reason": "received",
+                "reason_message": "Facture reçue",
+                "timestamp": "2026-11-28T23:00:00.000Z"
+            },
+            {
+                "status_code": 203,
+                "reason": "made_available",
+                "reason_message": "Facture mise à disposition",
+                "timestamp": "2026-11-28T23:01:00.000Z"
+            }
+        ],
+        "supplier_snapshot": {
+            "id": "8c59fa74-fd64-4143-8dd4-b1125879ccc0",
+            "name": "IMPRIMERIE MODERNE",
+            "iban": "FR7610907865300121377940053",
+            "tin": "388990012",
+            "vat_number": "FR05388990012",
+            "email": "factures@imprimerie-moderne.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": true,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "54.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": {
+            "name": "QONTOSYNC LAB SAS",
+            "tin": "912345675",
+            "vat_number": "FR65912345675",
+            "address": null
+        },
+        "seller": {
+            "name": "IMPRIMERIE MODERNE",
+            "tin": "388990012",
+            "vat_number": "FR05388990012",
+            "address": null
+        },
+        "payment_means": [
+            {
+                "payee_name": "IMPRIMERIE MODERNE",
+                "type": "transfer",
+                "code": "58"
+            }
+        ],
+        "_format": "facturx"
+    },
+    {
+        "id": "01a1bd9a-c80e-7d2d-bfea-118cd047af78",
+        "is_einvoice": false,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "f227cd24-1d3f-4274-922f-4ac8222cb27d",
+        "self_invoice_id": null,
+        "issuer_name": "AUDIT & CO EXPERTISE",
+        "file_name": "15-note-2026-11.pdf",
+        "invoice_number": "NOTE-2026-11",
+        "supplier_name": "AUDIT & CO EXPERTISE",
+        "vat_number": "FR16502334451",
+        "tin_number": "502334451",
+        "description": "Note d'honoraires",
+        "total_amount": {
+            "value": "720.00",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "600.00",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "120.00",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "120.00",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-11-08",
+        "due_date": "2026-12-08",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "to_review",
+        "iban": "FR7630004551820112856616021",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "email",
+        "source": "email_forward",
+        "created_at": "2026-11-09T00:00:00.000Z",
+        "updated_at": "2026-11-10T14:00:00.000Z",
+        "attachment_id": "01a1bd9a-c962-7d46-8ea7-eaeb7efe0c05",
+        "display_attachment_id": "01a1bd9a-c962-7d46-8ea7-eaeb7efe0c05",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-11-09T00:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": null,
+        "supplier_snapshot": {
+            "id": "f227cd24-1d3f-4274-922f-4ac8222cb27d",
+            "name": "AUDIT & CO EXPERTISE",
+            "iban": "FR7630004551820112856616021",
+            "tin": "502334451",
+            "vat_number": "FR16502334451",
+            "email": "factures@audit-co-expertise.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": true,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "720.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": null,
+        "seller": null,
+        "payment_means": [],
+        "_format": "pdf"
+    },
+    {
+        "id": "01a002ee-ce8f-7f40-8908-c394d4842156",
+        "is_einvoice": false,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "edecc3f6-65d7-47d8-9366-a1e54694a117",
+        "self_invoice_id": null,
+        "issuer_name": "TRANSPORTS RAPIDES",
+        "file_name": "16-tr-2026-3990.pdf",
+        "invoice_number": "TR-2026-3990",
+        "supplier_name": "TRANSPORTS RAPIDES",
+        "vat_number": "FR12455667782",
+        "tin_number": "455667782",
+        "description": "Transport",
+        "total_amount": {
+            "value": "372.00",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "310.00",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "62.00",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "62.00",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-08-14",
+        "due_date": "2026-09-13",
+        "payment_date": "2026-09-01",
+        "scheduled_date": null,
+        "status": "paid",
+        "iban": "FR7630003429570200821582971",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "direct_upload",
+        "source": "generic_upload",
+        "created_at": "2026-08-15T01:00:00.000Z",
+        "updated_at": "2026-08-18T16:00:00.000Z",
+        "attachment_id": "01a002ee-d04a-7cf1-a9db-8f80de8dc6be",
+        "display_attachment_id": "01a002ee-d04a-7cf1-a9db-8f80de8dc6be",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-08-15T01:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": null,
+        "supplier_snapshot": {
+            "id": "edecc3f6-65d7-47d8-9366-a1e54694a117",
+            "name": "TRANSPORTS RAPIDES",
+            "iban": "FR7630003429570200821582971",
+            "tin": "455667782",
+            "vat_number": "FR12455667782",
+            "email": "factures@transports-rapides.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": false,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "0.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": null,
+        "seller": null,
+        "payment_means": [],
+        "_format": "pdf"
+    },
+    {
+        "id": "01a19f22-7d10-7a8d-9e78-ca07030cbe59",
+        "is_einvoice": false,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "c5455ac7-4419-4bd5-80c5-b31ceec0d325",
+        "self_invoice_id": null,
+        "issuer_name": "OVH SAS",
+        "file_name": "17-fr56780001.pdf",
+        "invoice_number": "FR56780001",
+        "supplier_name": "OVH SAS",
+        "vat_number": "FR22424761419",
+        "tin_number": "424761419",
+        "description": "Licence Microsoft 365",
+        "total_amount": {
+            "value": "63.00",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "52.50",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "10.50",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "10.50",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-11-02",
+        "due_date": "2026-12-02",
+        "payment_date": null,
+        "scheduled_date": null,
+        "status": "awaiting_payment",
+        "iban": "FR7630066555010079480914685",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "direct_upload",
+        "source": "supplier_invoices",
+        "created_at": "2026-11-03T02:00:00.000Z",
+        "updated_at": "2026-11-06T18:00:00.000Z",
+        "attachment_id": "01a19f22-806d-7cf7-9c50-788f6c1165f2",
+        "display_attachment_id": "01a19f22-806d-7cf7-9c50-788f6c1165f2",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-11-03T02:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": null,
+        "supplier_snapshot": {
+            "id": "c5455ac7-4419-4bd5-80c5-b31ceec0d325",
+            "name": "OVH SAS",
+            "iban": "FR7630066555010079480914685",
+            "tin": "424761419",
+            "vat_number": "FR22424761419",
+            "email": "factures@ovh-sas.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": true,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "63.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": null,
+        "seller": null,
+        "payment_means": [],
+        "_format": "pdf"
+    },
+    {
+        "id": "01a11e9a-6f91-7f4a-b8ed-d8f5d9c7b21c",
+        "is_einvoice": false,
+        "has_discrepancies": false,
+        "has_duplicates": false,
+        "organization_id": "01783528-0b00-7172-9f2e-2f23decea549",
+        "supplier_id": "9b9cde5c-0461-4044-a8ab-b438c36d129a",
+        "self_invoice_id": null,
+        "issuer_name": "FOURNITURES PRO DIRECT",
+        "file_name": "18-amz-fr-2026-55821.pdf",
+        "invoice_number": "AMZ-FR-2026-55821",
+        "supplier_name": "FOURNITURES PRO DIRECT",
+        "vat_number": "FR94522001130",
+        "tin_number": "522001130",
+        "description": "Station d'accueil USB-C",
+        "total_amount": {
+            "value": "199.80",
+            "currency": "EUR"
+        },
+        "total_amount_excluding_taxes": {
+            "value": "166.50",
+            "currency": "EUR"
+        },
+        "total_tax_amount": {
+            "value": "33.30",
+            "currency": "EUR"
+        },
+        "taxes": [
+            {
+                "tax_amount": {
+                    "value": "33.30",
+                    "currency": "EUR"
+                },
+                "tax_rate": "20"
+            }
+        ],
+        "issue_date": "2026-10-08",
+        "due_date": "2026-11-07",
+        "payment_date": "2026-10-08",
+        "scheduled_date": null,
+        "status": "paid",
+        "iban": "FR7614445473080210877421460",
+        "initiator_id": "01783595-e800-7bd7-b657-5d79b59c4a85",
+        "source_type": "direct_upload",
+        "source": "integration",
+        "created_at": "2026-10-09T03:00:00.000Z",
+        "updated_at": "2026-10-18T20:00:00.000Z",
+        "attachment_id": "01a11e9a-6f8a-72d7-b3d3-dedde73eac77",
+        "display_attachment_id": "01a11e9a-6f8a-72d7-b3d3-dedde73eac77",
+        "is_attachment_invoice": true,
+        "attachment_category": "INVOICE",
+        "is_attachment_non_financial": false,
+        "analyzed_at": "2026-10-09T03:02:00.000Z",
+        "matched_transactions_ids": [],
+        "matched_transactions": [],
+        "transfer_ids": [],
+        "request_transfer": null,
+        "einvoicing_lifecycle_events": null,
+        "meta": {
+            "integration_type": "amazon",
+            "connector": "amazon_business",
+            "accounting_recorded_at": "2026-10-09T07:30:00.000Z",
+            "accounting_recorded_source": "regate"
+        },
+        "supplier_snapshot": {
+            "id": "9b9cde5c-0461-4044-a8ab-b438c36d129a",
+            "name": "FOURNITURES PRO DIRECT",
+            "iban": "FR7614445473080210877421460",
+            "tin": "522001130",
+            "vat_number": "FR94522001130",
+            "email": "factures@fournitures-pro-direct.example",
+            "currency": "EUR",
+            "status": "active"
+        },
+        "available_actions": {
+            "delete": true,
+            "archive": true,
+            "unarchive": false,
+            "pay": false,
+            "reasons": null
+        },
+        "declined_note": "",
+        "approval_workflow": null,
+        "payable_amount": {
+            "value": "0.00",
+            "currency": "EUR"
+        },
+        "total_amount_credit_notes": null,
+        "is_credit_note": false,
+        "has_suggested_credit_notes": false,
+        "related_invoices": [],
+        "suggested_transactions": [],
+        "buyer": null,
+        "seller": null,
+        "payment_means": [],
+        "_format": "pdf"
+    }
+]

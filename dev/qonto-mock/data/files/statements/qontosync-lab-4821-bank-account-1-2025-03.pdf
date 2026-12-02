@@ -1,0 +1,83 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 2043 >>
+stream
+BT
+/F1 10 Tf
+50 800 Td
+14 TL
+/F1 14 Tf
+(Relevé de compte — 03-2025) Tj T*
+/F1 10 Tf
+(QONTOSYNC LAB SAS — Compte principal) Tj T*
+(IBAN : FR76 1695 8000 0184 2100 0010 161   BIC : QNTOFRP1XXX) Tj T*
+(Solde au 01/03/2025 : 85 842,29 €) Tj T*
+(Total des crédits : 41 907,55 €   Total des débits : 21 950,89 €) Tj T*
+(Solde au 31/03/2025 : 105 798,95 €) Tj T*
+() Tj T*
+(02/03/2025   Qonto   -29,00 €) Tj T*
+(03/03/2025   NOTION LABS   -11,55 €) Tj T*
+(04/03/2025   OVH SAS   -9,91 €) Tj T*
+(05/03/2025   SCI LES BUREAUX   -1 850,00 €) Tj T*
+(07/03/2025   URSSAF ILE DE FRANCE   -4 270,92 €) Tj T*
+(08/03/2025   CABINET LEROY AVOCATS   +9 046,41 €) Tj T*
+(09/03/2025   NOTION LABS   -11,42 €) Tj T*
+(09/03/2025   MONOPRIX   -28,40 €) Tj T*
+(09/03/2025   BOULANGERIE MARTIN   +1 179,10 €) Tj T*
+(09/03/2025   AXA FRANCE IARD   -64,00 €) Tj T*
+(10/03/2025   Virement vers Épargne   -1 000,00 €) Tj T*
+(11/03/2025   AMAZON EU SARL   -126,49 €) Tj T*
+(12/03/2025   TOTALENERGIES   -54,15 €) Tj T*
+(13/03/2025   EDF ENTREPRISES   -145,18 €) Tj T*
+(13/03/2025   SARL DUPONT BATIMENT   +4 070,25 €) Tj T*
+(14/03/2025   SAS NOVA CONSEIL   +4 700,90 €) Tj T*
+(16/03/2025   SARL DUPONT BATIMENT   +7 233,94 €) Tj T*
+(16/03/2025   TOTALENERGIES   -56,24 €) Tj T*
+(16/03/2025   IMPRIMERIE MODERNE   -755,54 €) Tj T*
+(17/03/2025   TRANSPORTS RAPIDES   -270,38 €) Tj T*
+(17/03/2025   LE PETIT BISTRO PARIS   -86,68 €) Tj T*
+(18/03/2025   AMAZON EU SARL   -107,38 €) Tj T*
+(21/03/2025   Remise de chèque   +563,39 €) Tj T*
+(21/03/2025   GITHUB   -20,55 €) Tj T*
+(21/03/2025   DGFIP TVA   -4 046,61 €) Tj T*
+(24/03/2025   IMPRIMERIE MODERNE   -896,63 €) Tj T*
+(25/03/2025   MONOPRIX   -13,88 €) Tj T*
+(27/03/2025   SARL DUPONT BATIMENT   +7 101,33 €) Tj T*
+(27/03/2025   OVH SAS   -34,22 €) Tj T*
+(28/03/2025   Salaire Sophie BERNARD   -2 617,21 €) Tj T*
+(28/03/2025   Salaire Jean MARTIN   -3 010,86 €) Tj T*
+(29/03/2025   Salaire Karim HADDAD   -2 428,76 €) Tj T*
+(29/03/2025   CABINET LEROY AVOCATS   +8 012,23 €) Tj T*
+(30/03/2025   GITHUB   -4,93 €) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Title (Relevé 03-2025 Compte principal) /Producer (QontoSync faux serveur Qonto) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000002438 00000 n 
+trailer << /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+2541
+%%EOF

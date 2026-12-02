@@ -1,0 +1,652 @@
+[
+    {
+        "id": "0194bf73-6b80-7328-bf09-057db33610a5",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "01-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-01.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2511,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-01.pdf"
+        },
+        "_opening_cents": 5250000,
+        "_closing_cents": 6446066
+    },
+    {
+        "id": "01954fa5-7b80-7060-bc8f-9d37e3f789d5",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "02-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-02.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2466,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-02.pdf"
+        },
+        "_opening_cents": 6446066,
+        "_closing_cents": 8584229
+    },
+    {
+        "id": "0195ef4a-9f80-7fec-befb-7b437ae60f7b",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "03-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-03.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2757,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-03.pdf"
+        },
+        "_opening_cents": 8584229,
+        "_closing_cents": 10579895
+    },
+    {
+        "id": "019689c9-6780-7ba8-bf89-08cb039551e8",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "04-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-04.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2544,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-04.pdf"
+        },
+        "_opening_cents": 10579895,
+        "_closing_cents": 11939612
+    },
+    {
+        "id": "0197296e-8b80-7099-89a9-792c048922f4",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "05-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-05.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2541,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-05.pdf"
+        },
+        "_opening_cents": 11939612,
+        "_closing_cents": 12443720
+    },
+    {
+        "id": "0197c3ed-5380-7711-945c-a28639aafec2",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "06-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-06.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2687,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-06.pdf"
+        },
+        "_opening_cents": 12443720,
+        "_closing_cents": 13245332
+    },
+    {
+        "id": "01986392-7780-70cc-a6ab-e3f1cb67c299",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "07-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-07.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2453,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-07.pdf"
+        },
+        "_opening_cents": 13245332,
+        "_closing_cents": 14106643
+    },
+    {
+        "id": "01990337-9b80-7d8f-91f6-850c8c97c432",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "08-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-08.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2575,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-08.pdf"
+        },
+        "_opening_cents": 14106643,
+        "_closing_cents": 14772560
+    },
+    {
+        "id": "01999db6-6380-769b-ba3c-09a97fcfa0f8",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "09-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-09.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2650,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-09.pdf"
+        },
+        "_opening_cents": 14772560,
+        "_closing_cents": 15125949
+    },
+    {
+        "id": "019a3d5b-8780-7539-9c9e-dbd8efd299ae",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "10-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-10.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2771,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-10.pdf"
+        },
+        "_opening_cents": 15125949,
+        "_closing_cents": 15960844
+    },
+    {
+        "id": "019ad7da-4f80-766f-a733-4939bb57d451",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "11-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-11.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2457,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-11.pdf"
+        },
+        "_opening_cents": 15960844,
+        "_closing_cents": 18030786
+    },
+    {
+        "id": "019b777f-7380-7c4d-bbc3-eaa0ef09ce5c",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "12-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-12.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2645,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2025-12.pdf"
+        },
+        "_opening_cents": 18030786,
+        "_closing_cents": 18833025
+    },
+    {
+        "id": "019c1724-9780-7a37-adfe-c95870f0bbea",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "01-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-01.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2537,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2026-01.pdf"
+        },
+        "_opening_cents": 18833025,
+        "_closing_cents": 19777677
+    },
+    {
+        "id": "019ca756-a780-7722-8a9b-eb23977a81c6",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "02-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-02.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2562,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2026-02.pdf"
+        },
+        "_opening_cents": 19777677,
+        "_closing_cents": 21230860
+    },
+    {
+        "id": "019d46fb-cb80-72e6-9e5f-303387e421ec",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "03-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-03.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2860,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2026-03.pdf"
+        },
+        "_opening_cents": 21230860,
+        "_closing_cents": 22398924
+    },
+    {
+        "id": "019de17a-9380-7bf6-a9d3-b60ef4524278",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "04-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-04.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2826,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2026-04.pdf"
+        },
+        "_opening_cents": 22398924,
+        "_closing_cents": 24417038
+    },
+    {
+        "id": "019e811f-b780-78f3-94af-fe169865d7a2",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "05-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-05.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2485,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2026-05.pdf"
+        },
+        "_opening_cents": 24417038,
+        "_closing_cents": 24470544
+    },
+    {
+        "id": "019f1b9e-7f80-7a54-ad6d-8d1b6fa8585a",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "06-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-06.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2890,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2026-06.pdf"
+        },
+        "_opening_cents": 24470544,
+        "_closing_cents": 26124236
+    },
+    {
+        "id": "019fbb43-a380-71a2-b8e9-0852fdf3e28b",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "07-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-07.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2379,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2026-07.pdf"
+        },
+        "_opening_cents": 26124236,
+        "_closing_cents": 26124803
+    },
+    {
+        "id": "01a05ae8-c780-72f0-a66f-1ae8570a5997",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "08-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-08.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2639,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2026-08.pdf"
+        },
+        "_opening_cents": 26124803,
+        "_closing_cents": 27067052
+    },
+    {
+        "id": "01a0f567-8f80-70cc-a5b3-1b5c5e406335",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "09-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-09.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2724,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2026-09.pdf"
+        },
+        "_opening_cents": 27067052,
+        "_closing_cents": 27627625
+    },
+    {
+        "id": "01a1950c-b380-7307-9092-799bdf369947",
+        "bank_account_id": "01783a4e-6700-7d2b-8e0e-86e81fd73b44",
+        "period": "10-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-10.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 2733,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-1-2026-10.pdf"
+        },
+        "_opening_cents": 27627625,
+        "_closing_cents": 29111505
+    },
+    {
+        "id": "0194bf73-6b81-7403-9f8a-d63c6fdc4d43",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "01-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-01.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-01.pdf"
+        },
+        "_opening_cents": 2000000,
+        "_closing_cents": 2100000
+    },
+    {
+        "id": "01954fa5-7b81-787a-8d5c-7270c89e0297",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "02-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-02.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-02.pdf"
+        },
+        "_opening_cents": 2100000,
+        "_closing_cents": 2200000
+    },
+    {
+        "id": "0195ef4a-9f81-743a-8679-4d441b95104e",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "03-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-03.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1163,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-03.pdf"
+        },
+        "_opening_cents": 2200000,
+        "_closing_cents": 2306354
+    },
+    {
+        "id": "019689c9-6781-7c6f-8063-3a47c6018b87",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "04-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-04.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-04.pdf"
+        },
+        "_opening_cents": 2306354,
+        "_closing_cents": 2406354
+    },
+    {
+        "id": "0197296e-8b81-7943-a687-5b91e8b9deff",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "05-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-05.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-05.pdf"
+        },
+        "_opening_cents": 2406354,
+        "_closing_cents": 2506354
+    },
+    {
+        "id": "0197c3ed-5381-7f4e-aae6-7119a632b898",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "06-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-06.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1163,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-06.pdf"
+        },
+        "_opening_cents": 2506354,
+        "_closing_cents": 2610987
+    },
+    {
+        "id": "01986392-7781-7470-bcc1-176fc8b97b16",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "07-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-07.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-07.pdf"
+        },
+        "_opening_cents": 2610987,
+        "_closing_cents": 2710987
+    },
+    {
+        "id": "01990337-9b81-7613-9c4d-ddc3dc4065df",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "08-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-08.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-08.pdf"
+        },
+        "_opening_cents": 2710987,
+        "_closing_cents": 2810987
+    },
+    {
+        "id": "01999db6-6381-77aa-87a5-1805c2c8e729",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "09-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-09.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1163,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-09.pdf"
+        },
+        "_opening_cents": 2810987,
+        "_closing_cents": 2917985
+    },
+    {
+        "id": "019a3d5b-8781-7de0-ae39-17704589a03e",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "10-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-10.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-10.pdf"
+        },
+        "_opening_cents": 2917985,
+        "_closing_cents": 3017985
+    },
+    {
+        "id": "019ad7da-4f81-7603-b6aa-03e82304b51d",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "11-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-11.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-11.pdf"
+        },
+        "_opening_cents": 3017985,
+        "_closing_cents": 3117985
+    },
+    {
+        "id": "019b777f-7381-7821-8e67-fb2bf139778d",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "12-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-12.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1163,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2025-12.pdf"
+        },
+        "_opening_cents": 3117985,
+        "_closing_cents": 3224936
+    },
+    {
+        "id": "019c1724-9781-71ff-b122-42bebd58d06a",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "01-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-01.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2026-01.pdf"
+        },
+        "_opening_cents": 3224936,
+        "_closing_cents": 3324936
+    },
+    {
+        "id": "019ca756-a781-736b-9f87-9ca648df85fc",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "02-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-02.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2026-02.pdf"
+        },
+        "_opening_cents": 3324936,
+        "_closing_cents": 3424936
+    },
+    {
+        "id": "019d46fb-cb81-79ef-aa35-512311acf792",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "03-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-03.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1163,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2026-03.pdf"
+        },
+        "_opening_cents": 3424936,
+        "_closing_cents": 3533323
+    },
+    {
+        "id": "019de17a-9381-736f-b588-8489a157afee",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "04-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-04.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2026-04.pdf"
+        },
+        "_opening_cents": 3533323,
+        "_closing_cents": 3633323
+    },
+    {
+        "id": "019e811f-b781-7c73-9980-c77ba35a8d76",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "05-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-05.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2026-05.pdf"
+        },
+        "_opening_cents": 3633323,
+        "_closing_cents": 3733323
+    },
+    {
+        "id": "019f1b9e-7f81-7a23-ba80-db2bf9002c80",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "06-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-06.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1163,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2026-06.pdf"
+        },
+        "_opening_cents": 3733323,
+        "_closing_cents": 3839668
+    },
+    {
+        "id": "019fbb43-a381-7074-824b-e1889df0b216",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "07-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-07.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2026-07.pdf"
+        },
+        "_opening_cents": 3839668,
+        "_closing_cents": 3939668
+    },
+    {
+        "id": "01a05ae8-c781-77fa-8ff6-3af26d37a571",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "08-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-08.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2026-08.pdf"
+        },
+        "_opening_cents": 3939668,
+        "_closing_cents": 4039668
+    },
+    {
+        "id": "01a0f567-8f81-7d34-bc5d-b01080ed9582",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "09-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-09.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1163,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2026-09.pdf"
+        },
+        "_opening_cents": 4039668,
+        "_closing_cents": 4145137
+    },
+    {
+        "id": "01a1950c-b381-7982-9916-8304aff5b0fa",
+        "bank_account_id": "01783f74-c300-7521-8075-803ebf849826",
+        "period": "10-2026",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2026-10.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1108,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-2-2026-10.pdf"
+        },
+        "_opening_cents": 4145137,
+        "_closing_cents": 4245137
+    },
+    {
+        "id": "0194bf73-6b82-7d3f-b8dd-47bc9a1b2e1d",
+        "bank_account_id": "0178449b-1f00-7806-a02f-81e98cfd8357",
+        "period": "01-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-01.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1221,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-3-2025-01.pdf"
+        },
+        "_opening_cents": 320000,
+        "_closing_cents": 304602
+    },
+    {
+        "id": "01954fa5-7b82-7920-9fce-ce6fd538d148",
+        "bank_account_id": "0178449b-1f00-7806-a02f-81e98cfd8357",
+        "period": "02-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-02.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1221,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-3-2025-02.pdf"
+        },
+        "_opening_cents": 304602,
+        "_closing_cents": 292716
+    },
+    {
+        "id": "0195ef4a-9f82-7f26-b79f-0ebc8055891f",
+        "bank_account_id": "0178449b-1f00-7806-a02f-81e98cfd8357",
+        "period": "03-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-03.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1180,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-3-2025-03.pdf"
+        },
+        "_opening_cents": 292716,
+        "_closing_cents": 280334
+    },
+    {
+        "id": "019689c9-6782-763e-8c30-62acbd1ccf24",
+        "bank_account_id": "0178449b-1f00-7806-a02f-81e98cfd8357",
+        "period": "04-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-04.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1221,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-3-2025-04.pdf"
+        },
+        "_opening_cents": 280334,
+        "_closing_cents": 260208
+    },
+    {
+        "id": "0197296e-8b82-7c7a-af35-77652a0b7a3f",
+        "bank_account_id": "0178449b-1f00-7806-a02f-81e98cfd8357",
+        "period": "05-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-05.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1221,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-3-2025-05.pdf"
+        },
+        "_opening_cents": 260208,
+        "_closing_cents": 240747
+    },
+    {
+        "id": "0197c3ed-5382-79aa-a75a-2078b8fa990a",
+        "bank_account_id": "0178449b-1f00-7806-a02f-81e98cfd8357",
+        "period": "06-2025",
+        "file": {
+            "file_name": "releve-qontosync-lab-4821-2025-06.pdf",
+            "file_content_type": "application/pdf",
+            "file_size": 1114,
+            "_path": "files/statements/qontosync-lab-4821-bank-account-3-2025-06.pdf"
+        },
+        "_opening_cents": 240747,
+        "_closing_cents": 0
+    }
+]

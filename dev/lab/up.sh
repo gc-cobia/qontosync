@@ -3,27 +3,33 @@
 #   - base : MariaDB de dev/tools/mariadb/ (dev/setup/fetch-tools.sh mariadb), lancé sous l'utilisateur courant ;
 #   - web : serveur intégré de PHP (dev/php/php -S, voir dev/setup/fetch-php.sh) ;
 #   - Dolibarr et EInvoicing : copies des miroirs dev/dolibarr/ et dev/einvoicing/ (dev/setup/sync-refs.py) ;
-#   - QontoSync : copie de ce dépôt, refaite à chaque lancement (relancer le script après une modification).
+#   - QontoSync : copie de ce dépôt, refaite à chaque lancement (relancer le script après une modification) ;
+#   - API Qonto : par défaut le faux serveur de dev/qonto-mock/ (fausse base, identifiants déjà saisis, comptes
+#     bancaires créés), que Dolibarr joint par son proxy (MAIN_PROXY_*) sans modification du module.
 # Tout l'état est dans dev/lab/var/ (ignoré par git). Chaque étape est sautée si elle est déjà faite :
 # relancer le script recopie QontoSync et redémarre seulement ce qui est arrêté.
 #
 # Usage :
-#   dev/lab/up.sh            démarre (et installe au premier lancement)
-#   dev/lab/up.sh --reset    arrête le lab, supprime dev/lab/var/ et réinstalle tout (nouvelle copie de Dolibarr)
-#   dev/lab/down.sh          arrête le lab
+#   dev/lab/up.sh               démarre (et installe au premier lancement), branché sur le faux serveur Qonto
+#   dev/lab/up.sh --real-qonto  démarre sans le faux serveur : vraie API Qonto, identifiants à saisir dans QontoSync
+#   dev/lab/up.sh --reset       arrête le lab, supprime dev/lab/var/ et réinstalle tout (nouvelle copie de Dolibarr)
+#   dev/lab/down.sh             arrête le lab (et le faux serveur Qonto)
 #
 # Variables d'environnement : LAB_HTTP_PORT (8091), LAB_DB_PORT (33306), LAB_LANG (fr_FR),
-# LAB_ADMIN_LOGIN (admin), LAB_ADMIN_PASS (admin). Les deux serveurs n'écoutent que sur 127.0.0.1.
+# LAB_ADMIN_LOGIN (admin), LAB_ADMIN_PASS (admin), QONTO_MOCK_HTTP_PORT (8092), QONTO_MOCK_PROXY_PORT (8093).
+# Tous les serveurs n'écoutent que sur 127.0.0.1.
 set -euo pipefail
 
 # shellcheck source=lib/common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
 RESET=0
+QONTO_MODE=mock
 while [ $# -gt 0 ]; do
     case "$1" in
-        --reset)   RESET=1; shift ;;
-        -h|--help) sed -n '2,17p' "${BASH_SOURCE[0]}"; exit 0 ;;
+        --reset)      RESET=1; shift ;;
+        --real-qonto) QONTO_MODE=real; shift ;;
+        -h|--help)    sed -n '2,22p' "${BASH_SOURCE[0]}"; exit 0 ;;
         *) echo "❌ Option inconnue : $1"; exit 1 ;;
     esac
 done
@@ -166,12 +172,42 @@ if [ -z "$(db_admin --skip-column-names -e "SHOW TABLES FROM \`$LAB_DB_NAME\` LI
         || { echo "❌ Erreur : installation de Dolibarr échouée, voir $INSTALL_LOG"; exit 1; }
 fi
 
-# 5. Configuration de base et activation des modules (sans effet s'ils sont déjà actifs)
-"$PHP_BIN" "$LAB_DIR/lib/configure.php" "$DOLI_HTDOCS" "$LAB_ADMIN_LOGIN" modBanque modQontosync modEInvoicing \
+# 5. Faux serveur Qonto (ou rien avec --real-qonto). Le serveur web fait confiance aux certificats du système et à
+#    l'autorité du faux serveur, qui signe ses certificats pour les noms d'hôte de l'API Qonto.
+if [ "$QONTO_MODE" = mock ]; then
+    MOCK_OUT="$("$MOCK_DIR/serve.sh" start)" || { echo "$MOCK_OUT"; exit 1; }
+    echo "${MOCK_OUT%%$'\n'*}"
+else
+    "$MOCK_DIR/serve.sh" stop
+fi
+build_ca_bundle() {
+    local system_bundle="" candidate
+    for candidate in /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/certs/ca-certificates.crt /etc/ssl/cert.pem /etc/ssl/ca-bundle.pem; do
+        if [ -s "$candidate" ]; then
+            system_bundle="$candidate"
+            break
+        fi
+    done
+    : > "$CA_BUNDLE.tmp"
+    if [ -n "$system_bundle" ]; then
+        cat "$system_bundle" >> "$CA_BUNDLE.tmp"
+    fi
+    # Avec --real-qonto, l'autorité du faux serveur n'est plus reconnue
+    if [ "$QONTO_MODE" = mock ] && [ -s "$MOCK_CA" ]; then
+        { echo; cat "$MOCK_CA"; } >> "$CA_BUNDLE.tmp"
+    fi
+    mv "$CA_BUNDLE.tmp" "$CA_BUNDLE"
+}
+build_ca_bundle
+
+# 6. Configuration de base, activation des modules (sans effet s'ils sont déjà actifs) et accès à l'API Qonto
+LAB_QONTO_MODE="$QONTO_MODE" LAB_QONTO_MOCK_DATA="$MOCK_DIR/data" LAB_QONTO_MOCK_PROXY_PORT="$QONTO_MOCK_PROXY_PORT" \
+    "$PHP_BIN" "$LAB_DIR/lib/configure.php" "$DOLI_HTDOCS" "$LAB_ADMIN_LOGIN" modBanque modQontosync modEInvoicing \
     2> "$LOG_DIR/configure.log" \
     || { echo "❌ Erreur : configuration de Dolibarr échouée, voir aussi $LOG_DIR/configure.log"; exit 1; }
+echo "$QONTO_MODE" > "$QONTO_MODE_FILE"
 
-# 6. Serveur web
+# 7. Serveur web
 if pid_alive "$PHP_PID"; then
     echo "✅ Serveur web déjà lancé"
 else
@@ -187,6 +223,7 @@ else
         -d session.save_path="$VAR_DIR/sessions" \
         -d display_errors=0 -d log_errors=1 -d error_log="$LOG_DIR/php-error.log" \
         -d auto_prepend_file="$LAB_DIR/lib/server-prepend.php" \
+        -d curl.cainfo="$CA_BUNDLE" -d openssl.cafile="$CA_BUNDLE" \
         -S "127.0.0.1:$LAB_HTTP_PORT" -t "$DOLI_HTDOCS" \
         < /dev/null > "$LOG_DIR/php-server.log" 2>&1 &
     echo $! > "$PHP_PID"
@@ -203,4 +240,9 @@ fi
 echo
 echo "🎉 Lab prêt : http://127.0.0.1:$LAB_HTTP_PORT  (identifiants : $LAB_ADMIN_LOGIN / $LAB_ADMIN_PASS)"
 echo "   Base : 127.0.0.1:$LAB_DB_PORT, $LAB_DB_NAME / $LAB_DB_USER (mot de passe dans $DB_PASS_FILE)"
+if [ "$QONTO_MODE" = mock ]; then
+    echo "   API Qonto : faux serveur (dev/qonto-mock/, pilotage http://127.0.0.1:$QONTO_MOCK_HTTP_PORT/__mock/...)"
+else
+    echo "   API Qonto : réelle (identifiants à saisir dans la configuration de QontoSync)"
+fi
 echo "   Logs : $LOG_DIR    Arrêt : dev/lab/down.sh"

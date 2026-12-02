@@ -1,0 +1,82 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 2010 >>
+stream
+BT
+/F1 10 Tf
+50 800 Td
+14 TL
+/F1 14 Tf
+(Relevé de compte — 09-2026) Tj T*
+/F1 10 Tf
+(QONTOSYNC LAB SAS — Compte principal) Tj T*
+(IBAN : FR76 1695 8000 0184 2100 0010 161   BIC : QNTOFRP1XXX) Tj T*
+(Solde au 01/09/2026 : 270 670,52 €) Tj T*
+(Total des crédits : 26 246,05 €   Total des débits : 20 640,32 €) Tj T*
+(Solde au 30/09/2026 : 276 276,25 €) Tj T*
+() Tj T*
+(01/09/2026   Qonto   -29,00 €) Tj T*
+(01/09/2026   TOTALENERGIES   -88,41 €) Tj T*
+(01/09/2026   HOTEL IBIS LYON   -127,55 €) Tj T*
+(02/09/2026   MONOPRIX   -56,50 €) Tj T*
+(04/09/2026   LE PETIT BISTRO PARIS   -17,41 €) Tj T*
+(05/09/2026   SCI LES BUREAUX   -1 850,00 €) Tj T*
+(06/09/2026   URSSAF ILE DE FRANCE   -4 207,72 €) Tj T*
+(06/09/2026   SNCF CONNECT   -123,12 €) Tj T*
+(07/09/2026   SARL DUPONT BATIMENT   +5 812,15 €) Tj T*
+(09/09/2026   AMAZON EU SARL   -105,53 €) Tj T*
+(10/09/2026   AXA FRANCE IARD   -64,00 €) Tj T*
+(11/09/2026   SNCF CONNECT   -113,00 €) Tj T*
+(12/09/2026   Virement vers Épargne   -1 000,00 €) Tj T*
+(13/09/2026   TRANSPORTS RAPIDES   -348,16 €) Tj T*
+(14/09/2026   TRANSPORTS RAPIDES   -366,58 €) Tj T*
+(14/09/2026   EDF ENTREPRISES   -195,36 €) Tj T*
+(15/09/2026   GITHUB   -17,80 €) Tj T*
+(16/09/2026   Prélèvement ATELIER GIRAUD   +495,66 €) Tj T*
+(17/09/2026   TOTALENERGIES   -67,83 €) Tj T*
+(18/09/2026   NOTION LABS   -15,22 €) Tj T*
+(18/09/2026   Retenue prélèvements SEPA   -150,00 €) Tj T*
+(18/09/2026   ATELIER GIRAUD   +1 709,43 €) Tj T*
+(19/09/2026   SAS NOVA CONSEIL   +3 256,91 €) Tj T*
+(20/09/2026   SARL DUPONT BATIMENT   +6 168,93 €) Tj T*
+(21/09/2026   DGFIP TVA   -2 572,99 €) Tj T*
+(21/09/2026   TOTALENERGIES   -60,11 €) Tj T*
+(24/09/2026   GITHUB   -20,55 €) Tj T*
+(24/09/2026   AUDIT & CO EXPERTISE   -988,86 €) Tj T*
+(25/09/2026   GITHUB   -18,98 €) Tj T*
+(25/09/2026   BOULANGERIE MARTIN   +8 802,97 €) Tj T*
+(30/09/2026   Salaire Jean MARTIN   -2 996,32 €) Tj T*
+(30/09/2026   Salaire Sophie BERNARD   -2 629,12 €) Tj T*
+(30/09/2026   Salaire Karim HADDAD   -2 410,20 €) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Title (Relevé 09-2026 Compte principal) /Producer (QontoSync faux serveur Qonto) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000002405 00000 n 
+trailer << /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+2508
+%%EOF
