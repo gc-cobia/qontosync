@@ -16,6 +16,9 @@ dev/.tmp-*
 # Local Dolibarr + EInvoicing test lab (podman), see dev/lab/README.md
 dev/lab/
 
+# Local PHP CLI binary (static-php-cli), installed by dev/fetch-php.sh
+dev/php/
+
 # Python cache
 __pycache__/
 *.py[cod]
