@@ -35,6 +35,39 @@ class QontoUpdater
 	/** @var array */
 	public $errors = array();
 
+	/**
+	 * Document types accepted by update()
+	 *
+	 * - module:       Dolibarr module required (isModEnabled())
+	 * - table:        table locked with SELECT ... FOR UPDATE
+	 * - element:      element passed to getEntity() (null: the lock is scoped on the bank account instead)
+	 * - sign:         sign turning the signed Qonto amount into the imputed amount (-1 for outgoing documents)
+	 * - single:       true if one Qonto transaction can only be linked to one document of this type
+	 * - payment_str:  bank line type passed to addPaymentToBank()
+	 * - label_prefix: prefix of the bank line label
+	 * - link_field:   payment property holding the document ID, for payment classes that ignore the keys of ->amounts
+	 */
+	private const DOC_TYPES = array(
+		'bank'    => array('module' => 'banque',        'table' => 'bank',           'element' => null,            'sign' => 1,  'single' => true),
+		'cinv'    => array('module' => 'facture',       'table' => 'facture',        'element' => 'facture',       'sign' => 1,  'single' => false, 'payment_str' => 'payment',               'label_prefix' => '',                  'link_field' => null),
+		'sinv'    => array('module' => 'fournisseur',   'table' => 'facture_fourn',  'element' => 'facture_fourn', 'sign' => -1, 'single' => false, 'payment_str' => 'payment_supplier',      'label_prefix' => '',                  'link_field' => null),
+		'vat'     => array('module' => 'tax',           'table' => 'tva',            'element' => 'tva',           'sign' => -1, 'single' => true,  'payment_str' => 'payment_vat',           'label_prefix' => '(VATPayment) ',     'link_field' => 'chid'),
+		'social'  => array('module' => 'tax',           'table' => 'chargesociales', 'element' => 'tax',           'sign' => -1, 'single' => true,  'payment_str' => 'payment_sc',            'label_prefix' => '(SocialPayment) ',  'link_field' => 'chid'),
+		'salary'  => array('module' => 'salaries',      'table' => 'salary',         'element' => 'salary',        'sign' => -1, 'single' => true,  'payment_str' => 'payment_salary',        'label_prefix' => '(SalaryPayment) ',  'link_field' => null),
+		'expense' => array('module' => 'expensereport', 'table' => 'expensereport',  'element' => 'expensereport', 'sign' => -1, 'single' => true,  'payment_str' => 'payment_expensereport', 'label_prefix' => '(ExpensePayment) ', 'link_field' => 'fk_expensereport'),
+	);
+
+	/**
+	 * Sign turning a signed Qonto amount (negative for debits) into the amount imputed on a document of the given type
+	 *
+	 * @param string $type Document type (key of DOC_TYPES)
+	 * @return int 1 or -1, 0 if the type is unknown
+	 */
+	public static function docSign(string $type): int
+	{
+		return self::DOC_TYPES[$type]['sign'] ?? 0;
+	}
+
     /**
      * Constructor
      *
@@ -373,7 +406,7 @@ class QontoUpdater
     /**
 	 * Unified method: Update selected entries with the Qonto transaction (Single or Multiple)
 	 *
-	 * @param string $type            Document type ('bank', 'cinv', 'sinv', 'vat')
+	 * @param string $type            Document type (key of DOC_TYPES)
 	 * @param array  $amounts_array   Array of document ID => imputed amount
 	 * @param mixed  $qonto_data      Qonto transaction data (array) OR Qonto transaction ID (string)
 	 * @return int 1 on success, -1 on error
@@ -387,17 +420,27 @@ class QontoUpdater
 			return -1;
 		}
 
+		$doc_cfg = self::DOC_TYPES[$type] ?? null;
+		if ($doc_cfg === null) {
+			dol_syslog(__METHOD__ . ": Unknown document type " . $type, LOG_ERR);
+			return -1;
+		}
+
 		if (!$this->isAccountAllowed()) {
 			return -1;
 		}
 
+		if (!isModEnabled($doc_cfg['module'])) {
+			dol_syslog(__METHOD__ . ": Module " . $doc_cfg['module'] . " required by document type " . $type . " is disabled.", LOG_ERR);
+			return -1;
+		}
+
 		// Security: Block multiple documents selection for 1-to-1 relation types
-        $one_to_one_types = array('bank', 'vat', 'social', 'salary', 'expense');
-        if (in_array($type, $one_to_one_types) && count($amounts_array) > 1) {
-            dol_syslog(__METHOD__ . ": Error, cannot link multiple documents for type " . $type, LOG_ERR);
-            return -1;
-        }
-		
+		if ($doc_cfg['single'] && count($amounts_array) > 1) {
+			dol_syslog(__METHOD__ . ": Error, cannot link multiple documents for type " . $type, LOG_ERR);
+			return -1;
+		}
+
 		$qonto_trx = $this->resolveTransaction($qonto_data);
 		if ($qonto_trx === null) {
 			return -1;
@@ -428,7 +471,7 @@ class QontoUpdater
 		}
 		
 		// Adapt sign to the document type
-		$total_imputed = ($type === 'sinv' || $type === 'vat' || $type === 'social' || $type === 'salary' || $type === 'expense') ? -$total_imputed : $total_imputed;
+		$total_imputed *= $doc_cfg['sign'];
 			
 		// Strict verification
 		if (price2num($total_imputed, 'MT') != price2num($qonto_amount, 'MT')) {
@@ -452,23 +495,17 @@ class QontoUpdater
 		$this->db->begin();
 
 		// Lock target document row(s) as the very first SQL query after begin() (InnoDB REPEATABLE READ snapshot)
-		$lock_map = array(
-			'bank'    => array('bank',           'fk_account = ' . (int) $this->account->id),
-			'cinv'    => array('facture',        'entity IN (' . getEntity('facture') . ')'),
-			'sinv'    => array('facture_fourn',  'entity IN (' . getEntity('facture_fourn') . ')'),
-			'vat'     => array('tva',            'entity IN (' . getEntity('tva') . ')'),
-			'social'  => array('chargesociales', 'entity IN (' . getEntity('tax') . ')'),
-			'salary'  => array('salary',         'entity IN (' . getEntity('salary') . ')'),
-			'expense' => array('expensereport',  'entity IN (' . getEntity('expensereport') . ')'),
-		);
 		$lock_ids = array_values(array_unique(array_map('intval', array_keys($amounts_array))));
-		if (!isset($lock_map[$type]) || empty($lock_ids) || min($lock_ids) <= 0) {
+		if (empty($lock_ids) || min($lock_ids) <= 0) {
 			$this->db->rollback();
 			return -1;
 		}
-		$sql_lock = "SELECT rowid FROM " . $this->db->prefix() . $lock_map[$type][0]
+		$lock_scope = $doc_cfg['element'] === null
+			? 'fk_account = ' . (int) $this->account->id
+			: 'entity IN (' . getEntity($doc_cfg['element']) . ')';
+		$sql_lock = "SELECT rowid FROM " . $this->db->prefix() . $doc_cfg['table']
 			. " WHERE rowid IN (" . implode(',', $lock_ids) . ")"
-			. " AND " . $lock_map[$type][1]
+			. " AND " . $lock_scope
 			. " ORDER BY rowid ASC FOR UPDATE";
 		$resql_lock = $this->db->query($sql_lock);
 		if (!$resql_lock || (int) $this->db->num_rows($resql_lock) !== count($lock_ids)) {
@@ -517,23 +554,9 @@ class QontoUpdater
         $qontoRepo = new QontoRepository($this->db, $this->account);
 
 		$autoclose = 1;
-		$payment_label_prefix = '';
-		
+
 		switch ($type) {
 			case 'bank':
-				if (!isModEnabled('banque')) {
-					dol_syslog(__METHOD__ . ": Bank module is disabled.", LOG_ERR);
-					$error++;
-					break;
-				}
-				
-				// Accounting security: 1 Qonto transaction = 1 single Dolibarr bank line
-				if (count($amounts_array) > 1) {
-					dol_syslog(__METHOD__ . ": Error, cannot link multiple bank lines to a single Qonto transaction.", LOG_ERR);
-					$error++;
-					break;
-				}
-				
 				// Get the unique ID of the sent bank line
 				reset($amounts_array);
 				$doc_id = key($amounts_array);
@@ -577,19 +600,11 @@ class QontoUpdater
 				break;
 
 			case 'cinv':
-				if (!isModEnabled('facture')) {
-					dol_syslog(__METHOD__ . ": Customer Invoice module is disabled.", LOG_ERR);
-					$error++;
-					break;
-				}
-
 				if (!class_exists('Facture')) require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
 				$invoice = new Facture($this->db);
 
 				if (!class_exists('Paiement')) require_once DOL_DOCUMENT_ROOT.'/compta/paiement/class/paiement.class.php';
 				$payment = new Paiement($this->db);
-
-                $payment_type_str = 'payment';
 
 				$valid_amounts = [];
 				
@@ -648,7 +663,7 @@ class QontoUpdater
 						}
 
 						// Multi-Company Security (IDOR)
-						if (!$this->isDocEntityAllowed($invoice, 'facture')) {
+						if (!$this->isDocEntityAllowed($invoice, $doc_cfg['element'])) {
 							dol_syslog(__METHOD__ . ": Entity mismatch on customer invoice " . $doc_id, LOG_WARNING);
 							$error++; break;
 						}
@@ -725,19 +740,11 @@ class QontoUpdater
 				break;
 				
 			case 'sinv':
-				if (!isModEnabled('fournisseur')) {
-					dol_syslog(__METHOD__ . ": Supplier Invoice module is disabled.", LOG_ERR);
-					$error++;
-					break;
-				}
-
 				if (!class_exists('FactureFournisseur')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
 				$invoice = new FactureFournisseur($this->db);
 
 				if (!class_exists('PaiementFourn')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/paiementfourn.class.php';
 				$payment = new PaiementFourn($this->db);
-
-				$payment_type_str = 'payment_supplier';
 
 				$valid_amounts = [];
 
@@ -796,7 +803,7 @@ class QontoUpdater
 						}
 
 						// Multi-Company Security (IDOR)
-						if (!$this->isDocEntityAllowed($invoice, 'facture_fourn')) {
+						if (!$this->isDocEntityAllowed($invoice, $doc_cfg['element'])) {
 							dol_syslog(__METHOD__ . ": Entity mismatch on supplier invoice " . $doc_id, LOG_WARNING);
 							$error++; break;
 						}
@@ -872,20 +879,11 @@ class QontoUpdater
 				break;
 			
 			case 'vat':
-                if (!isModEnabled('tax')) {
-					dol_syslog(__METHOD__ . ": Tax/Social module disabled.", LOG_ERR);
-					$error++;
-					break;
-				}
-
 				if (!class_exists('Tva')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/tva.class.php';
                 $vat = new Tva($this->db);
 
 				if (!class_exists('PaymentVat')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/paymentvat.class.php';
 				$payment = new PaymentVat($this->db);
-
-                $payment_type_str = 'payment_vat';
-                $payment_label_prefix = '(VATPayment) ';
 
                 $valid_amounts = [];
 
@@ -904,7 +902,7 @@ class QontoUpdater
 					}	
 
 					// Multi-Company Security (IDOR)
-					if (!$this->isDocEntityAllowed($vat, 'tva')) {
+					if (!$this->isDocEntityAllowed($vat, $doc_cfg['element'])) {
 						dol_syslog(__METHOD__ . ": Entity mismatch on VAT " . $doc_id, LOG_WARNING);
 						$error++; break;
 					}
@@ -920,20 +918,11 @@ class QontoUpdater
 				break;
 			
 			case 'social':
-                if (!isModEnabled('tax')) {
-					dol_syslog(__METHOD__ . ": Tax/Social module disabled.", LOG_ERR);
-					$error++;
-					break; 
-				}
-
                 if (!class_exists('ChargeSociales')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/chargesociales.class.php';
                 $charge = new ChargeSociales($this->db);
 
                 if (!class_exists('PaymentSocialContribution')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/paymentsocialcontribution.class.php';
                 $payment = new PaymentSocialContribution($this->db);
-
-                $payment_type_str = 'payment_sc';
-                $payment_label_prefix = '(SocialPayment) ';
 
                 $valid_amounts = [];
 
@@ -952,7 +941,7 @@ class QontoUpdater
 					}
 
 					// Multi-Company Security (IDOR)
-					if (!$this->isDocEntityAllowed($charge, 'tax')) {
+					if (!$this->isDocEntityAllowed($charge, $doc_cfg['element'])) {
 						dol_syslog(__METHOD__ . ": Entity mismatch on Social Charge " . $doc_id, LOG_WARNING);
 						$error++; break;
 					}
@@ -965,20 +954,11 @@ class QontoUpdater
                 break;
 
 			case 'salary':
-                if (!isModEnabled('salaries')) {
-					dol_syslog(__METHOD__ . ": Salary module disabled.", LOG_ERR);
-					$error++;
-					break;
-				}
-
                 if (!class_exists('Salary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/salary.class.php';
                 $salary = new Salary($this->db);
 
                 if (!class_exists('PaymentSalary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/paymentsalary.class.php';
                 $payment = new PaymentSalary($this->db);
-
-                $payment_type_str = 'payment_salary';
-                $payment_label_prefix = '(SalaryPayment) ';
 
                 $valid_amounts = [];
 
@@ -997,7 +977,7 @@ class QontoUpdater
 					}
 
 					// Multi-Company Security (IDOR)
-					if (!$this->isDocEntityAllowed($salary, 'salary')) {
+					if (!$this->isDocEntityAllowed($salary, $doc_cfg['element'])) {
 						dol_syslog(__METHOD__ . ": Entity mismatch on Salary " . $doc_id, LOG_WARNING);
 						$error++; break;
 					}
@@ -1016,21 +996,12 @@ class QontoUpdater
                 break;
 
             case 'expense':
-                if (!isModEnabled('expensereport')) {
-					dol_syslog(__METHOD__ . ": Expense Report module disabled.", LOG_ERR);
-					$error++;
-					break;
-				}
-
                 if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
                 $expense = new ExpenseReport($this->db);
 
                 if (!class_exists('PaymentExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/paymentexpensereport.class.php';
                 $payment = new PaymentExpenseReport($this->db);
 
-                $payment_type_str = 'payment_expensereport';
-                $payment_label_prefix = '(ExpensePayment) ';
-                
                 $valid_amounts = [];
 
                 // Get the unique expense report element
@@ -1048,7 +1019,7 @@ class QontoUpdater
 					}
 
 					// Multi-Company Security (IDOR)
-					if (!$this->isDocEntityAllowed($expense, 'expensereport')) {
+					if (!$this->isDocEntityAllowed($expense, $doc_cfg['element'])) {
 						dol_syslog(__METHOD__ . ": Entity mismatch on Expense Report " . $doc_id, LOG_WARNING);
 						$error++; break;
 					}
@@ -1090,12 +1061,9 @@ class QontoUpdater
             reset($valid_amounts);
             $first_doc_id = key($valid_amounts);
             
-            if ($type === 'vat' || $type === 'social') {
-                $payment->chid = $first_doc_id;
-            } elseif ($type === 'expense') {
-                $payment->fk_expensereport = $first_doc_id;
+            if ($doc_cfg['link_field'] !== null) {
+                $payment->{$doc_cfg['link_field']} = $first_doc_id;
             }
-			
 
             // Dolibarr payment creation (arg 1 = auto close document)
             $run = $payment->create($user, $autoclose);
@@ -1104,15 +1072,15 @@ class QontoUpdater
                 // Push the newly created payment into the bank entries (AccountLine)
                 $bank_line = $payment->addPaymentToBank(
                     $user,
-                    $payment_type_str,
-                    $payment_label_prefix . $payment_label_ref,
+                    $doc_cfg['payment_str'],
+                    $doc_cfg['label_prefix'] . $payment_label_ref,
                     $this->account->id,
                     $emitter_name,
                     $emitter_bank_name
                 );
                 
-                // Workaround PaymentVAT::addPaymentToBank() returns '1' instead of the ID of the created bank line
-                if (in_array($type, array('vat', 'salary', 'social', 'expense')) && $bank_line == 1) {
+                // Workaround: addPaymentToBank() of single-document payment classes (VAT, social, salary, expense) returns 1 instead of the ID of the created bank line
+                if ($doc_cfg['single'] && $bank_line == 1) {
                     $payment->fetch($payment->id);
                     $bank_line = $payment->fk_bank;
                 }
@@ -1122,7 +1090,7 @@ class QontoUpdater
                     $line = $this->fetchOwnBankLine((int) $bank_line);
                     
                     if ($line !== null) {
-                        $line->label = isset($qonto_trx['label']) ? $qonto_trx['label'] : $payment_label_prefix . $payment_label_ref;
+                        $line->label = isset($qonto_trx['label']) ? $qonto_trx['label'] : $doc_cfg['label_prefix'] . $payment_label_ref;
                         $line->datev = strtotime($qonto_trx['settled_at']);
                         $line->dateo = isset($qonto_trx['emitted_at']) ? strtotime($qonto_trx['emitted_at']) : strtotime($qonto_trx['settled_at']);
                         
