@@ -42,7 +42,6 @@ class QontoMatching
 	public function loadLinksCache(bool $force_reload = false)
 	{
 		if (!$this->isAccountAllowed()) {
-			dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
 			return -1;
 		}
 
@@ -70,7 +69,6 @@ class QontoMatching
 		}
 
 		if (!$this->isAccountAllowed()) {
-			dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
 			return -1;
 		}
 		
@@ -137,7 +135,6 @@ class QontoMatching
 		}
 
 		if (!$this->isAccountAllowed()) {
-			dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
 			return [];
 		}
 		
@@ -318,7 +315,6 @@ class QontoMatching
 		global $conf;
 
 		if (!$this->isAccountAllowed()) {
-			dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
 			return [];
 		}
 

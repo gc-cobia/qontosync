@@ -151,7 +151,6 @@ class QontoGed
         ];
 
         if (!$this->isAccountAllowed()) {
-            dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
             $result['api_error'] = true;
             return $result;
         }
