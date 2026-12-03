@@ -48,7 +48,15 @@ Par défaut, le lab dialogue avec une fausse API Qonto (`dev/qonto-mock/`), ce q
 
 ## Version
 
-`dev/packager.sh` construit `dev/module_qontosync-x.y.zip` à partir du commit courant (`git archive HEAD`) ; le dossier de travail doit être propre. Les fichiers de développement (`dev/`, `docs/`, `.agents/`, `.claude/`, `AGENTS.md`) sont exclus du zip.
+`dev/packager.sh` construit `dev/module_qontosync-x.y.zip` à partir du commit courant (`git archive HEAD`) ; le dossier de travail doit être propre. Les fichiers de développement (`dev/`, `docs/`, `.agents/`, `.claude/`, `AGENTS.md`, `VERSION`) sont exclus du zip.
+
+Le fichier `VERSION` à la racine contient la dernière version **publiée** : les instances installées le lisent sur la branche `main` pour signaler les mises à jour. Ce n'est pas la version en cours de développement (`$this->version` dans le descripteur du module). Publiez dans cet ordre :
+
+1. Construisez le zip avec `dev/packager.sh`.
+2. Taguez le commit `x.y`, poussez le tag et publiez la version avec son zip.
+3. Ensuite seulement, mettez `x.y` dans `VERSION` et poussez-le sur `main`.
+
+`dev/packager.sh` refuse de construire le zip si `VERSION` désigne une version sans tag git.
 
 ## Documentation
 

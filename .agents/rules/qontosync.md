@@ -41,3 +41,4 @@ These rules apply to the entire QontoSync repository and override conflicting in
 ## Local References & Packaging
 - Consult local references (`dev/docs-qonto/`, `dev/dolibarr/`, `dev/einvoicing/`) per `.agents/skills/qontosync/SKILL.md` before searching the web.
 - Keep all dev-only tooling inside `.agents/` or `dev/` so `dev/packager.sh` cleanly excludes them from release zips.
+- The root `VERSION` file is the latest **published** release, read on `main` by installed instances (`url_last_version`). Never raise it along with `$this->version`: only after the release is tagged and published (see `docs/development.md`).

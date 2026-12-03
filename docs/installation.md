@@ -31,6 +31,8 @@ The module adds the **Bank > QontoSync** menu, with the **Reconciliation** and *
 
 ## Upgrading
 
+To know whether a newer version is published, use the **Check for external modules updates** button of **Home > Setup > Modules/Applications**. Your Dolibarr server then reads the latest version number from GitHub. Dolibarr only reports the new version: download and install it yourself.
+
 Replace the files of `custom/qontosync/` with those of the new version. You may then need to disable and re-enable QontoSync in **Home > Setup > Modules/Applications** for the changes of the new version to be taken into account. The settings are kept.
 
 ## Qonto API credentials

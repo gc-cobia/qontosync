@@ -2,6 +2,9 @@
 
 ## [1.6]
 
+### Added
+- Dolibarr can tell when a newer QontoSync release is published, with the **Check for external modules updates** button of the Modules/Applications page.
+
 ### Changed
 - Unified loading indicator: the search and batch processing of the reconciliation page, the bank statements page and the advanced reconciliation dialog (while it loads and while a reconciliation is saved) all show the same loading template, with its message under the icon.
 

@@ -81,6 +81,21 @@ fi
 
 echo "✅ Version détectée : $VERSION ($SOURCE_LABEL)"
 
+# Le fichier VERSION est lu sur la branche main par les instances Dolibarr pour proposer une mise à jour : il ne doit
+# annoncer qu'une version déjà publiée, donc déjà taguée. Sans git, les tags ne sont pas vérifiables.
+if [ "$USE_GIT" -eq 1 ]; then
+    ANNOUNCED="$(git -C "$SRC_DIR" show HEAD:VERSION 2>/dev/null | tr -d '[:space:]' || true)"
+    if [ -z "$ANNOUNCED" ]; then
+        echo "❌ Erreur : le fichier VERSION est absent ou vide dans le commit $COMMIT."
+        exit 1
+    fi
+    if ! git -C "$SRC_DIR" rev-parse --verify --quiet "refs/tags/$ANNOUNCED" >/dev/null; then
+        echo "❌ Erreur : le fichier VERSION annonce la version $ANNOUNCED, mais aucun tag '$ANNOUNCED' n'existe."
+        echo "   Remettez-y la dernière version publiée (ou récupérez les tags : git fetch --tags)."
+        exit 1
+    fi
+fi
+
 # Nom et chemin de l'archive finale
 ARCHIVE_NAME="module_${MODULE_NAME}-${VERSION}.zip"
 ARCHIVE_PATH="$OUTPUT_DIR/$ARCHIVE_NAME"
@@ -106,6 +121,7 @@ rm -rf "$TARGET_DIR/.agents"
 rm -rf "$TARGET_DIR/.claude"
 rm -f "$TARGET_DIR/AGENTS.md"
 rm -f "$TARGET_DIR/.gitignore"
+rm -f "$TARGET_DIR/VERSION"
 rm -rf "$TARGET_DIR/dev"
 rm -rf "$TARGET_DIR/docs"
 rm -f "$TARGET_DIR/module_${MODULE_NAME}-"*.zip
@@ -118,3 +134,4 @@ rm -f "$ARCHIVE_PATH"
 (cd "$BUILD_DIR" && zip -rq "$ARCHIVE_PATH" "$MODULE_NAME")
 
 echo "🎉 Terminé ! L'archive ($SOURCE_LABEL) est prête et valide pour Dolibarr : $ARCHIVE_PATH"
+echo "ℹ️  Une fois la release $VERSION publiée (tag et zip), mettez $VERSION dans le fichier VERSION de la branche main."

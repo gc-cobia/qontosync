@@ -31,6 +31,8 @@ Le module ajoute le menu **Banques/Caisses > QontoSync**, avec les pages **Rappr
 
 ## Mise à jour
 
+Pour savoir si une version plus récente est publiée, utilisez le bouton **Vérifier les mises à jour des modules externes** de **Accueil > Configuration > Modules/Applications**. Votre serveur Dolibarr lit alors le numéro de la dernière version sur GitHub. Dolibarr se contente de signaler la nouvelle version : téléchargez-la et installez-la vous-même.
+
 Remplacez les fichiers de `custom/qontosync/` par ceux de la nouvelle version. Il peut ensuite être nécessaire de désactiver puis réactiver QontoSync dans **Accueil > Configuration > Modules/Applications** pour que les nouveautés de la version soient prises en compte. Les réglages sont conservés.
 
 ## Identifiants API Qonto

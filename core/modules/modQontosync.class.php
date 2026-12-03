@@ -35,6 +35,9 @@ class modQontosync extends DolibarrModules
 		$this->name = preg_replace('/^mod/i', '', get_class($this));
 		$this->description = "Manual bank reconciliation module between Qonto API and Dolibarr, and Qonto provider for the EInvoicing module (supplier e-invoices reception).";
 		$this->version = '1.6';
+		// Latest published release, read by Dolibarr when checking external modules for updates.
+		// The VERSION file at the repository root is only raised once the release is published.
+		$this->url_last_version = 'https://raw.githubusercontent.com/gc-cobia/qontosync/refs/heads/main/VERSION';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'qonto.svg@qontosync';
 

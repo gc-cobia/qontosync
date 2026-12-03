@@ -48,7 +48,15 @@ By default, the lab talks to a fake Qonto API (`dev/qonto-mock/`), so the module
 
 ## Release
 
-`dev/packager.sh` builds `dev/module_qontosync-x.y.zip` from the current commit (`git archive HEAD`); the working tree must be clean. Development files (`dev/`, `docs/`, `.agents/`, `.claude/`, `AGENTS.md`) are left out of the zip.
+`dev/packager.sh` builds `dev/module_qontosync-x.y.zip` from the current commit (`git archive HEAD`); the working tree must be clean. Development files (`dev/`, `docs/`, `.agents/`, `.claude/`, `AGENTS.md`, `VERSION`) are left out of the zip.
+
+The root `VERSION` file holds the latest **published** version: installed instances read it on the `main` branch to report updates. It is not the version being developed (`$this->version` in the module descriptor). Release in this order:
+
+1. Build the zip with `dev/packager.sh`.
+2. Tag the commit `x.y`, push the tag and publish the release with its zip.
+3. Only then, put `x.y` in `VERSION` and push it to `main`.
+
+`dev/packager.sh` refuses to build if `VERSION` names a version that has no git tag.
 
 ## Documentation
 
