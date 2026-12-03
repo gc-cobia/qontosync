@@ -188,8 +188,11 @@ class QontoUpdater
 		}
 
 		// Multi-tenant Security (Anti-IDOR)
-		if (!$this->isAccountAllowed() || ((int) $bank->fk_account !== (int) $this->account->id)) {
-			dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope: " . $bank->fk_account, LOG_ERR);
+		if (!$this->isAccountAllowed()) {
+			return -1;
+		}
+		if ((int) $bank->fk_account !== (int) $this->account->id) {
+			dol_syslog(__METHOD__ . ": Bank line " . $bank_line_id . " belongs to bank account " . $bank->fk_account . ", not to authorized bank account " . $this->account->id, LOG_ERR);
 			return -1;
 		}
 
@@ -247,7 +250,6 @@ class QontoUpdater
 		}
 
 		if (!$this->isAccountAllowed()) {
-			dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
 			return -1;
 		}
 
@@ -336,7 +338,6 @@ class QontoUpdater
 		}
 
 		if (!$this->isAccountAllowed()) {
-			dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
 			return -1;
 		}
 
