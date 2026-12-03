@@ -146,6 +146,30 @@ class QontoUpdater
 	}
 
 	/**
+	 * Fetch a bank line and check that it belongs to the current bank account (isAccountAllowed() must be called first)
+	 *
+	 * @param int $bank_line_id Bank line ID
+	 * @return AccountLine|null Bank line, null if it cannot be fetched or belongs to another account
+	 */
+	private function fetchOwnBankLine(int $bank_line_id): ?AccountLine
+	{
+		if (!class_exists('AccountLine')) require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/account.class.php';
+		$line = new AccountLine($this->db);
+
+		if ($line->fetch($bank_line_id) <= 0) {
+			dol_syslog(__METHOD__ . ": Bank line " . $bank_line_id . " doesn't exist", LOG_ERR);
+			return null;
+		}
+
+		if ((int) $line->fk_account !== (int) $this->account->id) {
+			dol_syslog(__METHOD__ . ": Bank line " . $bank_line_id . " belongs to bank account " . $line->fk_account . ", not to authorized bank account " . $this->account->id, LOG_ERR);
+			return null;
+		}
+
+		return $line;
+	}
+
+	/**
 	 * Link a Qonto transaction ID to a Dolibarr bank entry
 	 *
 	 * @param int $bank_line_id
@@ -162,12 +186,8 @@ class QontoUpdater
 			return -1;
 		}
 		
-		if (!class_exists('AccountLine')) require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/account.class.php';
-		$bank = new AccountLine($this->db);
-
-		$res = $bank->fetch($bank_line_id);
-		if ($res <= 0) {
-			dol_syslog(__METHOD__ . ": bank line " . $bank_line_id . " doesn't exist", LOG_ERR);
+		$bank = $this->fetchOwnBankLine((int) $bank_line_id);
+		if ($bank === null) {
 			return -1;
 		}
 		
@@ -221,21 +241,8 @@ class QontoUpdater
 			return -1;
 		}
 		
-		if (!class_exists('AccountLine')) require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/account.class.php';
-		$bank = new AccountLine($this->db);
-
-		$res = $bank->fetch($bank_line_id);
-		if ($res <= 0) {
-			dol_syslog(__METHOD__ . ": Bank line " . $bank_line_id . " doesn't exist", LOG_ERR);
-			return -1;
-		}
-
 		// Multi-tenant Security (Anti-IDOR)
-		if (!$this->isAccountAllowed()) {
-			return -1;
-		}
-		if ((int) $bank->fk_account !== (int) $this->account->id) {
-			dol_syslog(__METHOD__ . ": Bank line " . $bank_line_id . " belongs to bank account " . $bank->fk_account . ", not to authorized bank account " . $this->account->id, LOG_ERR);
+		if (!$this->isAccountAllowed() || $this->fetchOwnBankLine((int) $bank_line_id) === null) {
 			return -1;
 		}
 
@@ -532,40 +539,33 @@ class QontoUpdater
 				$doc_id = key($amounts_array);
 
 				// Updating details of the bank line with transaction dates
-				if (!class_exists('AccountLine')) require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/account.class.php';
-				$line = new AccountLine($this->db);
+				$line = $this->fetchOwnBankLine((int) $doc_id);
+				if ($line === null) {
+					$error++;
+					break;
+				}
 
-				if ($line->fetch($doc_id) > 0) {
+				// Guard against overwriting an already linked bank line before modifying dates
+				// Also prevents firing Dolibarr triggers (e.g. BANKLINE_MODIFY) unnecessarily before an eventual rollback()
+				$row = $this->readBankLineExtrafield((int) $doc_id);
+				if ($row === false) {
+					$error++;
+					break;
+				}
+				if (trim((string) ($row->qonto_id ?? '')) !== '') {
+					dol_syslog(__METHOD__ . ": Bank line " . $doc_id . " is already linked to Qonto transaction.", LOG_WARNING);
+					$error++;
+					break;
+				}
 
-					// Multi-Company Security (IDOR)
-					if ((int) $line->fk_account !== (int) $this->account->id) {
-						dol_syslog(__METHOD__ . ": Security Alert - Bank line " . $doc_id . " does not belong to authorized bank account " . $this->account->id, LOG_WARNING);
-						$error++;
-						break;
-					}
+				$line->datev = strtotime($qonto_trx['settled_at']);
+				$line->dateo = isset($qonto_trx['emitted_at']) ? strtotime($qonto_trx['emitted_at']) : strtotime($qonto_trx['settled_at']);
 
-					// Guard against overwriting an already linked bank line before modifying dates
-					// Also prevents firing Dolibarr triggers (e.g. BANKLINE_MODIFY) unnecessarily before an eventual rollback()
-					$row = $this->readBankLineExtrafield((int) $doc_id);
-					if ($row === false) {
-						$error++;
-						break;
-					}
-					if (trim((string) ($row->qonto_id ?? '')) !== '') {
-						dol_syslog(__METHOD__ . ": Bank line " . $doc_id . " is already linked to Qonto transaction.", LOG_WARNING);
-						$error++;
-						break;
-					}
-
-					$line->datev = strtotime($qonto_trx['settled_at']);
-					$line->dateo = isset($qonto_trx['emitted_at']) ? strtotime($qonto_trx['emitted_at']) : strtotime($qonto_trx['settled_at']);
-
-					$update = $line->update($user);
-					if ($update < 0) {
-						dol_syslog(__METHOD__ . ": Error updating bank line dates: " . $line->error, LOG_ERR);
-						$error++;
-						break;
-					}
+				$update = $line->update($user);
+				if ($update < 0) {
+					dol_syslog(__METHOD__ . ": Error updating bank line dates: " . $line->error, LOG_ERR);
+					$error++;
+					break;
 				}
 				
 				// Link directly to the existing bank line (no payment creation)
@@ -1119,10 +1119,9 @@ class QontoUpdater
                 
                 // If the bank account is correctly created, we update it with the Qonto information and link it
                 if($bank_line > 0) {
-                    if (!class_exists('AccountLine')) require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/account.class.php';
-                    $line = new AccountLine($this->db);				
+                    $line = $this->fetchOwnBankLine((int) $bank_line);
                     
-                    if ($line->fetch($bank_line) > 0) {
+                    if ($line !== null) {
                         $line->label = isset($qonto_trx['label']) ? $qonto_trx['label'] : $payment_label_prefix . $payment_label_ref;
                         $line->datev = strtotime($qonto_trx['settled_at']);
                         $line->dateo = isset($qonto_trx['emitted_at']) ? strtotime($qonto_trx['emitted_at']) : strtotime($qonto_trx['settled_at']);
@@ -1220,7 +1219,6 @@ class QontoUpdater
                             $error++;
                         }
                     } else {
-                        dol_syslog(__METHOD__ . ": Error fetching bank line: " . $line->error, LOG_ERR);
                         $error++;
                     }
                 } else {
