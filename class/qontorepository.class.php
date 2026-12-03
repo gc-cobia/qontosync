@@ -287,7 +287,6 @@ class QontoRepository
     public function getUnlinkedBankLines(): array
     {
 		if (!$this->isAccountAllowed()) {
-			dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
 			return [];
 		}
 
@@ -319,7 +318,6 @@ class QontoRepository
     public function getLinkedQontoIds(?string $qonto_id = null): array
     {
         if (!$this->isAccountAllowed()) {
-            dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
             return [];
         }
 
@@ -359,7 +357,6 @@ class QontoRepository
     public function getLinkedDetails(int $bank_line_id): array
     {
 		if (!$this->isAccountAllowed()) {
-			dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
 			return [];
 		}
 
@@ -485,7 +482,6 @@ class QontoRepository
         }
 
 		if (!$this->isAccountAllowed()) {
-			dol_syslog(__METHOD__ . ": Bank account NOT allowed for current entity scope", LOG_ERR);
 			return [];
 		}
 
