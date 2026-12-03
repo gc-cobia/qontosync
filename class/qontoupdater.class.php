@@ -49,6 +49,25 @@ class QontoUpdater
     }
 
 	/**
+	 * Build the bank statement reference of a Qonto transaction (QONTOSYNC_STATEMENT_FORMAT, max 50 chars)
+	 *
+	 * @param array $qonto_trx Qonto transaction
+	 * @return string Statement reference, empty if settled_at is missing or invalid
+	 */
+	private function statementRef(array $qonto_trx): string
+	{
+		$time_trx = empty($qonto_trx['settled_at']) ? false : strtotime((string) $qonto_trx['settled_at']);
+		if ($time_trx === false) {
+			return '';
+		}
+
+		$format = getDolGlobalString('QONTOSYNC_STATEMENT_FORMAT') ?: '{Y}-{m}';
+		$raw_ref = preg_replace_callback('/\{([^}]+)\}/', static fn(array $m): string => date($m[1], $time_trx), $format);
+
+		return dol_substr(dol_sanitizeFileName((string) $raw_ref), 0, 50);
+	}
+
+	/**
 	 * Link a Qonto transaction ID to a Dolibarr bank entry
 	 *
 	 * @param int $bank_line_id
@@ -251,20 +270,7 @@ class QontoUpdater
 		
 		$payment->accountancy_code = $accountancy_code;
 
-		// Statement reference calculation (identical to QontoUpdater::update())
-		$ref_releve = '';
-		if (isset($qonto_trx['settled_at'])) {
-			$format_setting = getDolGlobalString('QONTOSYNC_STATEMENT_FORMAT') ?: '{Y}-{m}';
-			$time_trx = strtotime($qonto_trx['settled_at']);
-			
-			$raw_ref = preg_replace_callback('/\{([^}]+)\}/', function($matches) use ($time_trx) {
-				return date($matches[1], $time_trx);
-			}, $format_setting);
-
-			$clean_ref = dol_sanitizeFileName($raw_ref);
-
-			$ref_releve = dol_substr($clean_ref, 0, 50);
-		}
+		$ref_releve = $this->statementRef($qonto_trx);
 
 		$this->db->begin();
 
@@ -451,20 +457,7 @@ class QontoUpdater
 		// Payment and bank line number columns are varchar(50)
 		$num_chq = dol_substr($num_chq, 0, 50);
 
-		// Extract statement reference
-		$ref_releve = '';
-		if (isset($qonto_trx['settled_at'])) {
-			$format_setting = getDolGlobalString('QONTOSYNC_STATEMENT_FORMAT') ?: '{Y}-{m}';
-			$time_trx = strtotime($qonto_trx['settled_at']);
-			
-			$raw_ref = preg_replace_callback('/\{([^}]+)\}/', function($matches) use ($time_trx) {
-				return date($matches[1], $time_trx);
-			}, $format_setting);
-
-			$clean_ref = dol_sanitizeFileName($raw_ref);
-
-			$ref_releve = substr($clean_ref, 0, 50);
-		}
+		$ref_releve = $this->statementRef($qonto_trx);
 
         if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
         $qontoRepo = new QontoRepository($this->db, $this->account);
