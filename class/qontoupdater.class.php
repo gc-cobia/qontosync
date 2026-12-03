@@ -127,6 +127,25 @@ class QontoUpdater
 	}
 
 	/**
+	 * Read the Qonto ID extrafield row of a bank line (plain SELECT, no FOR UPDATE)
+	 *
+	 * @param int $bank_line_id Bank line ID
+	 * @return object|false|null Row, null if there is no extrafield row, false on SQL error
+	 */
+	private function readBankLineExtrafield(int $bank_line_id): object|false|null
+	{
+		$resql = $this->db->query("SELECT qonto_id FROM " . $this->db->prefix() . "bank_extrafields WHERE fk_object = " . (int) $bank_line_id);
+		if (!$resql) {
+			dol_syslog(__METHOD__ . ": Error reading extrafield of bank line " . $bank_line_id . ": " . $this->db->lasterror(), LOG_ERR);
+			return false;
+		}
+		$row = $this->db->fetch_object($resql);
+		$this->db->free($resql);
+
+		return $row ?: null;
+	}
+
+	/**
 	 * Link a Qonto transaction ID to a Dolibarr bank entry
 	 *
 	 * @param int $bank_line_id
@@ -158,16 +177,12 @@ class QontoUpdater
 		$extrafields->fetch_name_optionals_label($bank->table_element);
 		$bank->fetch_optionals();
 		
-		// Check whether the extrafield row already exists (plain SELECT, no FOR UPDATE)
-		$sql_ef = "SELECT qonto_id FROM " . $this->db->prefix() . "bank_extrafields WHERE fk_object = " . (int) $bank_line_id;
-		$resql_ef = $this->db->query($sql_ef);
-		if (!$resql_ef) {
-			dol_syslog(__METHOD__ . ": Error reading bank line extrafield: " . $this->db->lasterror(), LOG_ERR);
+		// Check whether the extrafield row already exists
+		$row = $this->readBankLineExtrafield((int) $bank_line_id);
+		if ($row === false) {
 			return -1;
 		}
-		$obj_ef = $this->db->fetch_object($resql_ef);
-		$this->db->free($resql_ef);
-		if ($obj_ef && trim((string) ($obj_ef->qonto_id ?? '')) !== '') {
+		if (trim((string) ($row->qonto_id ?? '')) !== '') {
 			dol_syslog(__METHOD__ . ": Bank line " . $bank_line_id . " is already linked.", LOG_WARNING);
 			return -1;
 		}
@@ -176,7 +191,7 @@ class QontoUpdater
 		$bank->array_options['options_qonto_id'] = $qonto_id;
 	
 		// Update existing row or insert new row (never chain insertExtraFields() after an error < 0)
-		$res = $obj_ef ? $bank->updateExtraField('qonto_id') : $bank->insertExtraFields();
+		$res = $row ? $bank->updateExtraField('qonto_id') : $bank->insertExtraFields();
 		if ($res < 0) {
 			dol_syslog(__METHOD__ . ": Error saving the bank line extrafield (" . $this->db->lasterrno() . "): ".$bank->error, LOG_ERR);
 			return -1;
@@ -529,18 +544,14 @@ class QontoUpdater
 						break;
 					}
 
-					// Guard against overwriting an already linked bank line before modifying dates (plain SELECT, no FOR UPDATE)
+					// Guard against overwriting an already linked bank line before modifying dates
 					// Also prevents firing Dolibarr triggers (e.g. BANKLINE_MODIFY) unnecessarily before an eventual rollback()
-					$sql_bank_ef = "SELECT qonto_id FROM " . $this->db->prefix() . "bank_extrafields WHERE fk_object = " . (int) $doc_id;
-					$resql_bank_ef = $this->db->query($sql_bank_ef);
-					if (!$resql_bank_ef) {
-						dol_syslog(__METHOD__ . ": Error reading bank_extrafields for line " . $doc_id . ": " . $this->db->lasterror(), LOG_ERR);
+					$row = $this->readBankLineExtrafield((int) $doc_id);
+					if ($row === false) {
 						$error++;
 						break;
 					}
-					$obj_bank_ef = $this->db->fetch_object($resql_bank_ef);
-					$this->db->free($resql_bank_ef);
-					if ($obj_bank_ef && trim((string) ($obj_bank_ef->qonto_id ?? '')) !== '') {
+					if (trim((string) ($row->qonto_id ?? '')) !== '') {
 						dol_syslog(__METHOD__ . ": Bank line " . $doc_id . " is already linked to Qonto transaction.", LOG_WARNING);
 						$error++;
 						break;
