@@ -99,6 +99,34 @@ class QontoUpdater
 	}
 
 	/**
+	 * Multi-Company Security (IDOR): check that a fetched document belongs to an entity visible from the current one
+	 *
+	 * @param CommonObject $doc     Fetched document
+	 * @param string       $element Element name passed to getEntity()
+	 * @return bool False if the entity is not allowed or cannot be determined
+	 */
+	private function isDocEntityAllowed(CommonObject $doc, string $element): bool
+	{
+		global $conf;
+
+		$entity = $doc->entity ?? null;
+
+		// Some fetch() methods (VAT, social charge, salary) do not load the entity
+		if ($entity === null) {
+			$resql = $this->db->query("SELECT entity FROM " . $this->db->prefix() . $doc->table_element . " WHERE rowid = " . (int) $doc->id);
+			if ($resql && $obj = $this->db->fetch_object($resql)) {
+				$entity = $obj->entity;
+			}
+		}
+
+		if ($entity === null) {
+			return false;
+		}
+
+		return $entity == $conf->entity || in_array((string) $entity, explode(',', getEntity($element)));
+	}
+
+	/**
 	 * Link a Qonto transaction ID to a Dolibarr bank entry
 	 *
 	 * @param int $bank_line_id
@@ -609,7 +637,7 @@ class QontoUpdater
 						}
 
 						// Multi-Company Security (IDOR)
-						if ($invoice->entity != $conf->entity && (!function_exists('getEntity') || !in_array((string) $invoice->entity, explode(',', getEntity('facture'))))) {
+						if (!$this->isDocEntityAllowed($invoice, 'facture')) {
 							dol_syslog(__METHOD__ . ": Entity mismatch on customer invoice " . $doc_id, LOG_WARNING);
 							$error++; break;
 						}
@@ -757,7 +785,7 @@ class QontoUpdater
 						}
 
 						// Multi-Company Security (IDOR)
-						if ($invoice->entity != $conf->entity && (!function_exists('getEntity') || !in_array((string) $invoice->entity, explode(',', getEntity('facture_fourn'))))) {
+						if (!$this->isDocEntityAllowed($invoice, 'facture_fourn')) {
 							dol_syslog(__METHOD__ . ": Entity mismatch on supplier invoice " . $doc_id, LOG_WARNING);
 							$error++; break;
 						}
@@ -865,12 +893,7 @@ class QontoUpdater
 					}	
 
 					// Multi-Company Security (IDOR)
-					$doc_entity = isset($vat->entity) ? $vat->entity : null;
-					if ($doc_entity === null) {
-						$resql = $this->db->query("SELECT entity FROM " . $this->db->prefix() . "tva WHERE rowid = " . (int) $doc_id);
-						if ($resql && $obj = $this->db->fetch_object($resql)) $doc_entity = $obj->entity;
-					}
-					if ($doc_entity !== null && $doc_entity != $conf->entity && (!function_exists('getEntity') || !in_array((string) $doc_entity, explode(',', getEntity('tva'))))) {
+					if (!$this->isDocEntityAllowed($vat, 'tva')) {
 						dol_syslog(__METHOD__ . ": Entity mismatch on VAT " . $doc_id, LOG_WARNING);
 						$error++; break;
 					}
@@ -918,12 +941,7 @@ class QontoUpdater
 					}
 
 					// Multi-Company Security (IDOR)
-					$doc_entity = isset($charge->entity) ? $charge->entity : null;
-					if ($doc_entity === null) {
-						$resql = $this->db->query("SELECT entity FROM " . $this->db->prefix() . "chargesociales WHERE rowid = " . (int) $doc_id);
-						if ($resql && $obj = $this->db->fetch_object($resql)) $doc_entity = $obj->entity;
-					}
-					if ($doc_entity !== null && $doc_entity != $conf->entity && (!function_exists('getEntity') || !in_array((string) $doc_entity, explode(',', getEntity('tax'))))) {
+					if (!$this->isDocEntityAllowed($charge, 'tax')) {
 						dol_syslog(__METHOD__ . ": Entity mismatch on Social Charge " . $doc_id, LOG_WARNING);
 						$error++; break;
 					}
@@ -968,12 +986,7 @@ class QontoUpdater
 					}
 
 					// Multi-Company Security (IDOR)
-					$doc_entity = isset($salary->entity) ? $salary->entity : null;
-					if ($doc_entity === null) {
-						$resql = $this->db->query("SELECT entity FROM " . $this->db->prefix() . "salary WHERE rowid = " . (int) $doc_id);
-						if ($resql && $obj = $this->db->fetch_object($resql)) $doc_entity = $obj->entity;
-					}
-					if ($doc_entity !== null && $doc_entity != $conf->entity && (!function_exists('getEntity') || !in_array((string) $doc_entity, explode(',', getEntity('salary'))))) {
+					if (!$this->isDocEntityAllowed($salary, 'salary')) {
 						dol_syslog(__METHOD__ . ": Entity mismatch on Salary " . $doc_id, LOG_WARNING);
 						$error++; break;
 					}
@@ -1024,12 +1037,7 @@ class QontoUpdater
 					}
 
 					// Multi-Company Security (IDOR)
-					$doc_entity = isset($expense->entity) ? $expense->entity : null;
-					if ($doc_entity === null) {
-						$resql = $this->db->query("SELECT entity FROM " . $this->db->prefix() . "expensereport WHERE rowid = " . (int) $doc_id);
-						if ($resql && $obj = $this->db->fetch_object($resql)) $doc_entity = $obj->entity;
-					}
-					if ($doc_entity !== null && $doc_entity != $conf->entity && (!function_exists('getEntity') || !in_array((string) $doc_entity, explode(',', getEntity('expensereport'))))) {
+					if (!$this->isDocEntityAllowed($expense, 'expensereport')) {
 						dol_syslog(__METHOD__ . ": Entity mismatch on Expense Report " . $doc_id, LOG_WARNING);
 						$error++; break;
 					}
