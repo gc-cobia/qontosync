@@ -68,6 +68,37 @@ class QontoUpdater
 	}
 
 	/**
+	 * Resolve a Qonto transaction: fast track if already fetched, otherwise fetch it from the API by its ID
+	 *
+	 * @param array|string $qonto_data Qonto transaction data (array) OR Qonto transaction ID (string)
+	 * @return array|null Qonto transaction, null if the ID is empty or the transaction cannot be fetched
+	 */
+	private function resolveTransaction($qonto_data): ?array
+	{
+		if (is_array($qonto_data)) {
+			return $qonto_data;
+		}
+
+		$qonto_id = trim($qonto_data);
+		if ($qonto_id === '') {
+			return null;
+		}
+
+		if ($this->api === null) {
+			if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+			$this->api = new QontoApi();
+		}
+
+		$qonto_trx = $this->api->getTransaction($qonto_id);
+		if (empty($qonto_trx)) {
+			dol_syslog(__METHOD__ . ": Cannot fetch Qonto transaction details for ID: " . $qonto_id, LOG_ERR);
+			return null;
+		}
+
+		return $qonto_trx;
+	}
+
+	/**
 	 * Link a Qonto transaction ID to a Dolibarr bank entry
 	 *
 	 * @param int $bank_line_id
@@ -234,20 +265,9 @@ class QontoUpdater
 			return -1;
 		}
 
-		// Resolve transaction data (fast track if pre-fetched, smart track otherwise)
-		if (is_array($qonto_data)) {
-			$qonto_trx = $qonto_data;
-		} else {
-			if ($this->api === null) {
-				if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
-				$this->api = new QontoApi();
-			}
-
-			$qonto_trx = $this->api->getTransaction($qonto_id);
-			if (empty($qonto_trx)) {
-				dol_syslog(__METHOD__ . ": Cannot fetch Qonto transaction details for ID: " . $qonto_id, LOG_ERR);
-				return -1;
-			}
+		$qonto_trx = $this->resolveTransaction($qonto_data);
+		if ($qonto_trx === null) {
+			return -1;
 		}
 
 		// Prepare payment object
@@ -327,28 +347,11 @@ class QontoUpdater
             return -1;
         }
 		
-		// Resolve transaction data
-		$qonto_trx = [];
-		if (is_array($qonto_data)) {
-			// Fast track: Array provided (ex: from update_batch)
-			$qonto_trx = $qonto_data;
-		} elseif (is_string($qonto_data)) {
-			// Smart track: ID provided, fetch from API (ex: for cron/trigger)
-			if ($this->api === null) {
-				if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
-				$this->api = new QontoApi();
-			}
-			
-			$qonto_trx = $this->api->getTransaction($qonto_data);
-			
-			if (empty($qonto_trx)) {
-				dol_syslog(__METHOD__ . ": Cannot fetch Qonto transaction details for ID: " . $qonto_data, LOG_ERR);
-				return -1;
-			}
-		} else {
+		$qonto_trx = $this->resolveTransaction($qonto_data);
+		if ($qonto_trx === null) {
 			return -1;
 		}
-			
+
 		// Define local qonto currency amount
 		$qonto_local_amount = 0.0;
 		if (isModEnabled('multicurrency')) {
