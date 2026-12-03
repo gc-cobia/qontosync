@@ -655,12 +655,12 @@ class QontoUpdater
 
 					    // Retrieve thirdparty info for the first document to populate the bank line
 						if ($first_socid == 0) {
-							$first_socid = $invoice->fk_soc;
+							$first_socid = $invoice->socid;
 							$invoice->fetch_thirdparty();
 							$emitter_name = is_object($invoice->thirdparty) ? $invoice->thirdparty->name : '';
 
 						// Strict blocking if the third party is different for the following documents
-						} elseif ($first_socid != $invoice->fk_soc) {
+						} elseif ($first_socid != $invoice->socid) {
 						    dol_syslog(__METHOD__ . ": Documents from different third parties detected.", LOG_ERR);
 							$error++; break;
 						}
@@ -803,12 +803,12 @@ class QontoUpdater
 
 						// Retrieve thirdparty info for the first document to populate the bank line
 						if ($first_socid == 0) {
-							$first_socid = $invoice->fk_soc;
+							$first_socid = $invoice->socid;
 							$invoice->fetch_thirdparty();
 							$emitter_name = is_object($invoice->thirdparty) ? $invoice->thirdparty->name : '';
 
 						// Strict blocking if the third party is different for the following documents
-						} elseif ($first_socid != $invoice->fk_soc) {
+						} elseif ($first_socid != $invoice->socid) {
 							dol_syslog(__METHOD__ . ": Documents from different third parties detected.", LOG_ERR);
 							$error++; break;
 						}
