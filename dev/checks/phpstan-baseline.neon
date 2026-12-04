@@ -373,12 +373,6 @@ parameters:
 			path: ../../class/qontoupdater.class.php
 
 		-
-			message: '#^Variable \$payment_type_str might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: ../../class/qontoupdater.class.php
-
-		-
 			message: '#^Variable \$valid_amounts might not be defined\.$#'
 			identifier: variable.undefined
 			count: 3

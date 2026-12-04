@@ -439,7 +439,7 @@ class ReconciliationController
                 if (isset($selected_trx['side']) && $selected_trx['side'] == 'debit') $amount = -$amount;
                 
                 // Adapt sign to the document type
-                if (in_array($type, ['sinv', 'vat', 'social', 'salary', 'expense'])) $amount = -$amount;
+                $amount *= QontoUpdater::docSign($type);
                 
                 $amounts_array = [$doc_id => $amount];
 
@@ -849,9 +849,7 @@ class ReconciliationController
         }
 
         // Adapt sign to the document type
-        if (in_array($doc_type, ['sinv', 'vat', 'social', 'salary', 'expense'])) {
-            $total_imputed = -$total_imputed;
-        }
+        $total_imputed *= QontoUpdater::docSign($doc_type);
     
         // The total must EXACTLY match the transaction amount to be compatible with QontoUpdater::update()
         if (price2num($total_imputed, 'MT') != price2num($amount, 'MT')) {
