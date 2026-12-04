@@ -84,20 +84,56 @@ class QontoUpdater
 	/**
 	 * Build the bank statement reference of a Qonto transaction (QONTOSYNC_STATEMENT_FORMAT, max 50 chars)
 	 *
-	 * @param array $qonto_trx Qonto transaction
-	 * @return string Statement reference, empty if settled_at is missing or invalid
+	 * @param int $settled_at Settlement timestamp of the transaction
+	 * @return string Statement reference
 	 */
-	private function statementRef(array $qonto_trx): string
+	private function statementRef(int $settled_at): string
 	{
-		$time_trx = empty($qonto_trx['settled_at']) ? false : strtotime((string) $qonto_trx['settled_at']);
-		if ($time_trx === false) {
-			return '';
-		}
-
 		$format = getDolGlobalString('QONTOSYNC_STATEMENT_FORMAT') ?: '{Y}-{m}';
-		$raw_ref = preg_replace_callback('/\{([^}]+)\}/', static fn(array $m): string => date($m[1], $time_trx), $format);
+		$raw_ref = preg_replace_callback('/\{([^}]+)\}/', static fn(array $m): string => date($m[1], $settled_at), $format);
 
 		return dol_substr(dol_sanitizeFileName((string) $raw_ref), 0, 50);
+	}
+
+	/**
+	 * Read from a Qonto transaction what the Dolibarr payment and bank line need
+	 *
+	 * @param array         $qonto_trx     Qonto transaction
+	 * @param QontoMatching $qontoMatching Matching helper (payment mode mapping)
+	 * @return array{settled_at: int, emitted_at: int, statement: string, mode: int|string, num: string, emitter_bank: string}|null
+	 *         Null if settled_at is missing or invalid. emitted_at falls back to settled_at.
+	 */
+	private function paymentInfo(array $qonto_trx, QontoMatching $qontoMatching): ?array
+	{
+		$settled_at = empty($qonto_trx['settled_at']) ? false : strtotime((string) $qonto_trx['settled_at']);
+		if ($settled_at === false) {
+			dol_syslog(__METHOD__ . ": Missing or invalid settled_at on Qonto transaction " . ($qonto_trx['id'] ?? ''), LOG_ERR);
+			return null;
+		}
+
+		$emitted_at = empty($qonto_trx['emitted_at']) ? false : strtotime((string) $qonto_trx['emitted_at']);
+
+		$op_type = (string) ($qonto_trx['operation_type'] ?? '');
+
+		// Transfer/check number: check number, direct debit mandate reference, otherwise the transaction reference
+		if ($op_type === 'cheque' || $op_type === 'check') {
+			$num = $qonto_trx['check']['check_number'] ?? '';
+		} elseif ($op_type === 'direct_debit_collection') {
+			$num = $qonto_trx['direct_debit_collection']['unique_mandate_reference'] ?? '';
+		} else {
+			$num = $qonto_trx['reference'] ?? '';
+		}
+
+		return array(
+			'settled_at'   => $settled_at,
+			'emitted_at'   => $emitted_at === false ? $settled_at : $emitted_at,
+			'statement'    => $this->statementRef($settled_at),
+			'mode'         => $qontoMatching->getPaymentModeId($op_type, (string) ($qonto_trx['side'] ?? '')),
+			// Payment and bank line number columns are varchar(50)
+			'num'          => dol_substr((string) $num, 0, 50),
+			// Counterparty bank, stored under the operation type key (e.g. 'transfer', 'income')
+			'emitter_bank' => $op_type !== '' ? (string) ($qonto_trx[$op_type]['counterparty_bank_identifier'] ?? '') : '',
+		);
 	}
 
 	/**
@@ -355,27 +391,24 @@ class QontoUpdater
 			return -1;
 		}
 
+		$info = $this->paymentInfo($qonto_trx, $qontoMatching);
+		if ($info === null) {
+			return -1;
+		}
+
 		// Prepare payment object
 		if (!class_exists('PaymentVarious')) require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/paymentvarious.class.php';
 		$payment = new PaymentVarious($this->db);
 		
-		$payment->datev			= strtotime($qonto_trx['settled_at']);
-		$payment->datep			= isset($qonto_trx['emitted_at']) ? strtotime($qonto_trx['emitted_at']) : strtotime($qonto_trx['settled_at']);
+		$payment->datev			= $info['settled_at'];
+		$payment->datep			= $info['emitted_at'];
 		$payment->amount		= abs($qonto_trx['amount']);
 		$payment->sens			= (isset($qonto_trx['side']) && $qonto_trx['side'] === 'debit') ? 0 : 1;
 		$payment->fk_account	= $this->account->id;
 		$payment->label			= dol_substr(($qonto_trx['label'] . (!empty($qonto_trx['reference']) ? ' - ' . $qonto_trx['reference'] : '')), 0, 255);
 		$payment->num_payment	= dol_substr((!empty($qonto_trx['reference']) ? $qonto_trx['reference'] : $qonto_id), 0, 50);
-
-		$mop = $qontoMatching->getPaymentModeId(
-			isset($qonto_trx['operation_type']) ? $qonto_trx['operation_type'] : '',
-			isset($qonto_trx['side']) ? $qonto_trx['side'] : ''
-		);
-		$payment->type_payment = $mop;
-		
+		$payment->type_payment	= $info['mode'];
 		$payment->accountancy_code = $accountancy_code;
-
-		$ref_releve = $this->statementRef($qonto_trx);
 
 		$this->db->begin();
 
@@ -391,7 +424,7 @@ class QontoUpdater
 			$payment->fetch($res);
 		}
 
-		$link_res = $this->linkTransaction($payment->fk_bank, $qonto_id, $ref_releve);
+		$link_res = $this->linkTransaction($payment->fk_bank, $qonto_id, $info['statement']);
 		if ($link_res <= 0) {
 			$this->db->rollback();
 			dol_syslog(__METHOD__ . ": Error linking various payment to Qonto ID: " . $qonto_id, LOG_ERR);
@@ -488,6 +521,11 @@ class QontoUpdater
 			return -1;
 		}
 
+		$info = $this->paymentInfo($qonto_trx, $qontoMatching);
+		if ($info === null) {
+			return -1;
+		}
+
 		// Sort target IDs in ascending numeric order to prevent deadlocks on multi-document payments
 		ksort($amounts_array, SORT_NUMERIC);
 
@@ -518,37 +556,9 @@ class QontoUpdater
 		
 		// Init error counter
 		$error = 0;
-		
-		// Define operation type string for legacy code use below
-		$op_type = isset($qonto_trx['operation_type']) ? $qonto_trx['operation_type'] : '';
-		
-		// Get payment id from dolibarr
-		$mop = $qontoMatching->getPaymentModeId(
-			$op_type, 
-			isset($qonto_trx['side']) ? $qonto_trx['side'] : ''
-		);
-		
-		// Extract bank identifier based on operation type (e.g., 'transfer', 'income', etc.)
+
+		// Third party name of the bank line, set from the first invoice
 		$emitter_name = '';
-		$emitter_bank_name = '';
-		if (!empty($op_type) && isset($qonto_trx[$op_type]['counterparty_bank_identifier'])) {
-			$emitter_bank_name = $qonto_trx[$op_type]['counterparty_bank_identifier'];
-		}
-
-		// Extract transfer/check number if available
-		$num_chq = '';
-		if ($op_type == 'cheque' || $op_type == 'check') {
-			$num_chq = isset($qonto_trx['check']['check_number']) ? $qonto_trx['check']['check_number'] : '';
-		} elseif ($op_type == 'direct_debit_collection') {
-			$num_chq = isset($qonto_trx['direct_debit_collection']['unique_mandate_reference']) ? $qonto_trx['direct_debit_collection']['unique_mandate_reference'] : '';
-		} else {
-			$num_chq = isset($qonto_trx['reference']) ? $qonto_trx['reference'] : '';
-		}
-
-		// Payment and bank line number columns are varchar(50)
-		$num_chq = dol_substr($num_chq, 0, 50);
-
-		$ref_releve = $this->statementRef($qonto_trx);
 
         if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
         $qontoRepo = new QontoRepository($this->db, $this->account);
@@ -581,8 +591,8 @@ class QontoUpdater
 					break;
 				}
 
-				$line->datev = strtotime($qonto_trx['settled_at']);
-				$line->dateo = isset($qonto_trx['emitted_at']) ? strtotime($qonto_trx['emitted_at']) : strtotime($qonto_trx['settled_at']);
+				$line->datev = $info['settled_at'];
+				$line->dateo = $info['emitted_at'];
 
 				$update = $line->update($user);
 				if ($update < 0) {
@@ -592,7 +602,7 @@ class QontoUpdater
 				}
 				
 				// Link directly to the existing bank line (no payment creation)
-				$run = $this->linkTransaction($doc_id, $qonto_trx['id'], $ref_releve);
+				$run = $this->linkTransaction($doc_id, $qonto_trx['id'], $info['statement']);
 				if ($run < 0) {
 					dol_syslog(__METHOD__ . ": Error, can not link the transaction", LOG_ERR);
 					$error++;
@@ -1046,13 +1056,13 @@ class QontoUpdater
             $payment->fk_bank = $this->account->id;
 
             // 2. Massive assignment of payment method to counter "OperNotDefined"
-            $payment->paiementid = $mop;       // For Customer/Supplier Invoices
-            $payment->paiementtype = $mop;     // For VAT
-            $payment->fk_typepayment = $mop;   // For Salaries, Social Charges and Expense Reports
+            $payment->paiementid = $info['mode'];       // For Customer/Supplier Invoices
+            $payment->paiementtype = $info['mode'];     // For VAT
+            $payment->fk_typepayment = $info['mode'];   // For Salaries, Social Charges and Expense Reports
             
-            $payment->datepaye = strtotime($qonto_trx['settled_at']);
-            $payment->datep = strtotime($qonto_trx['settled_at']); // Specifically required by PaymentExpenseReport and PaymentSalary
-            $payment->num_payment = $num_chq;
+            $payment->datepaye = $info['settled_at'];
+            $payment->datep = $info['settled_at']; // Specifically required by PaymentExpenseReport and PaymentSalary
+            $payment->num_payment = $info['num'];
             $payment->amounts = $valid_amounts;
 
             $payment_label_ref = rtrim($payment_label_ref, ', ');
@@ -1076,7 +1086,7 @@ class QontoUpdater
                     $doc_cfg['label_prefix'] . $payment_label_ref,
                     $this->account->id,
                     $emitter_name,
-                    $emitter_bank_name
+                    $info['emitter_bank']
                 );
                 
                 // Workaround: addPaymentToBank() of single-document payment classes (VAT, social, salary, expense) returns 1 instead of the ID of the created bank line
@@ -1091,12 +1101,12 @@ class QontoUpdater
                     
                     if ($line !== null) {
                         $line->label = isset($qonto_trx['label']) ? $qonto_trx['label'] : $doc_cfg['label_prefix'] . $payment_label_ref;
-                        $line->datev = strtotime($qonto_trx['settled_at']);
-                        $line->dateo = isset($qonto_trx['emitted_at']) ? strtotime($qonto_trx['emitted_at']) : strtotime($qonto_trx['settled_at']);
+                        $line->datev = $info['settled_at'];
+                        $line->dateo = $info['emitted_at'];
                         
                         $update = $line->update($user);
                         if ($update > 0) {
-                            $run = $this->linkTransaction($bank_line, $qonto_trx['id'], $ref_releve);
+                            $run = $this->linkTransaction($bank_line, $qonto_trx['id'], $info['statement']);
                             if ($run < 0) { $error++; }
                             
                             // Expense payment: Dolibarr doesn't close it automatically, so we do it manually.
