@@ -94,6 +94,7 @@ if (class_exists($className)) {
         $instance = new $className($db, is_array($data) ? $data : []);
 
         if (is_callable([$instance, $methodName]) && strpos($methodName, '_') !== 0) {
+            dol_syslog("QontoSync Router: " . $className . "::" . $methodName . " called", LOG_DEBUG);
             $reponse = $instance->$methodName();
         } else {
             $reponse = ['http_code' => 404, 'error' => "ACTION_NOT_FOUND"];
@@ -103,7 +104,7 @@ if (class_exists($className)) {
         while (!empty($db->transaction_opened) && $rollbackGuard++ < 20) {
             $db->rollback();
         }
-        dol_syslog("QontoSync Router Error: " . $e->getMessage(), LOG_ERR);
+        dol_syslog("QontoSync Router Error: " . $className . "::" . $methodName . ": " . $e->getMessage(), LOG_ERR);
         $reponse = ['http_code' => 500, 'error' => "INTERNAL_SERVER_ERROR"];
     }
 } else {
@@ -115,6 +116,10 @@ if (isset($reponse['http_code'])) {
     $httpCode = (int) $reponse['http_code'];
     unset($reponse['http_code']);
 }
+
+// Trace only: the code that detected an error has already logged it at the right level
+$errorCode = is_scalar($reponse['error'] ?? null) ? " " . $reponse['error'] : '';
+dol_syslog("QontoSync Router: " . $className . "::" . $methodName . " returned " . $httpCode . $errorCode, LOG_DEBUG);
 
 http_response_code($httpCode);
 echo json_encode($reponse);

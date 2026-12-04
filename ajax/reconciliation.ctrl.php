@@ -121,6 +121,7 @@ class ReconciliationController
 
     /**
      * Verify a transaction HMAC token in constant time before decoding its payload.
+     * Logs a warning when the token is not authentic (the router logs which action failed).
      *
      * @param  string     $qontoId Qonto transaction ID
      * @param  string     $token   Client-supplied signed transaction token
@@ -132,12 +133,18 @@ class ReconciliationController
             return null;
         }
 
-        return QontoToken::verifyPayload(
+        $verified = QontoToken::verifyPayload(
             'trx_v2',
             (string) ((int) $this->account->id),
             $qontoId,
             $token
         );
+
+        if ($verified === null) {
+            dol_syslog(__METHOD__ . ": Invalid HMAC signature for Qonto transaction " . $qontoId . " on bank account " . $this->account->id, LOG_WARNING);
+        }
+
+        return $verified;
     }
 
     /**
@@ -408,7 +415,6 @@ class ReconciliationController
             $sig = (isset($match['sig']) && is_string($match['sig'])) ? $match['sig'] : '';
             $verified = $this->verifyTransactionToken($clean_qonto_id, $sig);
             if ($verified === null) {
-                dol_syslog(__METHOD__ . ": Invalid HMAC signature for Qonto transaction " . $clean_qonto_id . " on bank account " . $this->account->id, LOG_WARNING);
                 return ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
             }
             $verified_map[$clean_qonto_id] = $verified;
@@ -525,7 +531,6 @@ class ReconciliationController
 
         $verified = $this->verifyTransactionToken($qonto_id, $sig);
         if ($verified === null) {
-            dol_syslog(__METHOD__ . ": Invalid HMAC signature for Qonto transaction " . $qonto_id . " on bank account " . $this->account->id, LOG_WARNING);
             return ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
         }
 
@@ -798,7 +803,6 @@ class ReconciliationController
 
         $verified = $this->verifyTransactionToken($qonto_id, $sig);
         if ($verified === null) {
-            dol_syslog(__METHOD__ . ": Invalid HMAC signature for Qonto transaction " . $qonto_id . " on bank account " . $this->account->id, LOG_WARNING);
             return ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
         }
 
@@ -896,7 +900,6 @@ class ReconciliationController
 
         $verified = $this->verifyTransactionToken($qonto_id, $sig);
         if ($verified === null) {
-            dol_syslog(__METHOD__ . ": Invalid HMAC signature for Qonto transaction " . $qonto_id . " on bank account " . $this->account->id, LOG_WARNING);
             return ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
         }
 
