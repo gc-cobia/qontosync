@@ -325,20 +325,8 @@ parameters:
 			path: ../../class/qontoupdater.class.php
 
 		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
-			count: 1
-			path: ../../class/qontoupdater.class.php
-
-		-
 			message: '#^Variable \$lock_ids in empty\(\) always exists and is not falsy\.$#'
 			identifier: empty.variable
-			count: 1
-			path: ../../class/qontoupdater.class.php
-
-		-
-			message: '#^Variable \$payment might not be defined\.$#'
-			identifier: variable.undefined
 			count: 1
 			path: ../../class/qontoupdater.class.php
 

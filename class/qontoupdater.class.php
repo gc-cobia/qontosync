@@ -679,8 +679,6 @@ class QontoUpdater
 			case 'sinv':
 				$invoice = $this->newDoc($type);
 
-				$payment = $this->newPayment($type);
-
 				$valid_amounts = [];
 				
                 $first_socid = 0;
@@ -802,8 +800,6 @@ class QontoUpdater
 			case 'social':
 			case 'salary':
 			case 'expense':
-				$payment = $this->newPayment($type);
-
 				$doc = $this->fetchPayableDoc($type, $doc_id);
 				if ($doc === null) {
 					$error++;
@@ -820,8 +816,9 @@ class QontoUpdater
 		}
 		
         // Global payment
-        if ($error == 0 && $type !== 'bank' && is_object($payment)) {
-            
+        if ($error == 0 && $type !== 'bank') {
+            $payment = $this->newPayment($type);
+
             // Properties common to all payments
             
             // 1. Bank account assignment (according to the classes)
