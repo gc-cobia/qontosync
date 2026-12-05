@@ -672,8 +672,8 @@ class QontoUpdater
 				break;
 
 			case 'cinv':
-				if (!class_exists('Facture')) require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
-				$invoice = new Facture($this->db);
+			case 'sinv':
+				$invoice = $this->newDoc($type);
 
 				$payment = $this->newPayment($type);
 
@@ -694,7 +694,7 @@ class QontoUpdater
                     foreach ($amounts_array as $doc_id => $amount) {
                         if ($invoice->fetch($doc_id) > 0) {
                             $tmp_total = (float) $invoice->multicurrency_total_ttc;
-                            $tmp_paid = $qontoRepo->getMulticurrencyPaidAmount($doc_id, 'cinv');
+                            $tmp_paid = $qontoRepo->getMulticurrencyPaidAmount($doc_id, $type);
                             $tmp_rem = price2num($tmp_total - $tmp_paid, 'MT');
                             
                             $mc_remain_by_doc[$doc_id] = $tmp_rem;
@@ -738,128 +738,6 @@ class QontoUpdater
 						}
 
                         // Handle Credit Notes by applying a negative sign to the payment amount
-						$pay_amount = abs((float) $amount);
-						if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $pay_amount = -$pay_amount;
-
-						$valid_amounts[$doc_id] = $pay_amount;
-
-						// Handle multicurrency different change
-						if (isModEnabled('multicurrency') && $qonto_local_amount != 0) {
-							if (
-								$invoice->multicurrency_code != $conf->currency && 
-								QontoTransaction::localCurrency($qonto_trx) !== '' && 
-								dol_strtoupper($invoice->multicurrency_code) === QontoTransaction::localCurrency($qonto_trx)
-							) {
-								$autoclose = 0;
-								$doc_index++;
-								$is_last_doc = ($doc_index === $total_docs);
-								$mc_remain = isset($mc_remain_by_doc[$doc_id]) ? $mc_remain_by_doc[$doc_id] : 0;
-                                
-								if ($is_perfect_mc_match) {
-									$mc_imput = abs($mc_remain);
-                                } else {
-                                    // Case of pure partial payment: proportional distribution
-									if ($eur_remaining > 0) {
-                                        $qonto_imput_tx = abs($amount) / $eur_remaining;
-                                        $mc_imput = $qonto_imput_tx * $mc_remaining;
-                                    } else {
-                                        $mc_imput = 0;
-                                    }
-                                }
-                                
-								$mc_imput = price2num($mc_imput, 'MT');
-
-								if ($is_last_doc && abs(abs($amount) - $eur_remaining) <= 0.01) {
-                                    $mc_imput = $mc_remaining;
-                                }
-
-                                // Safeguard: the amount of currency allocated cannot exceed the balance remaining in the overall transaction
-                                if ($mc_imput > abs($mc_remaining)) {
-                                    $mc_imput = abs($mc_remaining);
-                                }
-                                
-                                // The currency used for the next loop iteration is determined
-								$eur_remaining = price2num($eur_remaining - abs($amount), 'MT');
-                                $mc_remaining = price2num($mc_remaining - $mc_imput, 'MT');
-
-								// Prepare for payment
-								$mc_pay_amount = $mc_imput;
-								if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $mc_pay_amount = -$mc_pay_amount;
-								$valid_mc_amounts[$doc_id] = $mc_pay_amount;
-							}
-						}
-					} else {
-						$error++;
-					}
-				}
-				break;
-				
-			case 'sinv':
-				if (!class_exists('FactureFournisseur')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
-				$invoice = new FactureFournisseur($this->db);
-
-				$payment = $this->newPayment($type);
-
-				$valid_amounts = [];
-
-				$first_socid = 0;
-
-				// Multi-currency pre-check
-				$valid_mc_amounts = [];
-                $mc_remain_all_docs = 0;
-                $mc_remain_by_doc = [];
-				$eur_remaining = abs($qonto_amount);
-				$mc_remaining = abs($qonto_local_amount);
-				$doc_index = 0;
-                $total_docs = 0;
-                
-                if (isModEnabled('multicurrency') && $qonto_local_amount != 0) {
-                    foreach ($amounts_array as $doc_id => $amount) {
-                        if ($invoice->fetch($doc_id) > 0) {
-                            $tmp_total = (float)$invoice->multicurrency_total_ttc;
-                            $tmp_paid = $qontoRepo->getMulticurrencyPaidAmount($doc_id, 'sinv');
-                            $tmp_rem = price2num($tmp_total - $tmp_paid, 'MT');
-                            
-                            $mc_remain_by_doc[$doc_id] = $tmp_rem;
-                            $mc_remain_all_docs += $tmp_rem;
-
-							if (
-								$invoice->multicurrency_code != $conf->currency && 
-								QontoTransaction::localCurrency($qonto_trx) !== '' && 
-								dol_strtoupper($invoice->multicurrency_code) === QontoTransaction::localCurrency($qonto_trx)
-							) {
-                                $total_docs++;
-                            }
-                        }
-                    }
-					
-					$fetched_docs = count($mc_remain_by_doc);
-					if ($total_docs > 0 && $total_docs < $fetched_docs) {
-						dol_syslog(__METHOD__ . ": Error, mixed currency documents detected in the same reconciliation batch.", LOG_ERR);
-						$error++;
-						break;
-					}
-                }
-                
-                // If Qonto currency amount = remain to pay (in foreign currency) of all docs; fast imputation
-                $is_perfect_mc_match = (abs($mc_remain_all_docs - abs($qonto_local_amount)) <= 0.01);
-
-				// Loop through amounts_array to validate and collect payment data	
-				foreach ($amounts_array as $doc_id => $amount) {
-					$invoice = $this->fetchPayableDoc($type, $doc_id);
-					if ($invoice !== null) {
-						// Retrieve thirdparty info for the first document to populate the bank line
-						if ($first_socid == 0) {
-							$first_socid = $invoice->socid;
-							$invoice->fetch_thirdparty();
-							$emitter_name = is_object($invoice->thirdparty) ? $invoice->thirdparty->name : '';
-
-						// Strict blocking if the third party is different for the following documents
-						} elseif ($first_socid != $invoice->socid) {
-							dol_syslog(__METHOD__ . ": Documents from different third parties detected.", LOG_ERR);
-							$error++; break;
-						}
-
 						$pay_amount = abs((float) $amount);
 						if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $pay_amount = -$pay_amount;
 
