@@ -46,11 +46,13 @@ For partial payments, a payment covering several invoices, or a document whose a
 
 Tick the documents to pay. The **Amount to impute** of each ticked document is filled in automatically with what remains of the transaction, in the order you tick them (the first ticked are paid first). You can change the amounts, then click **Validate**. Type them with a comma or a dot for the cents, with or without a thousands separator: `1234,56`, `1 234,56`, `1.234,56` and `1,234.56` are all read as 1,234.56. A single separator followed by three digits separates thousands: `1.234` is 1,234.
 
+The bottom of the window stays visible while scrolling: it shows live the **transaction amount**, the **total imputed** on the ticked documents and the **remaining to impute**, next to the **Validate** button. These three amounts have the sign of the transaction, as at the top of the window: for a debit of 100, a supplier invoice of 100.00 counts -100.00 in the total imputed. The remaining amount is orange while some is left to spread, green at 0.00, and turns into a red **excess** when the total imputed is above the transaction. **Validate** stays greyed out until the remaining amount is 0.00. For a **refund** (customer credit notes refunded by a debit, supplier credit notes or a VAT credit refunded by a credit), the amounts to impute typed on the credit notes are negative: a debit of 100 is spread as -100.00 over the customer credit notes.
+
 Rules:
 
 - Several **invoices** can be paid by one transaction only if they are of the same type and for the **same third party**. Credit notes of that third party can be included.
 - **VAT, social contributions, salaries and expense reports** are paid one at a time.
-- The total imputed cannot exceed the amount of the transaction. It can be lower: the documents not fully paid stay unpaid for their remaining amount.
+- The total imputed must equal the amount of the transaction (remaining to impute at 0.00). A document, however, can be paid only in part: it stays unpaid for the rest of its amount.
 
 **Foreign-currency invoices**: when a Qonto transaction in the currency of the invoice pays its full amount in that currency, the exchange rate difference between the invoice and the payment is closed automatically, so the invoice is marked as paid.
 

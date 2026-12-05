@@ -46,11 +46,13 @@ Pour un paiement partiel, un paiement qui couvre plusieurs factures, ou un docum
 
 Cochez les documents à payer. Le **Montant à imputer** de chaque document coché est rempli automatiquement avec ce qui reste de la transaction, dans l'ordre où vous les cochez (les premiers cochés sont payés en premier). Vous pouvez modifier les montants, puis cliquer sur **Valider**. Saisissez-les avec une virgule ou un point pour les centimes, avec ou sans séparateur des milliers : `1234,56`, `1 234,56`, `1.234,56` et `1,234.56` sont tous lus 1 234,56. Un séparateur unique suivi de trois chiffres sépare les milliers : `1.234` vaut 1 234.
 
+Le bas de la fenêtre reste visible pendant le défilement : il affiche en temps réel le **montant de la transaction**, le **total imputé** sur les documents cochés et le **reste à imputer**, à côté du bouton **Valider**. Ces trois montants ont le signe de la transaction, comme en haut de la fenêtre : pour un débit de 100 €, une facture fournisseur de 100,00 compte -100,00 dans le total imputé. Le reste à imputer est orange tant qu'il reste un montant à répartir, vert à 0,00, et devient un **dépassement** en rouge quand le total imputé dépasse la transaction. **Valider** reste grisé tant que le reste à imputer n'est pas à 0,00. Pour un **remboursement** (avoirs clients remboursés par un débit, avoirs fournisseurs ou crédit de TVA remboursés par un crédit), les montants à imputer saisis sur les avoirs sont négatifs : un débit de 100 € se répartit en -100,00 sur les avoirs clients.
+
 Règles :
 
 - Une transaction ne peut payer plusieurs **factures** que si elles sont du même type et du **même tiers**. Les avoirs de ce tiers peuvent être inclus.
 - **TVA, charges sociales, salaires et notes de frais** se paient un par un.
-- Le total imputé ne peut pas dépasser le montant de la transaction. Il peut être inférieur : les documents pas entièrement payés restent impayés pour leur reste à payer.
+- Le total imputé doit être égal au montant de la transaction (reste à imputer à 0,00). Un document peut, lui, n'être payé qu'en partie : il reste impayé pour le reste de son montant.
 
 **Factures en devises étrangères** : quand une transaction Qonto dans la devise de la facture en paie le montant total dans cette devise, l'écart de change entre la facture et le paiement est clôturé automatiquement, et la facture est classée payée.
 

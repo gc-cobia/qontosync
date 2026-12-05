@@ -678,6 +678,14 @@ class ReconciliationController
                     ];
                 }
             }
+
+            // Sign turning the signed transaction amount into the total to impute on each document type, as checked
+            // by QontoUpdater::imputationMatches(): the advanced modal (fifo.js) aims at the same total, e.g. -100 on
+            // customer credit notes refunded by a debit of 100, but +100 on supplier invoices paid by the same debit
+            if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/qontoupdater.class.php', 'QontoUpdater');
+            foreach ($pending_documents as $i => $doc) {
+                $pending_documents[$i]['sign'] = QontoUpdater::docSign($doc['doctype']);
+            }
         } else {
             return ['http_code' => 405, 'error' => "TOO_MANY_LINKS"];
         }
@@ -777,7 +785,7 @@ class ReconciliationController
 
         // The total must EXACTLY match the transaction amount to be compatible with QontoUpdater::update()
         if (!QontoUpdater::imputationMatches($doc_type, $amounts_array, $selected_trx)) {
-            return ['http_code' => 400, 'error' => 'ERROR_IMPUTED_AMOUNT_EXCEEDS'];
+            return ['http_code' => 400, 'error' => 'ERROR_IMPUTED_AMOUNT_MISMATCH'];
         }
 
         $res = $qontoUpdater->update($doc_type, $amounts_array, $selected_trx);

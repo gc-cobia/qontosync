@@ -518,7 +518,9 @@ $(document).ready(function () {
                 $(clonePending).find('input[name="qonto_id"]').val(trx.id || '');
                 $(clonePending).find('input[name="trx_sig"]').val(trx.sig || '');
                 $(clonePending).find('input[name="bank_rowid"]').val(bankRowid || searchForm.find('[name="bank_rowid"]').val() || '');
-                $(clonePending).find('#qonto_trx_amount').val(trx.amount_abs || 0);
+                // Signed (negative for a debit): fifo.js turns it into the total to impute with the sign of the checked documents
+                $(clonePending).find('#qonto_trx_amount').val(trx.amount || 0);
+                $(clonePending).find('.qontosync-imputation-summary').attr('data-currency', trx.currency || '');
 
                 const tbody = $(clonePending).find('.pending-documents-tbody');
                 const tplPendingRow = document.getElementById('tpl-advanced-pending-row');
@@ -531,7 +533,8 @@ $(document).ready(function () {
                             chk.val(doc.key)
                                 .attr('data-doctype', doc.doctype)
                                 .attr('data-thirdparty', doc.thirdparty)
-                                .attr('data-remain', doc.remain_for_js);
+                                .attr('data-remain', doc.remain_for_js)
+                                .attr('data-sign', doc.sign);
 
                             $(cloneRow).find('.doctype-text').text(doc.doctype_label || '');
                             if (doc.is_credit_note) {
@@ -561,6 +564,11 @@ $(document).ready(function () {
                 }
 
                 dynamicSection.append(clonePending);
+
+                // Initial state of the live imputation summary (fifo.js): nothing imputed yet
+                if (typeof window.qontosyncUpdateImputationSummary === 'function') {
+                    window.qontosyncUpdateImputationSummary(dynamicSection.find('#form_advanced_matching'));
+                }
             }
         }
     }
