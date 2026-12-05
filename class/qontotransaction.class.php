@@ -404,22 +404,6 @@ final class QontoTransaction
         return dol_substr(self::label($trx) . ($reference !== '' ? ' - ' . $reference : ''), 0, self::LABEL_LENGTH);
     }
 
-    /**
-     * Get the label of the bank line created for the payment of documents.
-     *
-     * "<Qonto label> - <document label>", e.g. 'MUELLER GMBH - FA2501-0005':
-     * who paid, and what. Either part alone when the other one is empty.
-     *
-     * @param  array<string, mixed> $trx           Qonto transaction
-     * @param  string               $documentLabel Label of the paid documents (e.g. 'FA2501-0005, FA2501-0006')
-     * @return string                              Label cut to 255 characters
-     */
-    public static function bankLineLabel(array $trx, string $documentLabel): string
-    {
-        $parts = array_filter([self::label($trx), $documentLabel], static fn (string $part): bool => $part !== '');
-        return dol_substr(implode(' - ', $parts), 0, self::LABEL_LENGTH);
-    }
-
     // ---- Values formatted for display --------------------------------------
 
     /**

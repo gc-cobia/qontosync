@@ -11,7 +11,7 @@
 ### Fixed
 - The "hide already linked transactions" switch of the reconciliation page is now stored per user instead of globally, so concurrent users no longer overwrite each other's setting. The table only follows the switch once the setting is saved.
 - While an advanced reconciliation is saved, the dialog shows "Processing advanced matching..." under its loading icon, instead of the icon alone.
-- The bank entry created when a Qonto transaction pays a document (invoice, VAT, social contribution, salary, expense report) now gets the Qonto label followed by the document, for example `MUELLER GMBH - FA2501-0005`. The Qonto label was meant to be saved but never was: the entry only showed the document.
+- The bank entry created when a Qonto transaction pays a document is labelled like the payments made from Dolibarr: the payment category, then the documents (for example `(CustomerInvoicePayment) FA2501-0005`; the label of the VAT, social contribution or salary, whose ref is only a number). Invoice payments had no category, and social contribution and expense report payments used a category Dolibarr could not translate.
 
 ## [1.5]
 

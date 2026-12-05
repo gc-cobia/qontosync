@@ -50,12 +50,12 @@ class QontoUpdater
 	 */
 	private const DOC_TYPES = array(
 		'bank'    => array('module' => 'banque',        'table' => 'bank',           'element' => null,            'sign' => 1,  'single' => true),
-		'cinv'    => array('module' => 'facture',       'table' => 'facture',        'element' => 'facture',       'sign' => 1,  'single' => false, 'payment_str' => 'payment',               'label_prefix' => '',                  'link_field' => null),
-		'sinv'    => array('module' => 'fournisseur',   'table' => 'facture_fourn',  'element' => 'facture_fourn', 'sign' => -1, 'single' => false, 'payment_str' => 'payment_supplier',      'label_prefix' => '',                  'link_field' => null),
-		'vat'     => array('module' => 'tax',           'table' => 'tva',            'element' => 'tva',           'sign' => -1, 'single' => true,  'payment_str' => 'payment_vat',           'label_prefix' => '(VATPayment) ',     'link_field' => 'chid'),
-		'social'  => array('module' => 'tax',           'table' => 'chargesociales', 'element' => 'tax',           'sign' => -1, 'single' => true,  'payment_str' => 'payment_sc',            'label_prefix' => '(SocialPayment) ',  'link_field' => 'chid'),
-		'salary'  => array('module' => 'salaries',      'table' => 'salary',         'element' => 'salary',        'sign' => -1, 'single' => true,  'payment_str' => 'payment_salary',        'label_prefix' => '(SalaryPayment) ',  'link_field' => null),
-		'expense' => array('module' => 'expensereport', 'table' => 'expensereport',  'element' => 'expensereport', 'sign' => -1, 'single' => true,  'payment_str' => 'payment_expensereport', 'label_prefix' => '(ExpensePayment) ', 'link_field' => 'fk_expensereport'),
+		'cinv'    => array('module' => 'facture',       'table' => 'facture',        'element' => 'facture',       'sign' => 1,  'single' => false, 'payment_str' => 'payment',               'label_prefix' => '(CustomerInvoicePayment) ',     'link_field' => null),
+		'sinv'    => array('module' => 'fournisseur',   'table' => 'facture_fourn',  'element' => 'facture_fourn', 'sign' => -1, 'single' => false, 'payment_str' => 'payment_supplier',      'label_prefix' => '(SupplierInvoicePayment) ',     'link_field' => null),
+		'vat'     => array('module' => 'tax',           'table' => 'tva',            'element' => 'tva',           'sign' => -1, 'single' => true,  'payment_str' => 'payment_vat',           'label_prefix' => '(VATPayment) ',                 'link_field' => 'chid'),
+		'social'  => array('module' => 'tax',           'table' => 'chargesociales', 'element' => 'tax',           'sign' => -1, 'single' => true,  'payment_str' => 'payment_sc',            'label_prefix' => '(SocialContributionPayment) ',  'link_field' => 'chid'),
+		'salary'  => array('module' => 'salaries',      'table' => 'salary',         'element' => 'salary',        'sign' => -1, 'single' => true,  'payment_str' => 'payment_salary',        'label_prefix' => '(SalaryPayment) ',              'link_field' => null),
+		'expense' => array('module' => 'expensereport', 'table' => 'expensereport',  'element' => 'expensereport', 'sign' => -1, 'single' => true,  'payment_str' => 'payment_expensereport', 'label_prefix' => '(ExpenseReportPayment) ',       'link_field' => 'fk_expensereport'),
 	);
 
 	/**
@@ -871,7 +871,7 @@ class QontoUpdater
                     if ($vat->amount < 0) $pay_amount = -$pay_amount;
                     
                     $valid_amounts[$doc_id] = $pay_amount;
-                    $payment_label_ref = $vat->ref;
+                    $payment_label_ref = !empty($vat->label) ? $vat->label : $vat->ref; // The ref is only the rowid
                 } else {
                     $error++;
                 }
@@ -907,7 +907,7 @@ class QontoUpdater
 					}
 
                     $valid_amounts[$doc_id] = abs((float) $amount);
-                    $payment_label_ref = $charge->ref;
+                    $payment_label_ref = !empty($charge->label) ? $charge->label : $charge->ref; // The ref is only the rowid
                 } else { 
                     $error++; 
                 }
@@ -1018,6 +1018,12 @@ class QontoUpdater
 
             $payment_label_ref = rtrim($payment_label_ref, ', ');
 
+            // Bank line label: "(<translation key>) <documents>", as Dolibarr labels its own payments
+            $label_prefix = $doc_cfg['label_prefix'];
+            if ($type === 'cinv' && QontoTransaction::isDebit($qonto_trx)) {
+                $label_prefix = '(CustomerInvoicePaymentBack) '; // Refund of a credit note
+            }
+
             // Specificity for single-document payment classes that ignore array keys in create()
             reset($valid_amounts);
             $first_doc_id = key($valid_amounts);
@@ -1034,7 +1040,7 @@ class QontoUpdater
                 $bank_line = $payment->addPaymentToBank(
                     $user,
                     $doc_cfg['payment_str'],
-                    $doc_cfg['label_prefix'] . $payment_label_ref,
+                    $label_prefix . $payment_label_ref,
                     $this->account->id,
                     $emitter_name,
                     QontoTransaction::counterpartyBank($qonto_trx)
@@ -1051,15 +1057,11 @@ class QontoUpdater
                     $line = $this->fetchOwnBankLine((int) $bank_line);
                     
                     if ($line !== null) {
-                        $line->label = QontoTransaction::bankLineLabel($qonto_trx, $doc_cfg['label_prefix'] . $payment_label_ref);
+                        // The label stays the one given to addPaymentToBank()
                         $line->datev = $settled_at;
                         $line->dateo = QontoTransaction::emittedAt($qonto_trx);
 
                         $update = $line->update($user);
-                        // AccountLine::update() saves only the amount and the dates: the label has its own method
-                        if ($update > 0) {
-                            $update = $line->updateLabel();
-                        }
                         if ($update > 0) {
                             $run = $this->linkTransaction($bank_line, QontoTransaction::id($qonto_trx), $this->statementRef($settled_at));
                             if ($run < 0) { $error++; }
