@@ -430,7 +430,7 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'INVALID_PARAMETERS'];
         }
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/qontoupdater.class.php');
+        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/qontoupdater.class.php', 'QontoUpdater');
         $updater = new QontoUpdater($this->db, $this->account);
 
         $res = $updater->unlinkTransaction($bank_line_id);
@@ -741,7 +741,7 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'NO_TRANSACTION_FOUND'];
         }
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/qontoupdater.class.php');
+        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/qontoupdater.class.php', 'QontoUpdater');
         $qontoUpdater = new QontoUpdater($this->db, $this->account, $api);
 
         $amount = QontoTransaction::signedAmount($selected_trx);

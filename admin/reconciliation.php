@@ -15,7 +15,7 @@ if (! $res && preg_match('/\/custom\//', $_SERVER["PHP_SELF"])) $res = @include 
 if (!function_exists('dolibarr_set_const')) require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
 if (!function_exists('qontosyncAdminPrepareHead')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 if (!class_exists('Form')) require_once DOL_DOCUMENT_ROOT.'/core/class/html.form.class.php';
-if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php');
+if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
 if (!function_exists('colorValidateHex')) require_once DOL_DOCUMENT_ROOT.'/core/lib/functions2.lib.php';
 
 $langs->loadLangs(array("admin", "qontosync@qontosync", "qontoadmin@qontosync"));
