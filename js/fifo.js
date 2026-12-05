@@ -5,14 +5,40 @@
  * @license    GPLv3
  */
 
+// Reads an amount typed in the advanced modal, whatever the user's habits: "1 234,56", "1.234,56", "1,234.56", "1'234.56", "12,5 €"...
+// Also used by reconciliation.js to send the amounts as read here, so PHP gets the same numbers as the totals shown.
+// - Everything but digits, ".", "," and "-" is ignored (spaces, apostrophes, currency).
+// - With both "." and ",", the last one is the decimal separator.
+// - A repeated separator ("1.234.567"), or a single one followed by exactly 3 digits after a 1 to 3 digit integer part
+//   not starting with 0 ("1.234", "12,345"), separates thousands: an amount has 2 decimals at most.
+// - Otherwise it is the decimal separator ("12,5", "0,285").
+// A number (e.g. a remaining amount read by jQuery .data()) is returned as is: these rules are for typed text only.
+window.qontosyncParseAmount = function (val) {
+    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+    let str = String(val ?? '').replace(/[^\d.,-]/g, '');
+    const negative = str.startsWith('-');
+    str = str.replace(/-/g, '');
+
+    const lastDot = str.lastIndexOf('.');
+    const lastComma = str.lastIndexOf(',');
+    let decimalPos = -1;
+    if (lastDot >= 0 && lastComma >= 0) {
+        decimalPos = Math.max(lastDot, lastComma);
+    } else if (lastDot >= 0 || lastComma >= 0) {
+        const parts = str.split(lastDot >= 0 ? '.' : ',');
+        const isThousands = parts.length > 2 || (/^[1-9]\d{0,2}$/.test(parts[0]) && parts[1].length === 3);
+        if (!isThousands) decimalPos = Math.max(lastDot, lastComma);
+    }
+
+    const intPart = (decimalPos >= 0 ? str.slice(0, decimalPos) : str).replace(/[.,]/g, '');
+    const decPart = decimalPos >= 0 ? str.slice(decimalPos + 1) : '';
+    const amount = Number((intPart || '0') + '.' + (decPart || '0')) || 0;
+    return negative ? -amount : amount;
+};
+
 $(document).ready(function () {
 
-    // Function to parse an amount (handles French comma)
-    function getAmount(val) {
-        if (!val) return 0;
-        const clean = String(val).replace(/\s/g, '').replace(',', '.');
-        return parseFloat(clean) || 0;
-    }
+    const getAmount = window.qontosyncParseAmount;
 
     // 1. AUTO-FILL WHEN CHECKING THE BOX
     $(document).on("change", ".check_link_doc", function () {
@@ -21,7 +47,8 @@ $(document).ready(function () {
 
         if ($(this).is(":checked")) {
             // The transaction amount is always absolute in HTML
-            const totalBank = getAmount($("#qonto_trx_amount").val());
+            // Machine-formatted by PHP ("1234.5"), not typed: read as is
+            const totalBank = parseFloat($("#qonto_trx_amount").val()) || 0;
 
             // Add the values already entered (positive or negative)
             let otherAllocated = 0;

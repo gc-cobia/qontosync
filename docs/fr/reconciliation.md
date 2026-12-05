@@ -44,7 +44,7 @@ Pour un paiement partiel, un paiement qui couvre plusieurs factures, ou un docum
 - si la transaction est déjà liée, les documents payés par son écriture bancaire ;
 - sinon, les **documents en attente**, avec un champ de recherche (référence, tiers...).
 
-Cochez les documents à payer. Le **Montant à imputer** de chaque document coché est rempli automatiquement avec ce qui reste de la transaction, dans l'ordre où vous les cochez (les premiers cochés sont payés en premier). Vous pouvez modifier les montants, puis cliquer sur **Valider**.
+Cochez les documents à payer. Le **Montant à imputer** de chaque document coché est rempli automatiquement avec ce qui reste de la transaction, dans l'ordre où vous les cochez (les premiers cochés sont payés en premier). Vous pouvez modifier les montants, puis cliquer sur **Valider**. Saisissez-les avec une virgule ou un point pour les centimes, avec ou sans séparateur des milliers : `1234,56`, `1 234,56`, `1.234,56` et `1,234.56` sont tous lus 1 234,56. Un séparateur unique suivi de trois chiffres sépare les milliers : `1.234` vaut 1 234.
 
 Règles :
 

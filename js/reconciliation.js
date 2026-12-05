@@ -236,8 +236,8 @@ $(document).ready(function () {
             const docKey = $(this).val();
             if (docKey) {
                 linkDocs.push(docKey);
-                const amtVal = $(this).closest('tr').find('.amount_input').val() || '0';
-                amounts[docKey] = amtVal;
+                const amtVal = $(this).closest('tr').find('.amount_input').val();
+                amounts[docKey] = window.qontosyncParseAmount(amtVal).toFixed(2);
             }
         });
 

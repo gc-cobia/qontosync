@@ -44,7 +44,7 @@ For partial payments, a payment covering several invoices, or a document whose a
 - if the transaction is already linked, the documents paid by its bank entry;
 - otherwise, the **pending documents**, with a search field (reference, third party...).
 
-Tick the documents to pay. The **Amount to impute** of each ticked document is filled in automatically with what remains of the transaction, in the order you tick them (the first ticked are paid first). You can change the amounts, then click **Validate**.
+Tick the documents to pay. The **Amount to impute** of each ticked document is filled in automatically with what remains of the transaction, in the order you tick them (the first ticked are paid first). You can change the amounts, then click **Validate**. Type them with a comma or a dot for the cents, with or without a thousands separator: `1234,56`, `1 234,56`, `1.234,56` and `1,234.56` are all read as 1,234.56. A single separator followed by three digits separates thousands: `1.234` is 1,234.
 
 Rules:
 
