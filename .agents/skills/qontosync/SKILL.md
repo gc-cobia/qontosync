@@ -7,7 +7,9 @@ description: >-
   reference, bootstrapping and refreshing local dev references in dev/,
   running local code checks (php -l, PHPStan, Biome for JS/CSS), running
   the module in the local test lab (dev/lab/: Dolibarr + EInvoicing +
-  QontoSync, no containers), or calling the fake Qonto API server
+  QontoSync, no containers), inspecting how lab pages render in a headless
+  browser (dev/lab/browse.sh: screenshots, JS console and HTTP errors), or
+  calling the fake Qonto API server
   (dev/qonto-mock/: emulated endpoints, fake data, error scenarios).
 ---
 
@@ -45,8 +47,11 @@ No system PHP or Node is required: the dev tooling installs its own, under gitig
 
 ```bash
 dev/setup/fetch-php.sh    # static PHP CLI into dev/php/ (latest; --version 8.2.30 to test the 8.2 minimum)
-dev/setup/fetch-tools.sh  # PHPStan, Biome and MariaDB (for the lab) into dev/tools/ (pinned versions, SHA256 checked
-                          # before use); name tools to limit it, e.g. `fetch-tools.sh phpstan biome` skips the 435 MB MariaDB download
+dev/setup/fetch-tools.sh  # PHPStan, Biome, MariaDB (for the lab) and the headless browser into dev/tools/ (pinned versions,
+                          # SHA256 checked before use); name tools to limit it, e.g. `fetch-tools.sh phpstan biome` skips
+                          # the 435 MB MariaDB download, `fetch-tools.sh browser` installs only the browser.
+                          # Every 7 days at most it lists newer releases of the pinned tools (`--check-updates` now,
+                          # `--no-update-check` never); it never installs them
 dev/php/php -l <file>     # PHP syntax check
 dev/checks/phpstan.sh     # PHP static analysis (needs dev/dolibarr/ and dev/einvoicing/ from sync-refs.py)
 dev/checks/biome.sh       # JavaScript (js/) and CSS (css/) lint
@@ -55,6 +60,7 @@ dev/checks/biome.sh       # JavaScript (js/) and CSS (css/) lint
 - `dev/checks/phpstan.neon` analyses the module at level 5 for every supported PHP version, 8.2 to 8.5 (`phpVersion` range: it reports both what PHP 8.2 lacks and what newer versions change or remove; raise `max` when a new PHP version comes out); Dolibarr and EInvoicing sources are scanned only to resolve symbols.
 - Known errors live in `dev/checks/phpstan-baseline.neon`, so `dev/checks/phpstan.sh` reports only new ones: run it after changing PHP code and fix what it reports. Never add new entries to the baseline to silence an error; after fixing baselined errors, shrink it with `dev/checks/phpstan.sh --generate-baseline`.
 - `dev/checks/biome.jsonc` uses Biome's recommended rules plus `noUndeclaredVariables` (only `$`/`jQuery` are declared globals), with a few style-only rules turned off; formatting is disabled. Run `dev/checks/biome.sh` after changing JS or CSS: the code has no findings, so it fails on any warning or error: fix what it reports. Do not reformat files or disable rules to silence a finding.
+- When `fetch-tools.sh` reports newer versions (🔔), tell the user; upgrade a pin only if asked, following the procedure at the top of `dev/setup/fetch-tools.sh`.
 
 ## Local Test Lab (`dev/lab/`)
 
@@ -87,6 +93,28 @@ dev/lab/down.sh          # stop (data is kept in dev/lab/var/)
 - It runs the PHP of `dev/php/` (latest by default). To test the 8.2 minimum: `dev/setup/fetch-php.sh --version 8.2.30`, then `dev/lab/down.sh && dev/lab/up.sh` (this replaces the PHP used by the code checks too).
 - Stop the lab with `dev/lab/down.sh` when your task is done, unless the user wants it kept running.
 - Not available on arm64 (MariaDB publishes no arm64 Linux archive).
+
+## Headless Browser (`dev/lab/browse.sh`)
+
+Use it to **see** what a lab page looks like and to catch front-end errors, after any change to templates (`tpl/`), JS (`js/`) or CSS (`css/`): open the page, then read the PNG it prints with the Read tool. `curl` only shows the HTML; this runs the JavaScript and the AJAX calls.
+
+- Install: `dev/setup/fetch-tools.sh browser` (`chrome-headless-shell` from Chrome for Testing in `dev/tools/chrome-headless-shell/`, a standalone Python from python-build-standalone in `dev/tools/python/`, Playwright in the venv `dev/tools/playwright/` built on that Python, and Liberation fonts in `dev/tools/fonts/` only when the system has no font; all pinned and SHA256 checked; Playwright downloads no browser). The lab must be running (`dev/lab/up.sh`, re-run after code changes); `browse.sh` says so when it is not.
+- **Not fully self-contained**, unlike PHP and Biome: it does not depend on the system Python, but Chromium needs glibc 2.28+, system shared libraries (NSS, GLib, ATK, X11/xcb, libgbm, ALSA, libudev...; no display needed) and `tar`/`gzip`. These cannot be downloaded. `fetch-tools.sh browser` checks them at every run (even when already installed): it lists missing libraries with the Fedora `dnf` command, installs the Liberation fonts when the system has none, and starts Chromium once. When the browser fails, run it and report its diagnosis to the user: never install system packages yourself. `browse.sh` refuses to start when a library is missing or when the venv is broken (re-run `fetch-tools.sh browser`).
+- Chromium runs with `--no-sandbox` (Playwright default; user namespaces are often unavailable, e.g. in Flatpak): only open lab pages or trusted URLs with it.
+- It logs in as `admin` (session kept in `dev/lab/var/browser/`), opens the page, waits until no request has been pending for 500 ms (AJAX included, 10 s max), runs the actions in command-line order, takes a screenshot into `dev/lab/var/screenshots/<page>.png`, and prints every problem seen: `console.error`/`console.warning`, uncaught JS exceptions, failed requests, HTTP ≥ 400 responses, new lines of `dev/lab/var/log/php-error.log`. Exit 0 when the page displayed (even with problems), 1 on a timeout or navigation error (then `screenshots/error.png` shows the state).
+
+```bash
+dev/lab/browse.sh custom/qontosync/reconciliation.php                    # screenshot + problem report
+dev/lab/browse.sh custom/qontosync/reconciliation.php \
+    --select '#month=11' --select '#selectbank_rowid=Qonto Compte principal' \
+    --click 'input[value=Rechercher]' --full -o dev/lab/var/screenshots/reco.png
+dev/lab/browse.sh custom/qontosync/statements.php --text '.fiche' --no-shot   # visible text only
+dev/lab/browse.sh custom/qontosync/admin/setup.php --eval "document.querySelectorAll('select').length"
+```
+
+- Options: `--full` (whole page height), `--size 390x844` (viewport, default 1440x900), `--element SEL` (screenshot one element), `--dark`, `--no-shot`, `--no-login`, `--text [SEL]`, `--html [SEL]`, `--timeout S`. Actions, run in order and repeatable: `--click SEL`, `--fill SEL=VALUE`, `--select SEL=VALUE` (value or label; works on selects hidden by select2), `--press KEY`, `--wait SEL`, `--wait-ms N`, `--eval JS` (prints the JSON result; promises are awaited), `--goto PAGE`, `--shot NAME` (intermediate screenshot). Dialogs (`confirm`, `alert`) are accepted and printed. `dev/lab/browse.sh --help` lists them all.
+- Selectors are Playwright selectors (CSS, `text=...`, `:has-text()`). Dolibarr buttons are often `<input type="submit" value="...">`, not `<button>`, and the left menu has its own « Rechercher » field: prefer ids or `input[value=...]`, and when unsure list the candidates first with `--eval "[...document.querySelectorAll('input[type=submit], button')].map(e => e.outerHTML)" --no-shot`.
+- The PHP built-in server serves the nearest parent `index.php` for a missing page, instead of a 404: check the URL printed on the `🌐` line.
 
 ## Fake Qonto API Server (`dev/qonto-mock/`)
 

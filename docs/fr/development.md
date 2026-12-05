@@ -2,7 +2,7 @@
 
 [Documentation](index.md) · [English](../development.md)
 
-Le dépôt fournit son propre outillage de développement dans `dev/` : ni PHP système, ni base de données, ni Node, ni conteneur ne sont nécessaires, et rien n'est installé sur le système. Tout cet outillage est exclu du zip de version. Prérequis : Linux, `bash`, `python3` et `curl`. Le lab de test demande en plus une machine x86_64, car MariaDB ne publie pas d'archive Linux ARM64.
+Le dépôt fournit son propre outillage de développement dans `dev/` : ni PHP système, ni base de données, ni Node, ni conteneur ne sont nécessaires, et rien n'est installé sur le système. Tout cet outillage est exclu du zip de version. Prérequis : Linux, `bash`, `python3` et `curl`. Le lab de test demande en plus une machine x86_64, car MariaDB ne publie pas d'archive Linux ARM64. Le navigateur headless s'appuie aussi sur des bibliothèques du système (voir [Navigateur headless](#navigateur-headless)).
 
 ## Installation
 
@@ -10,9 +10,11 @@ Depuis la racine du dépôt :
 
 ```bash
 dev/setup/fetch-php.sh              # PHP CLI statique dans dev/php/
-dev/setup/fetch-tools.sh            # PHPStan, Biome et MariaDB dans dev/tools/ (SHA256 vérifié)
+dev/setup/fetch-tools.sh            # PHPStan, Biome, MariaDB et le navigateur headless dans dev/tools/ (SHA256 vérifié)
 python3 dev/setup/sync-refs.py      # références locales : doc de l'API Qonto, dernières versions de Dolibarr et EInvoicing
 ```
+
+`fetch-tools.sh` installe des versions figées, chacune vérifiée par son SHA256 avant utilisation. Au plus une fois tous les 7 jours, il cherche aussi des versions plus récentes de ces outils et les liste. Il ne les installe pas : chaque version va avec son SHA256 dans le script, donc changer de version est une modification manuelle, décrite en tête de `dev/setup/fetch-tools.sh`. `--check-updates` lance la recherche tout de suite, `--no-update-check` la saute.
 
 ## Contrôles du code
 
@@ -34,6 +36,41 @@ dev/lab/down.sh                     # arrêter
 ```
 
 QontoSync est copié dans le lab, pas lié : relancez `dev/lab/up.sh` après chaque modification du code.
+
+### Navigateur headless
+
+`dev/lab/browse.sh` ouvre une page du lab dans un Chromium sans interface, connecté en `admin`, et en fait une capture d'écran dans `dev/lab/var/screenshots/`. Il signale aussi les erreurs JavaScript, les requêtes en échec et les nouvelles erreurs PHP. Des actions peuvent être enchaînées : cliquer, remplir un champ, choisir une option, attendre un élément, exécuter du JavaScript. `dev/setup/fetch-tools.sh browser` l'installe dans `dev/tools/` : Chrome for Testing, un Python autonome et Playwright.
+
+```bash
+dev/lab/browse.sh custom/qontosync/reconciliation.php
+dev/lab/browse.sh custom/qontosync/reconciliation.php --select '#month=11' --click 'input[value=Rechercher]' --full
+dev/lab/browse.sh --help            # toutes les options et actions
+```
+
+Le navigateur n'installe rien sur le système : ni root, ni paquet. Il apporte ce qu'il lui faut :
+
+- **Python** : un CPython autonome de python-build-standalone, dans `dev/tools/python/`. Playwright tourne dans un environnement virtuel construit dessus : le navigateur fonctionne de la même façon que le système ait Python ou non, et une mise à jour du Python du système ne le casse pas.
+- **Polices**, seulement quand le système n'en a aucune : les polices Liberation dans `dev/tools/fonts/`, aux mêmes métriques qu'Arial, Times New Roman et Courier New. Sans aucune police, Chromium ne dessine pas le texte sur les captures.
+
+Contrairement à PHP et Biome, qui sont des binaires statiques, Chromium utilise quand même ce que le système fournit :
+
+- **Bibliothèque C** : glibc 2.28 ou plus récente. Les distributions musl comme Alpine ne sont pas prises en charge.
+- **Bibliothèques partagées** que Chromium n'embarque pas : NSS/NSPR, GLib, ATK et AT-SPI, D-Bus, X11/xcb (`libX11`, `libxcb`, `libXcomposite`, `libXdamage`, `libXext`, `libXfixes`, `libXrandr`), `libxkbcommon`, `libgbm`, `libdrm`, ALSA (`libasound`), `libudev` et `expat`. Aucun écran ni serveur X n'est nécessaire, seulement les bibliothèques. Une installation de bureau les a déjà. Il en manque en général sur les serveurs minimaux, les conteneurs et les images de CI.
+- **Commandes** : `tar` et `gzip`, pour extraire les archives.
+- **Architecture** : x86_64 ou ARM64. ARM64 n'est pas testé, et le lab lui-même demande x86_64.
+- **Espace disque** : environ 580 Mo dans `dev/tools/` (Chromium 280 Mo, Python 115 Mo, Playwright et son Node intégré 185 Mo), pour environ 220 Mo téléchargés.
+
+La bibliothèque C et les bibliothèques partagées ne peuvent pas être téléchargées de la même façon : elles font partie de la distribution, et des copies prises ailleurs devraient correspondre à sa glibc et apporter leurs propres dépendances. Le script indique plutôt lesquelles installer.
+
+`dev/setup/fetch-tools.sh browser` vérifie tout cela à chaque lancement, même quand le navigateur est déjà installé :
+
+- Il liste les bibliothèques manquantes, avec la commande `dnf` qui les installe sur Fedora.
+- Il installe les polices Liberation quand le système n'a aucune police.
+- Il démarre Chromium une fois sur une page de test.
+
+Quand tout est installé avec `dev/setup/fetch-tools.sh` sans nommer d'outil, un prérequis manquant fait seulement sauter le navigateur : les autres outils sont quand même installés. Sur Fedora Silverblue et les autres variantes atomiques, ajoutez les bibliothèques manquantes dans une toolbox.
+
+Chromium tourne sans son bac à sable (`--no-sandbox`, le réglage par défaut de Playwright). Le bac à sable demande des espaces de noms utilisateur non privilégiés, souvent indisponibles, par exemple dans Flatpak ou sous AppArmor avec Ubuntu 24.04 et suivantes. C'est sans risque pour les pages du lab local, mais n'utilisez pas ce navigateur pour visiter des sites non fiables.
 
 ## Fausse API Qonto
 
