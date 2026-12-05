@@ -151,8 +151,13 @@ lab_clean_pid_files() {
 
 # Commandes à lancer dans un terminal de la machine hôte pour trouver et arrêter les processus du lab
 lab_host_commands() {
-    echo "     ss -ltnp | grep -E ':($(lab_ports | tr ' ' '|'))'"
-    echo "     kill <pid>    # puis relancer dev/lab/down.sh pour nettoyer"
+    local ports
+    ports="$(lab_ports | tr ' ' '|')"
+    echo "     ss -ltnp | grep -E ':($ports) '    # pour voir les processus"
+    # Commande prête à copier : tue tous les PID qui écoutent sur les ports du lab (serveur web PHP et ses workers,
+    # MariaDB, faux serveur), par un kill simple (MariaDB s'arrête proprement)
+    printf '     kill $(ss -ltnp | grep -E '"'"':(%s) '"'"' | grep -o "pid=[0-9]*" | cut -d= -f2 | sort -u)\n' "$ports"
+    echo "     dev/lab/down.sh    # puis, pour nettoyer"
 }
 
 # Arrête ce qui peut l'être depuis cet environnement : serveur web (PID visible), MariaDB (par le socket, partagé
