@@ -49,6 +49,8 @@ class QontoUpdater
 	 * - payable_status: name of the class constant of the only status in which the document can be paid (optional)
 	 * - credit_field:   document property, negative for a credit, which is then paid with a negative amount (optional)
 	 * - payment_class:  payment class and its file (relative to DOL_DOCUMENT_ROOT), see newPayment()
+	 * - payment_table:  payment table, and for multi-document payments the table linking it to the documents
+	 *                   (payment_link_table) with its payment and document foreign keys (payment_link_fk_payment, payment_link_fk_doc)
 	 * - payment_str:    bank line type passed to addPaymentToBank()
 	 * - bank_label:     bank line label, the translation key of the payment category between parentheses
 	 * - link_field:     payment property holding the document ID, for payment classes that ignore the keys of ->amounts
@@ -61,12 +63,14 @@ class QontoUpdater
 			'module' => 'facture', 'table' => 'facture', 'element' => 'facture', 'sign' => 1, 'single' => false,
 			'class' => 'Facture', 'class_file' => '/compta/facture/class/facture.class.php', 'paid_field' => 'paye',
 			'payment_class' => 'Paiement', 'payment_file' => '/compta/paiement/class/paiement.class.php',
+			'payment_table' => 'paiement', 'payment_link_table' => 'paiement_facture', 'payment_link_fk_payment' => 'fk_paiement', 'payment_link_fk_doc' => 'fk_facture',
 			'payment_str' => 'payment', 'bank_label' => '(CustomerInvoicePayment)', 'link_field' => null,
 		),
 		'sinv' => array(
 			'module' => 'fournisseur', 'table' => 'facture_fourn', 'element' => 'facture_fourn', 'sign' => -1, 'single' => false,
 			'class' => 'FactureFournisseur', 'class_file' => '/fourn/class/fournisseur.facture.class.php', 'paid_field' => 'paye',
 			'payment_class' => 'PaiementFourn', 'payment_file' => '/fourn/class/paiementfourn.class.php',
+			'payment_table' => 'paiementfourn', 'payment_link_table' => 'paiementfourn_facturefourn', 'payment_link_fk_payment' => 'fk_paiementfourn', 'payment_link_fk_doc' => 'fk_facturefourn',
 			'payment_str' => 'payment_supplier', 'bank_label' => '(SupplierInvoicePayment)', 'link_field' => null,
 		),
 		'vat' => array(
@@ -891,75 +895,47 @@ class QontoUpdater
                                 if ($res_paid < 0) { $error++; }
                             }
 
-							// Multi-currency, close document if paid (Force closure for exchange rate differences)
-							if (isModEnabled('multicurrency') && !empty($valid_mc_amounts)) {
-                                
-                                // Type (Customer or Supplier)
-                                $table_pf = ($type === 'cinv') ? 'paiement_facture' : 'paiementfourn_facturefourn';
-                                $field_p  = ($type === 'cinv') ? 'fk_paiement' : 'fk_paiementfourn';
-                                $field_f  = ($type === 'cinv') ? 'fk_facture' : 'fk_facturefourn';
-								                                
+                            // Multi-currency, close document if paid (Force closure for exchange rate differences)
+                            if (isModEnabled('multicurrency') && !empty($valid_mc_amounts)) {
                                 // Single loop for foreign currency payments
                                 foreach ($valid_mc_amounts as $fk_doc => $mc_amount) {
-                                    
-                                    // Declare class to call
-									 if ($type === 'cinv') {
-                                        if (!class_exists('Facture')) require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
-                                        $inv_to_close = new Facture($this->db);
-                                    } else {
-                                        if (!class_exists('FactureFournisseur')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
-                                        $inv_to_close = new FactureFournisseur($this->db);
-                                    }
-                                    
-                                    // 1. SQL Byoass on payments
-                                    $mc_code_db = $this->db->escape(QontoTransaction::localCurrency($qonto_trx));
+                                    $inv_to_close = $this->newDoc($type);
+                                    $fetched = $inv_to_close->fetch($fk_doc) > 0;
+
+                                    // 1. SQL bypass on payments
+                                    $mc_code_db = $this->db->escape($fetched ? $inv_to_close->multicurrency_code : QontoTransaction::localCurrency($qonto_trx));
                                     $imputed_eur = isset($valid_amounts[$fk_doc]) ? abs($valid_amounts[$fk_doc]) : 0;
                                     $mc_tx_db = ($imputed_eur != 0) ? (abs($mc_amount) / $imputed_eur) : 1;
-									if ($inv_to_close->fetch($fk_doc) > 0) {
-                                        $mc_code_db = $this->db->escape($inv_to_close->multicurrency_code);
-                                    }
-                                    
-                                    $sql_mc = "UPDATE " . $this->db->prefix() . $table_pf . " ";
-                                    $sql_mc .= "SET multicurrency_amount = " . (float)price2num($mc_amount, 'MT') . ", ";
-                                    $sql_mc .= "    multicurrency_code = '" . $mc_code_db . "', ";
-                                    $sql_mc .= "    multicurrency_tx = " . $mc_tx_db . " ";
-                                    $sql_mc .= "WHERE " . $field_p . " = " . (int)$payment->id . " AND " . $field_f . " = " . (int)$fk_doc;
-                                    
-                                    $res_mc = $this->db->query($sql_mc);
-                                    if (!$res_mc) {
+
+                                    $sql_mc = "UPDATE " . $this->db->prefix() . $doc_cfg['payment_link_table'];
+                                    $sql_mc .= " SET multicurrency_amount = " . (float) price2num($mc_amount, 'MT') . ",";
+                                    $sql_mc .= " multicurrency_code = '" . $mc_code_db . "',";
+                                    $sql_mc .= " multicurrency_tx = " . $mc_tx_db;
+                                    $sql_mc .= " WHERE " . $doc_cfg['payment_link_fk_payment'] . " = " . (int) $payment->id . " AND " . $doc_cfg['payment_link_fk_doc'] . " = " . (int) $fk_doc;
+                                    if (!$this->db->query($sql_mc)) {
                                         dol_syslog(__METHOD__ . ": Error while correcting the currency", LOG_ERR);
                                         $error++;
                                     }
-                                    
-                                    // 2. Smart closing management based on actual remaining balances
-                                    if ($inv_to_close->fetch($fk_doc) > 0) {
-                                        $new_remain_eur = (float)$inv_to_close->getRemainToPay();
-                                        
-                                        $mc_total = (float)$inv_to_close->multicurrency_total_ttc;
-                                        $mc_already_paid = $qontoRepo->getMulticurrencyPaidAmount($fk_doc, $type);
-                                        $new_remain_mc = $mc_total - $mc_already_paid;
+
+                                    // 2. Smart closing management based on actual remaining balances (getRemainToPay() reads the payments from the database)
+                                    if ($fetched) {
+                                        $new_remain_eur = (float) $inv_to_close->getRemainToPay();
+                                        $new_remain_mc = (float) $inv_to_close->multicurrency_total_ttc - $qontoRepo->getMulticurrencyPaidAmount($fk_doc, $type);
 
                                         // CASE A: Everything balances perfectly to zero (EUR and foreign currency) -> Standard closing
                                         if (abs($new_remain_eur) <= 0.01 && abs($new_remain_mc) <= 0.01) {
-                                            $res_paid = $inv_to_close->setPaid($user);
-                                            if ($res_paid < 0) { $error++; }
-                                        } 
+                                            if ($inv_to_close->setPaid($user) < 0) { $error++; }
+                                        }
                                         // CASE B: Fully paid in foreign currency, but a difference in EUR remains -> Exchange rate difference
                                         elseif (abs($new_remain_mc) <= 0.01 && abs($new_remain_eur) > 0.01) {
-                                            $res_paid = $inv_to_close->setPaid($user, 'ExchangeRate', 'Exchange diff (MC full) - QontoSync');
-                                            if ($res_paid < 0) { $error++; }
-                                        } 
+                                            if ($inv_to_close->setPaid($user, 'ExchangeRate', 'Exchange diff (MC full) - QontoSync') < 0) { $error++; }
+                                        }
                                     }
 
-									$final_parent_mc_amount = ($type === 'sinv') ? -$qonto_local_amount : $qonto_local_amount;
-
-									$table_parent = ($type === 'cinv') ? 'paiement' : 'paiementfourn';
-									$sql_parent = "UPDATE " . $this->db->prefix() . $table_parent . " ";
-									$sql_parent .= "SET multicurrency_amount = " . (float)price2num($final_parent_mc_amount, 'MT') . " ";
-									$sql_parent .= "WHERE rowid = " . (int)$payment->id;
-
-									$res_parent = $this->db->query($sql_parent);
-                                    if (!$res_parent) {
+                                    $sql_parent = "UPDATE " . $this->db->prefix() . $doc_cfg['payment_table'];
+                                    $sql_parent .= " SET multicurrency_amount = " . (float) price2num($doc_cfg['sign'] * $qonto_local_amount, 'MT');
+                                    $sql_parent .= " WHERE rowid = " . (int) $payment->id;
+                                    if (!$this->db->query($sql_parent)) {
                                         dol_syslog(__METHOD__ . ": Error while correcting the currency", LOG_ERR);
                                         $error++;
                                     }
