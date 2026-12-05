@@ -11,7 +11,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-dol_include_once('/einvoicing/class/protocols/CIIProtocol.class.php');
+if (!class_exists('CIIProtocol')) dol_include_once('/einvoicing/class/protocols/CIIProtocol.class.php', 'CIIProtocol');
 
 /**
  * Class QontoUBLProtocol

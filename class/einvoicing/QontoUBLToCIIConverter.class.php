@@ -11,7 +11,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 	exit('Access Forbidden');
 }
 
-dol_include_once('/qontosync/class/einvoicing/QontoUBLProtocol.class.php');
+if (!class_exists('QontoUBLProtocol')) dol_include_once('/qontosync/class/einvoicing/QontoUBLProtocol.class.php', 'QontoUBLProtocol');
 
 /**
  * Class QontoUBLToCIIConverter

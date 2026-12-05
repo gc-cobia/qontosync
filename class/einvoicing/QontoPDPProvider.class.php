@@ -11,14 +11,14 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 	exit('Access Forbidden');
 }
 
-dol_include_once('einvoicing/class/providers/AbstractPDPProvider.class.php');
-dol_include_once('einvoicing/class/protocols/ProtocolManager.class.php');
-dol_include_once('einvoicing/class/einvoicing.class.php');
-dol_include_once('einvoicing/lib/einvoicing.lib.php');
+if (!class_exists('AbstractPDPProvider')) dol_include_once('/einvoicing/class/providers/AbstractPDPProvider.class.php', 'AbstractPDPProvider');
+if (!class_exists('ProtocolManager')) dol_include_once('/einvoicing/class/protocols/ProtocolManager.class.php', 'ProtocolManager');
+if (!class_exists('EInvoicing')) dol_include_once('/einvoicing/class/einvoicing.class.php', 'EInvoicing');
+if (!function_exists('einvoicingReceptionDisabled')) dol_include_once('/einvoicing/lib/einvoicing.lib.php');
 // Needed by AbstractPDPProvider::logCall(), which records the API calls.
-dol_include_once('einvoicing/class/call.class.php');
-dol_include_once('/qontosync/class/qontoapi.class.php');
-dol_include_once('/qontosync/class/qontoged.class.php');
+if (!class_exists('Call')) dol_include_once('/einvoicing/class/call.class.php', 'Call');
+if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/qontoged.class.php', 'QontoGed');
 
 /**
  * Qonto as a PDP / Access Point provider of the community module EInvoicing.
@@ -235,7 +235,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		// EInvoicing cannot read UBL: give it a CII. On failure, keep the UBL as is.
 		if ($docType === 'Converted' && $bestKind === 'ubl') {
-			dol_include_once('/qontosync/class/einvoicing/QontoUBLToCIIConverter.class.php');
+			if (!class_exists('QontoUBLToCIIConverter')) dol_include_once('/qontosync/class/einvoicing/QontoUBLToCIIConverter.class.php', 'QontoUBLToCIIConverter');
 			$converter = new QontoUBLToCIIConverter($this->db);
 			$cii = $converter->convert($best);
 			if ($cii !== null) {
@@ -1225,7 +1225,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		global $form;
 
 		if (!is_object($form)) {
-			require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
+			if (!class_exists('Form')) require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
 			$form = new Form($db);
 		}
 
@@ -1247,7 +1247,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$postponedFlows = 0;	// Flows left unread on purpose, retried on the next run (see 'postponeflow')
 		$pendingQueued = 0;		// Flows recorded in the manual-action queue instead of aborting the whole run
 		$providershort = $this->getProviderCode();
-		dol_include_once('/einvoicing/class/einvoicingsyncpending.class.php');
+		if (!class_exists('EInvoicingSyncPending')) dol_include_once('/einvoicing/class/einvoicingsyncpending.class.php', 'EInvoicingSyncPending');
 		$syncPending = new EInvoicingSyncPending($db);
 		$call_id = null;
 		$i = 0;
@@ -1680,8 +1680,8 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync', 'einvoicing@einvoicing'));
 
-		dol_include_once('einvoicing/class/document.class.php');
-		require_once DOL_DOCUMENT_ROOT . '/fourn/class/fournisseur.facture.class.php';
+		if (!class_exists('Document')) dol_include_once('/einvoicing/class/document.class.php', 'Document');
+		if (!class_exists('FactureFournisseur')) require_once DOL_DOCUMENT_ROOT . '/fourn/class/fournisseur.facture.class.php';
 
 		if (empty(self::$EINVOICING_LAST_IMPORT_KEY)) {
 			self::$EINVOICING_LAST_IMPORT_KEY = dol_print_date(dol_now(), 'dayhourlog');
@@ -1770,7 +1770,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		// the Converted document). A failure here must not prevent the flow from being stored.
 		$xmlToKeep = (string) ($res['xml_data'] ?? '');
 		if ($import['protocol_name'] === 'UBL' && $xmlToKeep !== '') {
-			dol_include_once('/qontosync/class/einvoicing/QontoUBLToCIIConverter.class.php');
+			if (!class_exists('QontoUBLToCIIConverter')) dol_include_once('/qontosync/class/einvoicing/QontoUBLToCIIConverter.class.php', 'QontoUBLToCIIConverter');
 			$converter = new QontoUBLToCIIConverter($this->db);
 			$cii = $converter->convert($xmlToKeep);
 			if ($cii === null) {
