@@ -47,6 +47,7 @@ class QontoUpdater
 	 * - class:          document class and its file (relative to DOL_DOCUMENT_ROOT), see fetchPayableDoc()
 	 * - paid_field:     document property set to 1 once the document is paid
 	 * - payable_status: name of the class constant of the only status in which the document can be paid (optional)
+	 * - credit_field:   document property, negative for a credit, which is then paid with a negative amount (optional)
 	 * - payment_class:  payment class and its file (relative to DOL_DOCUMENT_ROOT), see newPayment()
 	 * - payment_str:    bank line type passed to addPaymentToBank()
 	 * - bank_label:     bank line label, the translation key of the payment category between parentheses
@@ -71,6 +72,7 @@ class QontoUpdater
 		'vat' => array(
 			'module' => 'tax', 'table' => 'tva', 'element' => 'tva', 'sign' => -1, 'single' => true,
 			'class' => 'Tva', 'class_file' => '/compta/tva/class/tva.class.php', 'paid_field' => 'paye',
+			'credit_field' => 'amount',
 			'payment_class' => 'PaymentVAT', 'payment_file' => '/compta/tva/class/paymentvat.class.php',
 			'payment_str' => 'payment_vat', 'bank_label' => '(VATPayment)', 'link_field' => 'chid',
 		),
@@ -915,51 +917,19 @@ class QontoUpdater
 				break;
 			
 			case 'vat':
-				$payment = $this->newPayment($type);
-
-				$vat = $this->fetchPayableDoc($type, $doc_id);
-				if ($vat === null) {
-					$error++;
-					break;
-				}
-
-				$valid_amounts = [$doc_id => ($vat->amount < 0 ? -$amount : $amount)]; // A VAT credit is paid with a negative amount
-				break;
-
 			case 'social':
-				$payment = $this->newPayment($type);
-
-				$charge = $this->fetchPayableDoc($type, $doc_id);
-				if ($charge === null) {
-					$error++;
-					break;
-				}
-
-				$valid_amounts = [$doc_id => $amount];
-				break;
-
 			case 'salary':
-				$payment = $this->newPayment($type);
-
-				$salary = $this->fetchPayableDoc($type, $doc_id);
-				if ($salary === null) {
-					$error++;
-					break;
-				}
-
-				$valid_amounts = [$doc_id => $amount];
-				break;
-
 			case 'expense':
 				$payment = $this->newPayment($type);
 
-				$expense = $this->fetchPayableDoc($type, $doc_id);
-				if ($expense === null) {
+				$doc = $this->fetchPayableDoc($type, $doc_id);
+				if ($doc === null) {
 					$error++;
 					break;
 				}
 
-				$valid_amounts = [$doc_id => $amount];
+				$credit_field = $doc_cfg['credit_field'] ?? null; // A credit (e.g. VAT credit) is paid with a negative amount
+				$valid_amounts = [$doc_id => ($credit_field !== null && $doc->{$credit_field} < 0 ? -$amount : $amount)];
 				break;
 
 			default:
