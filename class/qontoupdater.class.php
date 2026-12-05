@@ -601,12 +601,12 @@ class QontoUpdater
 
 		$autoclose = 1;
 
+		// Single-document types: the document to pay and its imputed amount
+		$doc_id = array_key_first($amounts_array);
+		$amount = abs((float) $amounts_array[$doc_id]);
+
 		switch ($type) {
 			case 'bank':
-				// Get the unique ID of the sent bank line
-				reset($amounts_array);
-				$doc_id = key($amounts_array);
-
 				// Updating details of the bank line with transaction dates
 				$line = $this->fetchOwnBankLine((int) $doc_id);
 				if ($line === null) {
@@ -902,91 +902,59 @@ class QontoUpdater
 				if (!class_exists('PaymentVat')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/paymentvat.class.php';
 				$payment = new PaymentVat($this->db);
 
-                $valid_amounts = [];
+				$vat = $this->fetchPayableDoc($type, $doc_id);
+				if ($vat === null) {
+					$error++;
+					break;
+				}
 
-				// Get the unique VAT element
-                reset($amounts_array);
-                $doc_id = key($amounts_array);
-                $amount = current($amounts_array);
-
-                $vat = $this->fetchPayableDoc($type, $doc_id);
-                if ($vat !== null) {
-                    $pay_amount = abs((float) $amount);
-                    if ($vat->amount < 0) $pay_amount = -$pay_amount;
-                    
-                    $valid_amounts[$doc_id] = $pay_amount;
-                    $payment_label_ref = !empty($vat->label) ? $vat->label : $vat->ref; // The ref is only the rowid
-                } else {
-                    $error++;
-                }
+				$valid_amounts = [$doc_id => ($vat->amount < 0 ? -$amount : $amount)]; // A VAT credit is paid with a negative amount
+				$payment_label_ref = !empty($vat->label) ? $vat->label : $vat->ref; // The ref is only the rowid
 				break;
-			
+
 			case 'social':
-                if (!class_exists('PaymentSocialContribution')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/paymentsocialcontribution.class.php';
-                $payment = new PaymentSocialContribution($this->db);
+				if (!class_exists('PaymentSocialContribution')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/paymentsocialcontribution.class.php';
+				$payment = new PaymentSocialContribution($this->db);
 
-                $valid_amounts = [];
+				$charge = $this->fetchPayableDoc($type, $doc_id);
+				if ($charge === null) {
+					$error++;
+					break;
+				}
 
-                // Get the unique social element
-                reset($amounts_array);
-                $doc_id = key($amounts_array);
-                $amount = current($amounts_array);
-
-                $charge = $this->fetchPayableDoc($type, $doc_id);
-                if ($charge !== null) {
-                    $valid_amounts[$doc_id] = abs((float) $amount);
-                    $payment_label_ref = !empty($charge->label) ? $charge->label : $charge->ref; // The ref is only the rowid
-                } else { 
-                    $error++; 
-                }
-                break;
+				$valid_amounts = [$doc_id => $amount];
+				$payment_label_ref = !empty($charge->label) ? $charge->label : $charge->ref; // The ref is only the rowid
+				break;
 
 			case 'salary':
-                if (!class_exists('PaymentSalary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/paymentsalary.class.php';
-                $payment = new PaymentSalary($this->db);
+				if (!class_exists('PaymentSalary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/paymentsalary.class.php';
+				$payment = new PaymentSalary($this->db);
 
-                $valid_amounts = [];
+				$salary = $this->fetchPayableDoc($type, $doc_id);
+				if ($salary === null) {
+					$error++;
+					break;
+				}
 
-                // Get the unique salary element
-                reset($amounts_array);
-                $doc_id = key($amounts_array);
-                $amount = current($amounts_array);
+				$valid_amounts = [$doc_id => $amount];
+				$period = dol_print_date($salary->datesp, 'day') . " - " . dol_print_date($salary->dateep, 'day');
+				$payment_label_ref = !empty($salary->label) ? $salary->label : "Sal. " . $period;
+				break;
 
-                $salary = $this->fetchPayableDoc($type, $doc_id);
-                if ($salary !== null) {
-                    $valid_amounts[$doc_id] = abs((float) $amount);
-                    
-                    // Create the reference text for the bank line
-                    $start = dol_print_date($salary->datesp, 'day');
-                    $end = dol_print_date($salary->dateep, 'day');
-                    $period = $start . " - " . $end;
-                    
-                    $payment_label_ref = !empty($salary->label) ? $salary->label : "Sal. " . $period;
-                } else { 
-                    $error++; 
-                }
-                break;
+			case 'expense':
+				if (!class_exists('PaymentExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/paymentexpensereport.class.php';
+				$payment = new PaymentExpenseReport($this->db);
 
-            case 'expense':
-                if (!class_exists('PaymentExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/paymentexpensereport.class.php';
-                $payment = new PaymentExpenseReport($this->db);
+				$expense = $this->fetchPayableDoc($type, $doc_id);
+				if ($expense === null) {
+					$error++;
+					break;
+				}
 
-                $valid_amounts = [];
+				$valid_amounts = [$doc_id => $amount];
+				$payment_label_ref = $expense->ref;
+				break;
 
-                // Get the unique expense report element
-                reset($amounts_array);
-                $doc_id = key($amounts_array);
-                $amount = current($amounts_array);
-
-                $expense = $this->fetchPayableDoc($type, $doc_id);
-                if ($expense !== null) {
-                    $valid_amounts[$doc_id] = abs((float) $amount);
-                    $payment_label_ref = $expense->ref;
-                } else { 
-                    $error++; 
-                }
-                break;
-			
 			default:
 				$error++;
 				break;
