@@ -1,0 +1,15 @@
+# Pilote du navigateur headless (dev/lab/browse.sh), installé par dev/setup/fetch-tools.sh browser dans
+# dev/tools/playwright/ avec pip --require-hashes --only-binary :all: --no-deps : seuls ces fichiers exacts sont acceptés.
+# L'environnement est construit sur le Python autonome de fetch-tools.sh (PYTHON_VERSION, 3.14) : greenlet, qui
+# publie une roue par version de Python, n'est listé que pour cp314. En changeant de version mineure de Python,
+# remplacer ses empreintes par celles des roues cp3XX correspondantes.
+# Empreintes : celles publiées par PyPI (https://pypi.org/pypi/<paquet>/<version>/json, champ « digests.sha256 »),
+# pour les roues Linux x86_64 et aarch64.
+# En changeant de version de Playwright, reporter aussi dans fetch-tools.sh la version de Chromium qu'il attend
+# (fichier playwright/driver/package/browsers.json de la roue, entrée « chromium-headless-shell »).
+playwright==1.65.3 \
+    --hash=sha256:e1615b0858acfc20ca2b81bfdb74a0792a5e614889f296300d222446a55a77bf \
+    --hash=sha256:ab3661382c10e654ac9fb5623958d8d349d1971e078ee9ac58fe78f19395413f
+greenlet==3.5.6 \
+    --hash=sha256:9a09d59bef1db94f384b5bcc2d523694d338f3df6b757aeeaf7baca5d0c0be88 \
+    --hash=sha256:c59acfa8eb73a1e0d484392dc002bdf001fd4ce73394e0132df3d1ab6093d7cb

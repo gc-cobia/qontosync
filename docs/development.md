@@ -2,7 +2,7 @@
 
 [Documentation](index.md) · [Français](fr/development.md)
 
-The repository ships its own development tooling under `dev/`: no system PHP, database, Node or container is needed, and nothing is installed system-wide. All of it is excluded from the release zip. Requirements: Linux, `bash`, `python3` and `curl`. The test lab also needs an x86_64 machine, because MariaDB publishes no ARM64 Linux archive.
+The repository ships its own development tooling under `dev/`: no system PHP, database, Node or container is needed, and nothing is installed system-wide. All of it is excluded from the release zip. Requirements: Linux, `bash`, `python3` and `curl`. The test lab also needs an x86_64 machine, because MariaDB publishes no ARM64 Linux archive. The headless browser also relies on libraries of the system (see [Headless browser](#headless-browser)).
 
 ## Setup
 
@@ -10,9 +10,11 @@ From the repository root:
 
 ```bash
 dev/setup/fetch-php.sh              # static PHP CLI into dev/php/
-dev/setup/fetch-tools.sh            # PHPStan, Biome and MariaDB into dev/tools/ (SHA256 checked)
+dev/setup/fetch-tools.sh            # PHPStan, Biome, MariaDB and the headless browser into dev/tools/ (SHA256 checked)
 python3 dev/setup/sync-refs.py      # local references: Qonto API docs, latest Dolibarr and EInvoicing releases
 ```
+
+`fetch-tools.sh` installs pinned versions, each checked against its SHA256 before use. At most once every 7 days, it also looks for newer releases of these tools and lists them. It does not install them: each version goes with its SHA256 in the script, so upgrading is a manual change, described at the top of `dev/setup/fetch-tools.sh`. `--check-updates` looks right away, `--no-update-check` skips the lookup.
 
 ## Code checks
 
@@ -34,6 +36,41 @@ dev/lab/down.sh                     # stop
 ```
 
 QontoSync is copied into the lab, not linked: run `dev/lab/up.sh` again after each code change.
+
+### Headless browser
+
+`dev/lab/browse.sh` opens a lab page in a headless Chromium, logged in as `admin`, and takes a screenshot into `dev/lab/var/screenshots/`. It also reports JavaScript errors, failed requests and new PHP errors. Actions can be chained: click, fill a field, choose an option, wait for an element, run JavaScript. `dev/setup/fetch-tools.sh browser` installs it in `dev/tools/`: Chrome for Testing, a standalone Python and Playwright.
+
+```bash
+dev/lab/browse.sh custom/qontosync/reconciliation.php
+dev/lab/browse.sh custom/qontosync/reconciliation.php --select '#month=11' --click 'input[value=Rechercher]' --full
+dev/lab/browse.sh --help            # all options and actions
+```
+
+The browser installs nothing on the system: no root, no package. It brings its own things:
+
+- **Python**: a standalone CPython from python-build-standalone, in `dev/tools/python/`. Playwright runs in a virtual environment built on it, so the browser works the same whether or not the system has Python, and a system Python upgrade does not break it.
+- **Fonts**, only when the system has none: Liberation fonts in `dev/tools/fonts/`, with the same metrics as Arial, Times New Roman and Courier New. Without any font, Chromium draws no text on the screenshots.
+
+Unlike PHP and Biome, which are static binaries, Chromium still uses what the system provides:
+
+- **C library**: glibc 2.28 or later. musl distributions such as Alpine are not supported.
+- **Shared libraries** that Chromium does not bundle: NSS/NSPR, GLib, ATK and AT-SPI, D-Bus, X11/xcb (`libX11`, `libxcb`, `libXcomposite`, `libXdamage`, `libXext`, `libXfixes`, `libXrandr`), `libxkbcommon`, `libgbm`, `libdrm`, ALSA (`libasound`), `libudev` and `expat`. No display or X server is needed, only the libraries. A desktop installation already has them. Minimal servers, containers and CI images usually lack some.
+- **Commands**: `tar` and `gzip`, to extract the archives.
+- **Architecture**: x86_64 or ARM64. ARM64 is untested, and the lab itself needs x86_64.
+- **Disk space**: about 580 MB in `dev/tools/` (Chromium 280 MB, Python 115 MB, Playwright and its bundled Node 185 MB), for about 220 MB downloaded.
+
+The C library and the shared libraries cannot be downloaded the same way: they are part of the distribution, and copies taken from elsewhere would have to match its glibc and bring their own dependencies. The script says which ones to install instead.
+
+`dev/setup/fetch-tools.sh browser` checks all of this each time it runs, even when the browser is already installed:
+
+- It lists the missing libraries, with the `dnf` command that installs them on Fedora.
+- It installs the Liberation fonts when the system has no font.
+- It starts Chromium once on a test page.
+
+When everything is installed with `dev/setup/fetch-tools.sh` and no tool named, a missing prerequisite only skips the browser and the other tools are still installed. On Fedora Silverblue and other atomic variants, add missing libraries in a toolbox.
+
+Chromium runs without its sandbox (`--no-sandbox`, the Playwright default). The sandbox needs unprivileged user namespaces, which are often unavailable, for example inside Flatpak or under AppArmor on Ubuntu 24.04 and later. This is fine for the pages of the local lab, but do not use the browser to visit untrusted sites.
 
 ## Fake Qonto API
 
