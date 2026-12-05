@@ -172,11 +172,11 @@ class ReconciliationController
             return ['http_code' => 404, 'error' => 'NO_TRANSACTIONS_FOUND'];
         }
 
-        // Load documents fetching Qonto transactions
+        // Match Qonto transactions with Dolibarr bank lines and unpaid documents
         if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/qontomatching.class.php', 'QontoMatching');
         $qontoMatching = new QontoMatching($this->db, $this->account);
 
-        $transactions = $qontoMatching->fetchTransactions($transactions);
+        $transactions = $qontoMatching->matchTransactions($transactions);
 
         $formatted_transactions = [];
 

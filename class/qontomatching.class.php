@@ -88,16 +88,16 @@ class QontoMatching
 	}
 
 	/**
-	 * Get transactions linked or to link to the extrafield qonto_id
+	 * Match Qonto transactions with their Dolibarr counterparts (link status, bank lines, unpaid documents)
 	 *
-	 * @param array $transaction Qonto transactions array
+	 * @param array $transactions Qonto transactions array
 	 * @return array Array transactions with trx status and linked_rowid or trx_status = "ErrorTooManyTrx" or trx_status = "unlinked" with trx array
 	 */
-	public function fetchTransactions(array $transaction): array
+	public function matchTransactions(array $transactions): array
 	{
 		global $conf;
 
-		if (empty($transaction) || !is_array($transaction)) {
+		if (empty($transactions) || !is_array($transactions)) {
 			dol_syslog(__METHOD__ . ": Error on input parameters", LOG_ERR);
 			return [];
 		}
@@ -129,7 +129,7 @@ class QontoMatching
 		// 1. Pre-load the links cache for the whole account
 		$this->loadLinksCache();
 
-		foreach($transaction as $t) {
+		foreach($transactions as $t) {
 			$qonto_id = QontoTransaction::id($t);
 			if ($qonto_id === '') {
 				continue;
