@@ -353,6 +353,21 @@ class QontoUpdater
 	}
 
 	/**
+	 * Roll back the current SQL transaction and fail, logging the reason if given
+	 *
+	 * @param string $message Log message, '' if the error is already logged
+	 * @param int    $level   Log level
+	 * @return int -1
+	 */
+	private function rollbackFail(string $message = '', int $level = LOG_ERR): int
+	{
+		if ($message !== '') dol_syslog($message, $level);
+		$this->db->rollback();
+
+		return -1;
+	}
+
+	/**
 	 * Link a Qonto transaction ID to a Dolibarr bank entry
 	 *
 	 * @param int $bank_line_id
@@ -434,24 +449,12 @@ class QontoUpdater
 		// Try to update the specific extrafield
 		// Direct SQL to force NULL and bypass Dolibarr's ORM empty string conversion which breaks UNIQUE constraint
 		$sql = "UPDATE " . $this->db->prefix() . "bank_extrafields SET qonto_id = NULL WHERE fk_object = " . (int) $bank_line_id;
-		$resql = $this->db->query($sql);
-		
-		if (!$resql) {
-			$this->db->rollback();
-			dol_syslog(__METHOD__ . ": Error updating the bank line extrafield: " . $this->db->lasterror(), LOG_ERR);
-			return -1;
-		}
+		if (!$this->db->query($sql)) return $this->rollbackFail(__METHOD__ . ": Error updating the bank line extrafield: " . $this->db->lasterror());
 		
 		// Direct SQL to reset reconciliation and force num_releve = NULL
 		// Bypasses AccountLine::update_conciliation() which enforces BANK_STATEMENT_REGEX_RULE even when unconciliating ($conciliated = 0)
 		$sql_bank = "UPDATE " . $this->db->prefix() . "bank SET rappro = 0, num_releve = NULL WHERE rowid = " . (int) $bank_line_id . " AND fk_account = " . (int) $this->account->id;
-		$resql_bank = $this->db->query($sql_bank);
-		
-		if (!$resql_bank) {
-			$this->db->rollback();
-			dol_syslog(__METHOD__ . ": Error updating the bank line statement: " . $this->db->lasterror(), LOG_ERR);
-			return -1;
-		}
+		if (!$this->db->query($sql_bank)) return $this->rollbackFail(__METHOD__ . ": Error updating the bank line statement: " . $this->db->lasterror());
 	
 		$this->db->commit();
 		dol_syslog(__METHOD__ . ": bank line " . $bank_line_id . " unlinked", LOG_INFO);
@@ -528,18 +531,10 @@ class QontoUpdater
 
 		$this->db->begin();
 
-		$res = $payment->create($user);
-		if ($res <= 0) {
-			$this->db->rollback();
-			dol_syslog(__METHOD__ . ": Error creating various payment: " . $payment->error, LOG_ERR);
-			return -1;
-		}
+		if ($payment->create($user) <= 0) return $this->rollbackFail(__METHOD__ . ": Error creating various payment: " . $payment->error);
 
-		$link_res = $this->linkTransaction($payment->fk_bank, $qonto_id, $this->statementRef($settled_at));
-		if ($link_res <= 0) {
-			$this->db->rollback();
-			dol_syslog(__METHOD__ . ": Error linking various payment to Qonto ID: " . $qonto_id, LOG_ERR);
-			return -1;
+		if ($this->linkTransaction($payment->fk_bank, $qonto_id, $this->statementRef($settled_at)) <= 0) {
+			return $this->rollbackFail(__METHOD__ . ": Error linking various payment to Qonto ID: " . $qonto_id);
 		}
 
 		$this->db->commit();
@@ -627,10 +622,7 @@ class QontoUpdater
 
 		// Lock target document row(s) as the very first SQL query after begin() (InnoDB REPEATABLE READ snapshot)
 		$lock_ids = array_values(array_unique(array_map('intval', array_keys($amounts_array))));
-		if (empty($lock_ids) || min($lock_ids) <= 0) {
-			$this->db->rollback();
-			return -1;
-		}
+		if (empty($lock_ids) || min($lock_ids) <= 0) return $this->rollbackFail();
 		$lock_scope = $doc_cfg['element'] === null
 			? 'fk_account = ' . (int) $this->account->id
 			: 'entity IN (' . getEntity($doc_cfg['element']) . ')';
@@ -642,19 +634,15 @@ class QontoUpdater
 		if (!$resql_lock || (int) $this->db->num_rows($resql_lock) !== count($lock_ids)) {
 			dol_syslog(__METHOD__ . ": Lock error or missing document on " . $type . " (" . $this->db->lasterrno() . "): " . $this->db->lasterror(), LOG_WARNING);
 			if ($resql_lock) $this->db->free($resql_lock);
-			$this->db->rollback();
-			return -1;
+			return $this->rollbackFail();
 		}
 		$this->db->free($resql_lock);
-		
-		// Init error counter
-		$error = 0;
 
 		// Third party name of the bank line, set from the first invoice
 		$emitter_name = '';
 
-        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
-        $qontoRepo = new QontoRepository($this->db, $this->account);
+		if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+		$qontoRepo = new QontoRepository($this->db, $this->account);
 
 		$autoclose = 1;
 
@@ -666,39 +654,23 @@ class QontoUpdater
 			case 'bank':
 				// Updating details of the bank line with transaction dates
 				$line = $this->fetchOwnBankLine((int) $doc_id);
-				if ($line === null) {
-					$error++;
-					break;
-				}
+				if ($line === null) return $this->rollbackFail();
 
 				// Guard against overwriting an already linked bank line before modifying dates
 				// Also prevents firing Dolibarr triggers (e.g. BANKLINE_MODIFY) unnecessarily before an eventual rollback()
 				$row = $this->readBankLineExtrafield((int) $doc_id);
-				if ($row === false) {
-					$error++;
-					break;
-				}
+				if ($row === false) return $this->rollbackFail();
 				if (trim((string) ($row->qonto_id ?? '')) !== '') {
-					dol_syslog(__METHOD__ . ": Bank line " . $doc_id . " is already linked to Qonto transaction.", LOG_WARNING);
-					$error++;
-					break;
+					return $this->rollbackFail(__METHOD__ . ": Bank line " . $doc_id . " is already linked to Qonto transaction.", LOG_WARNING);
 				}
 
 				$line->datev = $settled_at;
 				$line->dateo = QontoTransaction::emittedAt($qonto_trx);
+				if ($line->update($user) < 0) return $this->rollbackFail(__METHOD__ . ": Error updating bank line dates: " . $line->error);
 
-				$update = $line->update($user);
-				if ($update < 0) {
-					dol_syslog(__METHOD__ . ": Error updating bank line dates: " . $line->error, LOG_ERR);
-					$error++;
-					break;
-				}
-				
 				// Link directly to the existing bank line (no payment creation)
-				$run = $this->linkTransaction($doc_id, QontoTransaction::id($qonto_trx), $this->statementRef($settled_at));
-				if ($run < 0) {
-					dol_syslog(__METHOD__ . ": Error, can not link the transaction", LOG_ERR);
-					$error++;
+				if ($this->linkTransaction($doc_id, QontoTransaction::id($qonto_trx), $this->statementRef($settled_at)) < 0) {
+					return $this->rollbackFail(__METHOD__ . ": Error, can not link the transaction");
 				}
 				break;
 
@@ -707,282 +679,242 @@ class QontoUpdater
 				$invoice = $this->newDoc($type);
 
 				$valid_amounts = [];
-				
-                $first_socid = 0;
+
+				$first_socid = 0;
 
 				// Multi-currency pre-check
 				$valid_mc_amounts = [];
-                $mc_remain_all_docs = 0;
-                $mc_remain_by_doc = [];
+				$mc_remain_all_docs = 0;
+				$mc_remain_by_doc = [];
 				$eur_remaining = abs($qonto_amount);
 				$mc_remaining = abs($qonto_local_amount);
 				$doc_index = 0;
-                $total_docs = 0;
-                
-                if (isModEnabled('multicurrency') && $qonto_local_amount != 0) {
-                    foreach ($amounts_array as $doc_id => $amount) {
-                        if ($invoice->fetch($doc_id) > 0) {
-                            $tmp_total = (float) $invoice->multicurrency_total_ttc;
-                            $tmp_paid = $qontoRepo->getMulticurrencyPaidAmount($doc_id, $type);
-                            $tmp_rem = price2num($tmp_total - $tmp_paid, 'MT');
-                            
-                            $mc_remain_by_doc[$doc_id] = $tmp_rem;
-                            $mc_remain_all_docs += $tmp_rem;
+				$total_docs = 0;
+
+				if (isModEnabled('multicurrency') && $qonto_local_amount != 0) {
+					foreach ($amounts_array as $doc_id => $amount) {
+						if ($invoice->fetch($doc_id) > 0) {
+							$tmp_total = (float) $invoice->multicurrency_total_ttc;
+							$tmp_paid = $qontoRepo->getMulticurrencyPaidAmount($doc_id, $type);
+							$tmp_rem = price2num($tmp_total - $tmp_paid, 'MT');
+
+							$mc_remain_by_doc[$doc_id] = $tmp_rem;
+							$mc_remain_all_docs += $tmp_rem;
 
 							if ($this->isInLocalCurrency($invoice, $qonto_trx)) {
 								$total_docs++;
 							}
-                        }
-                    }
-					
+						}
+					}
+
 					$fetched_docs = count($mc_remain_by_doc);
 					if ($total_docs > 0 && $total_docs < $fetched_docs) {
-						dol_syslog(__METHOD__ . ": Error, mixed currency documents detected in the same reconciliation batch.", LOG_ERR);
-						$error++;
-						break;
-					}
-                }
-                
-                // If transaction local amount = total remain to pay of docs (in foreign currency)
-                $is_perfect_mc_match = (abs($mc_remain_all_docs - abs($qonto_local_amount)) <= 0.01);
-
-				// Loop through amounts_array to validate and collect payment data	
-				foreach ($amounts_array as $doc_id => $amount) {
-					$invoice = $this->fetchPayableDoc($type, $doc_id);
-					if ($invoice !== null) {
-					    // Retrieve thirdparty info for the first document to populate the bank line
-						if ($first_socid == 0) {
-							$first_socid = $invoice->socid;
-							$invoice->fetch_thirdparty();
-							$emitter_name = is_object($invoice->thirdparty) ? $invoice->thirdparty->name : '';
-
-						// Strict blocking if the third party is different for the following documents
-						} elseif ($first_socid != $invoice->socid) {
-						    dol_syslog(__METHOD__ . ": Documents from different third parties detected.", LOG_ERR);
-							$error++; break;
-						}
-
-                        // Handle Credit Notes by applying a negative sign to the payment amount
-						$pay_amount = abs((float) $amount);
-						if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $pay_amount = -$pay_amount;
-
-						$valid_amounts[$doc_id] = $pay_amount;
-
-						// Handle multicurrency different change
-						if (isModEnabled('multicurrency') && $qonto_local_amount != 0) {
-							if ($this->isInLocalCurrency($invoice, $qonto_trx)) {
-								$autoclose = 0;
-								$doc_index++;
-								$is_last_doc = ($doc_index === $total_docs);
-								$mc_remain = isset($mc_remain_by_doc[$doc_id]) ? $mc_remain_by_doc[$doc_id] : 0;
-                                
-								if ($is_perfect_mc_match) {
-									$mc_imput = abs($mc_remain);
-                                } else {
-                                    // Case of pure partial payment: proportional distribution
-									if ($eur_remaining > 0) {
-                                        $qonto_imput_tx = abs($amount) / $eur_remaining;
-                                        $mc_imput = $qonto_imput_tx * $mc_remaining;
-                                    } else {
-                                        $mc_imput = 0;
-                                    }
-                                }
-                                
-								$mc_imput = price2num($mc_imput, 'MT');
-
-								if ($is_last_doc && abs(abs($amount) - $eur_remaining) <= 0.01) {
-                                    $mc_imput = $mc_remaining;
-                                }
-
-                                // Safeguard: the amount of currency allocated cannot exceed the balance remaining in the overall transaction
-                                if ($mc_imput > abs($mc_remaining)) {
-                                    $mc_imput = abs($mc_remaining);
-                                }
-                                
-                                // The currency used for the next loop iteration is determined
-								$eur_remaining = price2num($eur_remaining - abs($amount), 'MT');
-                                $mc_remaining = price2num($mc_remaining - $mc_imput, 'MT');
-
-								// Prepare for payment
-								$mc_pay_amount = $mc_imput;
-								if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $mc_pay_amount = -$mc_pay_amount;
-								$valid_mc_amounts[$doc_id] = $mc_pay_amount;
-							}
-						}
-					} else {
-						$error++;
+						return $this->rollbackFail(__METHOD__ . ": Error, mixed currency documents detected in the same reconciliation batch.");
 					}
 				}
+
+				// If transaction local amount = total remain to pay of docs (in foreign currency)
+				$is_perfect_mc_match = (abs($mc_remain_all_docs - abs($qonto_local_amount)) <= 0.01);
+
+				// Loop through amounts_array to validate and collect payment data
+				foreach ($amounts_array as $doc_id => $amount) {
+					$invoice = $this->fetchPayableDoc($type, $doc_id);
+					if ($invoice === null) return $this->rollbackFail();
+
+					// Retrieve thirdparty info for the first document to populate the bank line
+					if ($first_socid == 0) {
+						$first_socid = $invoice->socid;
+						$invoice->fetch_thirdparty();
+						$emitter_name = is_object($invoice->thirdparty) ? $invoice->thirdparty->name : '';
+
+					// Strict blocking if the third party is different for the following documents
+					} elseif ($first_socid != $invoice->socid) {
+						return $this->rollbackFail(__METHOD__ . ": Documents from different third parties detected.");
+					}
+
+					// Handle Credit Notes by applying a negative sign to the payment amount
+					$pay_amount = abs((float) $amount);
+					if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $pay_amount = -$pay_amount;
+
+					$valid_amounts[$doc_id] = $pay_amount;
+
+					// Handle multicurrency different change
+					if (!isModEnabled('multicurrency') || $qonto_local_amount == 0 || !$this->isInLocalCurrency($invoice, $qonto_trx)) {
+						continue;
+					}
+
+					$autoclose = 0;
+					$doc_index++;
+					$is_last_doc = ($doc_index === $total_docs);
+					$mc_remain = isset($mc_remain_by_doc[$doc_id]) ? $mc_remain_by_doc[$doc_id] : 0;
+
+					if ($is_perfect_mc_match) {
+						$mc_imput = abs($mc_remain);
+					} else {
+						// Case of pure partial payment: proportional distribution
+						if ($eur_remaining > 0) {
+							$qonto_imput_tx = abs($amount) / $eur_remaining;
+							$mc_imput = $qonto_imput_tx * $mc_remaining;
+						} else {
+							$mc_imput = 0;
+						}
+					}
+
+					$mc_imput = price2num($mc_imput, 'MT');
+
+					if ($is_last_doc && abs(abs($amount) - $eur_remaining) <= 0.01) {
+						$mc_imput = $mc_remaining;
+					}
+
+					// Safeguard: the amount of currency allocated cannot exceed the balance remaining in the overall transaction
+					if ($mc_imput > abs($mc_remaining)) {
+						$mc_imput = abs($mc_remaining);
+					}
+
+					// The currency used for the next loop iteration is determined
+					$eur_remaining = price2num($eur_remaining - abs($amount), 'MT');
+					$mc_remaining = price2num($mc_remaining - $mc_imput, 'MT');
+
+					// Prepare for payment
+					$mc_pay_amount = $mc_imput;
+					if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $mc_pay_amount = -$mc_pay_amount;
+					$valid_mc_amounts[$doc_id] = $mc_pay_amount;
+				}
 				break;
-			
+
 			case 'vat':
 			case 'social':
 			case 'salary':
 			case 'expense':
 				$doc = $this->fetchPayableDoc($type, $doc_id);
-				if ($doc === null) {
-					$error++;
-					break;
-				}
+				if ($doc === null) return $this->rollbackFail();
 
 				$credit_field = $doc_cfg['credit_field'] ?? null; // A credit (e.g. VAT credit) is paid with a negative amount
 				$valid_amounts = [$doc_id => ($credit_field !== null && $doc->{$credit_field} < 0 ? -$amount : $amount)];
 				break;
 
 			default:
-				$error++;
-				break;
+				return $this->rollbackFail();
 		}
-		
-        // Global payment
-        if ($error == 0 && $type !== 'bank') {
-            $payment = $this->newPayment($type);
 
-            // Properties common to all payments
-            
-            // 1. Bank account assignment (according to the classes)
-            $payment->fk_account = $this->account->id;
-            $payment->fk_bank = $this->account->id;
+		// Global payment
+		if ($type !== 'bank') {
+			$payment = $this->newPayment($type);
 
-            // 2. Massive assignment of payment method to counter "OperNotDefined"
-            $payment_mode = QontoTransaction::paymentModeId($qonto_trx);
-            $payment->paiementid = $payment_mode;       // For Customer/Supplier Invoices
-            $payment->paiementtype = $payment_mode;     // For VAT
-            $payment->fk_typepayment = $payment_mode;   // For Salaries, Social Charges and Expense Reports
-            
-            $payment->datepaye = $settled_at;
-            $payment->datep = $settled_at; // Specifically required by PaymentExpenseReport and PaymentSalary
-            $payment->num_payment = QontoTransaction::paymentNumber($qonto_trx);
-            $payment->amounts = $valid_amounts;
+			// Properties common to all payments
 
-            // Bank line label: "(<translation key>)" alone, as Dolibarr labels its own payments (the documents are in the bank line links)
-            $bank_label = $doc_cfg['bank_label'];
-            if ($type === 'cinv' && QontoTransaction::isDebit($qonto_trx)) {
-                $bank_label = '(CustomerInvoicePaymentBack)'; // Refund of a credit note
-            }
+			// 1. Bank account assignment (according to the classes)
+			$payment->fk_account = $this->account->id;
+			$payment->fk_bank = $this->account->id;
 
-            // Specificity for single-document payment classes that ignore array keys in create()
-            reset($valid_amounts);
-            $first_doc_id = key($valid_amounts);
-            
-            if ($doc_cfg['link_field'] !== null) {
-                $payment->{$doc_cfg['link_field']} = $first_doc_id;
-            }
+			// 2. Massive assignment of payment method to counter "OperNotDefined"
+			$payment_mode = QontoTransaction::paymentModeId($qonto_trx);
+			$payment->paiementid = $payment_mode;       // For Customer/Supplier Invoices
+			$payment->paiementtype = $payment_mode;     // For VAT
+			$payment->fk_typepayment = $payment_mode;   // For Salaries, Social Charges and Expense Reports
 
-            // Dolibarr payment creation (arg 1 = auto close document)
-            $run = $payment->create($user, $autoclose);
-            if ($run > 0) {
-                
-                // Push the newly created payment into the bank entries (AccountLine)
-                $bank_line = $payment->addPaymentToBank(
-                    $user,
-                    $doc_cfg['payment_str'],
-                    $bank_label,
-                    $this->account->id,
-                    $emitter_name,
-                    QontoTransaction::counterpartyBank($qonto_trx)
-                );
-                
-                // Workaround: addPaymentToBank() of single-document payment classes (VAT, social, salary, expense) returns 1 instead of the ID of the created bank line
-                if ($doc_cfg['single'] && $bank_line == 1) {
-                    $payment->fetch($payment->id);
-                    $bank_line = $payment->fk_bank;
-                }
-                
-                // If the bank account is correctly created, we update it with the Qonto information and link it
-                if($bank_line > 0) {
-                    $line = $this->fetchOwnBankLine((int) $bank_line);
-                    
-                    if ($line !== null) {
-                        // The label stays the one given to addPaymentToBank()
-                        $line->datev = $settled_at;
-                        $line->dateo = QontoTransaction::emittedAt($qonto_trx);
+			$payment->datepaye = $settled_at;
+			$payment->datep = $settled_at; // Specifically required by PaymentExpenseReport and PaymentSalary
+			$payment->num_payment = QontoTransaction::paymentNumber($qonto_trx);
+			$payment->amounts = $valid_amounts;
 
-                        $update = $line->update($user);
-                        if ($update > 0) {
-                            $run = $this->linkTransaction($bank_line, QontoTransaction::id($qonto_trx), $this->statementRef($settled_at));
-                            if ($run < 0) { $error++; }
-                            
-                            // Expense payment: Dolibarr doesn't close it automatically, so we do it manually.
-                            if ($type === 'expense' && $error === 0) {
-                                if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
-                                $expense_obj = new ExpenseReport($this->db);
-                                $res_paid = $expense_obj->setPaid($first_doc_id, $user);
-                                if ($res_paid < 0) { $error++; }
-                            }
+			// Bank line label: "(<translation key>)" alone, as Dolibarr labels its own payments (the documents are in the bank line links)
+			$bank_label = $doc_cfg['bank_label'];
+			if ($type === 'cinv' && QontoTransaction::isDebit($qonto_trx)) {
+				$bank_label = '(CustomerInvoicePaymentBack)'; // Refund of a credit note
+			}
 
-                            // Multi-currency, close document if paid (Force closure for exchange rate differences)
-                            if (isModEnabled('multicurrency') && !empty($valid_mc_amounts)) {
-                                // Single loop for foreign currency payments
-                                foreach ($valid_mc_amounts as $fk_doc => $mc_amount) {
-                                    $inv_to_close = $this->newDoc($type);
-                                    $fetched = $inv_to_close->fetch($fk_doc) > 0;
+			// Specificity for single-document payment classes that ignore array keys in create()
+			reset($valid_amounts);
+			$first_doc_id = key($valid_amounts);
 
-                                    // 1. SQL bypass on payments
-                                    $mc_code_db = $this->db->escape($fetched ? $inv_to_close->multicurrency_code : QontoTransaction::localCurrency($qonto_trx));
-                                    $imputed_eur = isset($valid_amounts[$fk_doc]) ? abs($valid_amounts[$fk_doc]) : 0;
-                                    $mc_tx_db = ($imputed_eur != 0) ? (abs($mc_amount) / $imputed_eur) : 1;
+			if ($doc_cfg['link_field'] !== null) {
+				$payment->{$doc_cfg['link_field']} = $first_doc_id;
+			}
 
-                                    $sql_mc = "UPDATE " . $this->db->prefix() . $doc_cfg['payment_link_table'];
-                                    $sql_mc .= " SET multicurrency_amount = " . (float) price2num($mc_amount, 'MT') . ",";
-                                    $sql_mc .= " multicurrency_code = '" . $mc_code_db . "',";
-                                    $sql_mc .= " multicurrency_tx = " . $mc_tx_db;
-                                    $sql_mc .= " WHERE " . $doc_cfg['payment_link_fk_payment'] . " = " . (int) $payment->id . " AND " . $doc_cfg['payment_link_fk_doc'] . " = " . (int) $fk_doc;
-                                    if (!$this->db->query($sql_mc)) {
-                                        dol_syslog(__METHOD__ . ": Error while correcting the currency", LOG_ERR);
-                                        $error++;
-                                    }
+			// Dolibarr payment creation (arg 1 = auto close document)
+			if ($payment->create($user, $autoclose) <= 0) return $this->rollbackFail(__METHOD__ . ": Error creating the payment: " . $payment->error);
 
-                                    // 2. Smart closing management based on actual remaining balances (getRemainToPay() reads the payments from the database)
-                                    if ($fetched) {
-                                        $new_remain_eur = (float) $inv_to_close->getRemainToPay();
-                                        $new_remain_mc = (float) $inv_to_close->multicurrency_total_ttc - $qontoRepo->getMulticurrencyPaidAmount($fk_doc, $type);
+			// Push the newly created payment into the bank entries (AccountLine)
+			$bank_line = $payment->addPaymentToBank(
+				$user,
+				$doc_cfg['payment_str'],
+				$bank_label,
+				$this->account->id,
+				$emitter_name,
+				QontoTransaction::counterpartyBank($qonto_trx)
+			);
 
-                                        // CASE A: Everything balances perfectly to zero (EUR and foreign currency) -> Standard closing
-                                        if (abs($new_remain_eur) <= 0.01 && abs($new_remain_mc) <= 0.01) {
-                                            if ($inv_to_close->setPaid($user) < 0) { $error++; }
-                                        }
-                                        // CASE B: Fully paid in foreign currency, but a difference in EUR remains -> Exchange rate difference
-                                        elseif (abs($new_remain_mc) <= 0.01 && abs($new_remain_eur) > 0.01) {
-                                            if ($inv_to_close->setPaid($user, 'ExchangeRate', 'Exchange diff (MC full) - QontoSync') < 0) { $error++; }
-                                        }
-                                    }
+			// Workaround: addPaymentToBank() of single-document payment classes (VAT, social, salary, expense) returns 1 instead of the ID of the created bank line
+			if ($doc_cfg['single'] && $bank_line == 1) {
+				$payment->fetch($payment->id);
+				$bank_line = $payment->fk_bank;
+			}
+			if ($bank_line <= 0) return $this->rollbackFail(__METHOD__ . ": Error pushing payment to the bank: " . $payment->error);
 
-                                    $sql_parent = "UPDATE " . $this->db->prefix() . $doc_cfg['payment_table'];
-                                    $sql_parent .= " SET multicurrency_amount = " . (float) price2num($doc_cfg['sign'] * $qonto_local_amount, 'MT');
-                                    $sql_parent .= " WHERE rowid = " . (int) $payment->id;
-                                    if (!$this->db->query($sql_parent)) {
-                                        dol_syslog(__METHOD__ . ": Error while correcting the currency", LOG_ERR);
-                                        $error++;
-                                    }
-                                }
-                            }
+			// Update the created bank line with the Qonto information and link it
+			$line = $this->fetchOwnBankLine((int) $bank_line);
+			if ($line === null) return $this->rollbackFail();
 
-                        } else {
-                            dol_syslog(__METHOD__ . ": Error updating bank line: " . $line->error, LOG_ERR);
-                            $error++;
-                        }
-                    } else {
-                        $error++;
-                    }
-                } else {
-                    dol_syslog(__METHOD__ . ": Error pushing payment to the bank: ".$payment->error, LOG_ERR);
-                    $error++;
-                }
-            } else {
-                dol_syslog(__METHOD__ . ": Error creating the payment: ".$payment->error, LOG_ERR);
-                $error++;
-            }
-        }
-	
-        // Finalize the transaction
-		if ($error === 0) {
-			$this->db->commit();
-			dol_syslog(__METHOD__ . ": Transaction Qonto ID (".QontoTransaction::id($qonto_trx).") matched successfully.", LOG_INFO);
-			return 1;
-		} else {
-			$this->db->rollback();
-			return -1;
+			// The label stays the one given to addPaymentToBank()
+			$line->datev = $settled_at;
+			$line->dateo = QontoTransaction::emittedAt($qonto_trx);
+			if ($line->update($user) <= 0) return $this->rollbackFail(__METHOD__ . ": Error updating bank line: " . $line->error);
+
+			if ($this->linkTransaction($bank_line, QontoTransaction::id($qonto_trx), $this->statementRef($settled_at)) < 0) return $this->rollbackFail();
+
+			// Expense payment: Dolibarr doesn't close it automatically, so we do it manually.
+			if ($type === 'expense') {
+				if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
+				$expense_obj = new ExpenseReport($this->db);
+				if ($expense_obj->setPaid($first_doc_id, $user) < 0) return $this->rollbackFail();
+			}
+
+			// Multi-currency, close document if paid (Force closure for exchange rate differences)
+			if (isModEnabled('multicurrency') && !empty($valid_mc_amounts)) {
+				// Single loop for foreign currency payments
+				foreach ($valid_mc_amounts as $fk_doc => $mc_amount) {
+					$inv_to_close = $this->newDoc($type);
+					$fetched = $inv_to_close->fetch($fk_doc) > 0;
+
+					// 1. SQL bypass on payments
+					$mc_code_db = $this->db->escape($fetched ? $inv_to_close->multicurrency_code : QontoTransaction::localCurrency($qonto_trx));
+					$imputed_eur = isset($valid_amounts[$fk_doc]) ? abs($valid_amounts[$fk_doc]) : 0;
+					$mc_tx_db = ($imputed_eur != 0) ? (abs($mc_amount) / $imputed_eur) : 1;
+
+					$sql_mc = "UPDATE " . $this->db->prefix() . $doc_cfg['payment_link_table'];
+					$sql_mc .= " SET multicurrency_amount = " . (float) price2num($mc_amount, 'MT') . ",";
+					$sql_mc .= " multicurrency_code = '" . $mc_code_db . "',";
+					$sql_mc .= " multicurrency_tx = " . $mc_tx_db;
+					$sql_mc .= " WHERE " . $doc_cfg['payment_link_fk_payment'] . " = " . (int) $payment->id . " AND " . $doc_cfg['payment_link_fk_doc'] . " = " . (int) $fk_doc;
+					if (!$this->db->query($sql_mc)) return $this->rollbackFail(__METHOD__ . ": Error while correcting the currency");
+
+					// 2. Smart closing management based on actual remaining balances (getRemainToPay() reads the payments from the database)
+					if ($fetched) {
+						$new_remain_eur = (float) $inv_to_close->getRemainToPay();
+						$new_remain_mc = (float) $inv_to_close->multicurrency_total_ttc - $qontoRepo->getMulticurrencyPaidAmount($fk_doc, $type);
+
+						// CASE A: Everything balances perfectly to zero (EUR and foreign currency) -> Standard closing
+						if (abs($new_remain_eur) <= 0.01 && abs($new_remain_mc) <= 0.01) {
+							if ($inv_to_close->setPaid($user) < 0) return $this->rollbackFail();
+						}
+						// CASE B: Fully paid in foreign currency, but a difference in EUR remains -> Exchange rate difference
+						elseif (abs($new_remain_mc) <= 0.01 && abs($new_remain_eur) > 0.01) {
+							if ($inv_to_close->setPaid($user, 'ExchangeRate', 'Exchange diff (MC full) - QontoSync') < 0) return $this->rollbackFail();
+						}
+					}
+
+					$sql_parent = "UPDATE " . $this->db->prefix() . $doc_cfg['payment_table'];
+					$sql_parent .= " SET multicurrency_amount = " . (float) price2num($doc_cfg['sign'] * $qonto_local_amount, 'MT');
+					$sql_parent .= " WHERE rowid = " . (int) $payment->id;
+					if (!$this->db->query($sql_parent)) return $this->rollbackFail(__METHOD__ . ": Error while correcting the currency");
+				}
+			}
 		}
+
+		// Finalize the transaction
+		$this->db->commit();
+		dol_syslog(__METHOD__ . ": Transaction Qonto ID (".QontoTransaction::id($qonto_trx).") matched successfully.", LOG_INFO);
+		return 1;
 	}
 }
