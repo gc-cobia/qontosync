@@ -319,12 +319,6 @@ parameters:
 			path: ../../class/qontoupdater.class.php
 
 		-
-			message: '#^Class PaymentVAT referenced with incorrect case\: PaymentVat\.$#'
-			identifier: class.nameCase
-			count: 1
-			path: ../../class/qontoupdater.class.php
-
-		-
 			message: '#^Parameter \#2 \$cat of method AccountLine\:\:update_conciliation\(\) expects int, null given\.$#'
 			identifier: argument.type
 			count: 1

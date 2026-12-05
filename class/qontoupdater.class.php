@@ -47,6 +47,7 @@ class QontoUpdater
 	 * - class:          document class and its file (relative to DOL_DOCUMENT_ROOT), see fetchPayableDoc()
 	 * - paid_field:     document property set to 1 once the document is paid
 	 * - payable_status: name of the class constant of the only status in which the document can be paid (optional)
+	 * - payment_class:  payment class and its file (relative to DOL_DOCUMENT_ROOT), see newPayment()
 	 * - payment_str:    bank line type passed to addPaymentToBank()
 	 * - label_prefix:   prefix of the bank line label
 	 * - link_field:     payment property holding the document ID, for payment classes that ignore the keys of ->amounts
@@ -58,32 +59,38 @@ class QontoUpdater
 		'cinv' => array(
 			'module' => 'facture', 'table' => 'facture', 'element' => 'facture', 'sign' => 1, 'single' => false,
 			'class' => 'Facture', 'class_file' => '/compta/facture/class/facture.class.php', 'paid_field' => 'paye',
+			'payment_class' => 'Paiement', 'payment_file' => '/compta/paiement/class/paiement.class.php',
 			'payment_str' => 'payment', 'label_prefix' => '(CustomerInvoicePayment) ', 'link_field' => null,
 		),
 		'sinv' => array(
 			'module' => 'fournisseur', 'table' => 'facture_fourn', 'element' => 'facture_fourn', 'sign' => -1, 'single' => false,
 			'class' => 'FactureFournisseur', 'class_file' => '/fourn/class/fournisseur.facture.class.php', 'paid_field' => 'paye',
+			'payment_class' => 'PaiementFourn', 'payment_file' => '/fourn/class/paiementfourn.class.php',
 			'payment_str' => 'payment_supplier', 'label_prefix' => '(SupplierInvoicePayment) ', 'link_field' => null,
 		),
 		'vat' => array(
 			'module' => 'tax', 'table' => 'tva', 'element' => 'tva', 'sign' => -1, 'single' => true,
 			'class' => 'Tva', 'class_file' => '/compta/tva/class/tva.class.php', 'paid_field' => 'paye',
+			'payment_class' => 'PaymentVAT', 'payment_file' => '/compta/tva/class/paymentvat.class.php',
 			'payment_str' => 'payment_vat', 'label_prefix' => '(VATPayment) ', 'link_field' => 'chid',
 		),
 		'social' => array(
 			'module' => 'tax', 'table' => 'chargesociales', 'element' => 'tax', 'sign' => -1, 'single' => true,
 			'class' => 'ChargeSociales', 'class_file' => '/compta/sociales/class/chargesociales.class.php', 'paid_field' => 'paye',
+			'payment_class' => 'PaymentSocialContribution', 'payment_file' => '/compta/sociales/class/paymentsocialcontribution.class.php',
 			'payment_str' => 'payment_sc', 'label_prefix' => '(SocialContributionPayment) ', 'link_field' => 'chid',
 		),
 		'salary' => array(
 			'module' => 'salaries', 'table' => 'salary', 'element' => 'salary', 'sign' => -1, 'single' => true,
 			'class' => 'Salary', 'class_file' => '/salaries/class/salary.class.php', 'paid_field' => 'paye',
+			'payment_class' => 'PaymentSalary', 'payment_file' => '/salaries/class/paymentsalary.class.php',
 			'payment_str' => 'payment_salary', 'label_prefix' => '(SalaryPayment) ', 'link_field' => null,
 		),
 		'expense' => array(
 			'module' => 'expensereport', 'table' => 'expensereport', 'element' => 'expensereport', 'sign' => -1, 'single' => true,
 			'class' => 'ExpenseReport', 'class_file' => '/expensereport/class/expensereport.class.php', 'paid_field' => 'paid',
 			'payable_status' => 'STATUS_APPROVED',
+			'payment_class' => 'PaymentExpenseReport', 'payment_file' => '/expensereport/class/paymentexpensereport.class.php',
 			'payment_str' => 'payment_expensereport', 'label_prefix' => '(ExpenseReportPayment) ', 'link_field' => 'fk_expensereport',
 		),
 	);
@@ -198,6 +205,23 @@ class QontoUpdater
 		$cfg = self::DOC_TYPES[$type];
 		$class = $cfg['class'];
 		if (!class_exists($class)) require_once DOL_DOCUMENT_ROOT . $cfg['class_file'];
+
+		return new $class($this->db);
+	}
+
+	/**
+	 * New empty payment object of a document type, its class loaded from DOC_TYPES
+	 *
+	 * @param 'cinv'|'sinv'|'vat'|'social'|'salary'|'expense' $type Document type (key of DOC_TYPES, other than 'bank')
+	 * @return CommonObject
+	 * @phpstan-return ($type is 'cinv' ? Paiement : ($type is 'sinv' ? PaiementFourn : ($type is 'vat' ? PaymentVAT
+	 *     : ($type is 'social' ? PaymentSocialContribution : ($type is 'salary' ? PaymentSalary : PaymentExpenseReport)))))
+	 */
+	private function newPayment(string $type): CommonObject
+	{
+		$cfg = self::DOC_TYPES[$type];
+		$class = $cfg['payment_class'];
+		if (!class_exists($class)) require_once DOL_DOCUMENT_ROOT . $cfg['payment_file'];
 
 		return new $class($this->db);
 	}
@@ -649,8 +673,7 @@ class QontoUpdater
 				if (!class_exists('Facture')) require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
 				$invoice = new Facture($this->db);
 
-				if (!class_exists('Paiement')) require_once DOL_DOCUMENT_ROOT.'/compta/paiement/class/paiement.class.php';
-				$payment = new Paiement($this->db);
+				$payment = $this->newPayment($type);
 
 				$valid_amounts = [];
 				
@@ -776,8 +799,7 @@ class QontoUpdater
 				if (!class_exists('FactureFournisseur')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
 				$invoice = new FactureFournisseur($this->db);
 
-				if (!class_exists('PaiementFourn')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/paiementfourn.class.php';
-				$payment = new PaiementFourn($this->db);
+				$payment = $this->newPayment($type);
 
 				$valid_amounts = [];
 
@@ -899,8 +921,7 @@ class QontoUpdater
 				break;
 			
 			case 'vat':
-				if (!class_exists('PaymentVat')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/paymentvat.class.php';
-				$payment = new PaymentVat($this->db);
+				$payment = $this->newPayment($type);
 
 				$vat = $this->fetchPayableDoc($type, $doc_id);
 				if ($vat === null) {
@@ -913,8 +934,7 @@ class QontoUpdater
 				break;
 
 			case 'social':
-				if (!class_exists('PaymentSocialContribution')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/paymentsocialcontribution.class.php';
-				$payment = new PaymentSocialContribution($this->db);
+				$payment = $this->newPayment($type);
 
 				$charge = $this->fetchPayableDoc($type, $doc_id);
 				if ($charge === null) {
@@ -927,8 +947,7 @@ class QontoUpdater
 				break;
 
 			case 'salary':
-				if (!class_exists('PaymentSalary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/paymentsalary.class.php';
-				$payment = new PaymentSalary($this->db);
+				$payment = $this->newPayment($type);
 
 				$salary = $this->fetchPayableDoc($type, $doc_id);
 				if ($salary === null) {
@@ -942,8 +961,7 @@ class QontoUpdater
 				break;
 
 			case 'expense':
-				if (!class_exists('PaymentExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/paymentexpensereport.class.php';
-				$payment = new PaymentExpenseReport($this->db);
+				$payment = $this->newPayment($type);
 
 				$expense = $this->fetchPayableDoc($type, $doc_id);
 				if ($expense === null) {
