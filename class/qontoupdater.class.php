@@ -39,23 +39,53 @@ class QontoUpdater
 	/**
 	 * Document types accepted by update()
 	 *
-	 * - module:       Dolibarr module required (isModEnabled())
-	 * - table:        table locked with SELECT ... FOR UPDATE
-	 * - element:      element passed to getEntity() (null: the lock is scoped on the bank account instead)
-	 * - sign:         sign turning the signed Qonto amount into the imputed amount (-1 for outgoing documents)
-	 * - single:       true if one Qonto transaction can only be linked to one document of this type
-	 * - payment_str:  bank line type passed to addPaymentToBank()
-	 * - label_prefix: prefix of the bank line label
-	 * - link_field:   payment property holding the document ID, for payment classes that ignore the keys of ->amounts
+	 * - module:         Dolibarr module required (isModEnabled())
+	 * - table:          table locked with SELECT ... FOR UPDATE
+	 * - element:        element passed to getEntity() (null: the lock is scoped on the bank account instead)
+	 * - sign:           sign turning the signed Qonto amount into the imputed amount (-1 for outgoing documents)
+	 * - single:         true if one Qonto transaction can only be linked to one document of this type
+	 * - class:          document class and its file (relative to DOL_DOCUMENT_ROOT), see fetchPayableDoc()
+	 * - paid_field:     document property set to 1 once the document is paid
+	 * - payable_status: name of the class constant of the only status in which the document can be paid (optional)
+	 * - payment_str:    bank line type passed to addPaymentToBank()
+	 * - label_prefix:   prefix of the bank line label
+	 * - link_field:     payment property holding the document ID, for payment classes that ignore the keys of ->amounts
 	 */
 	private const DOC_TYPES = array(
-		'bank'    => array('module' => 'banque',        'table' => 'bank',           'element' => null,            'sign' => 1,  'single' => true),
-		'cinv'    => array('module' => 'facture',       'table' => 'facture',        'element' => 'facture',       'sign' => 1,  'single' => false, 'payment_str' => 'payment',               'label_prefix' => '(CustomerInvoicePayment) ',     'link_field' => null),
-		'sinv'    => array('module' => 'fournisseur',   'table' => 'facture_fourn',  'element' => 'facture_fourn', 'sign' => -1, 'single' => false, 'payment_str' => 'payment_supplier',      'label_prefix' => '(SupplierInvoicePayment) ',     'link_field' => null),
-		'vat'     => array('module' => 'tax',           'table' => 'tva',            'element' => 'tva',           'sign' => -1, 'single' => true,  'payment_str' => 'payment_vat',           'label_prefix' => '(VATPayment) ',                 'link_field' => 'chid'),
-		'social'  => array('module' => 'tax',           'table' => 'chargesociales', 'element' => 'tax',           'sign' => -1, 'single' => true,  'payment_str' => 'payment_sc',            'label_prefix' => '(SocialContributionPayment) ',  'link_field' => 'chid'),
-		'salary'  => array('module' => 'salaries',      'table' => 'salary',         'element' => 'salary',        'sign' => -1, 'single' => true,  'payment_str' => 'payment_salary',        'label_prefix' => '(SalaryPayment) ',              'link_field' => null),
-		'expense' => array('module' => 'expensereport', 'table' => 'expensereport',  'element' => 'expensereport', 'sign' => -1, 'single' => true,  'payment_str' => 'payment_expensereport', 'label_prefix' => '(ExpenseReportPayment) ',       'link_field' => 'fk_expensereport'),
+		'bank' => array(
+			'module' => 'banque', 'table' => 'bank', 'element' => null, 'sign' => 1, 'single' => true,
+		),
+		'cinv' => array(
+			'module' => 'facture', 'table' => 'facture', 'element' => 'facture', 'sign' => 1, 'single' => false,
+			'class' => 'Facture', 'class_file' => '/compta/facture/class/facture.class.php', 'paid_field' => 'paye',
+			'payment_str' => 'payment', 'label_prefix' => '(CustomerInvoicePayment) ', 'link_field' => null,
+		),
+		'sinv' => array(
+			'module' => 'fournisseur', 'table' => 'facture_fourn', 'element' => 'facture_fourn', 'sign' => -1, 'single' => false,
+			'class' => 'FactureFournisseur', 'class_file' => '/fourn/class/fournisseur.facture.class.php', 'paid_field' => 'paye',
+			'payment_str' => 'payment_supplier', 'label_prefix' => '(SupplierInvoicePayment) ', 'link_field' => null,
+		),
+		'vat' => array(
+			'module' => 'tax', 'table' => 'tva', 'element' => 'tva', 'sign' => -1, 'single' => true,
+			'class' => 'Tva', 'class_file' => '/compta/tva/class/tva.class.php', 'paid_field' => 'paye',
+			'payment_str' => 'payment_vat', 'label_prefix' => '(VATPayment) ', 'link_field' => 'chid',
+		),
+		'social' => array(
+			'module' => 'tax', 'table' => 'chargesociales', 'element' => 'tax', 'sign' => -1, 'single' => true,
+			'class' => 'ChargeSociales', 'class_file' => '/compta/sociales/class/chargesociales.class.php', 'paid_field' => 'paye',
+			'payment_str' => 'payment_sc', 'label_prefix' => '(SocialContributionPayment) ', 'link_field' => 'chid',
+		),
+		'salary' => array(
+			'module' => 'salaries', 'table' => 'salary', 'element' => 'salary', 'sign' => -1, 'single' => true,
+			'class' => 'Salary', 'class_file' => '/salaries/class/salary.class.php', 'paid_field' => 'paye',
+			'payment_str' => 'payment_salary', 'label_prefix' => '(SalaryPayment) ', 'link_field' => null,
+		),
+		'expense' => array(
+			'module' => 'expensereport', 'table' => 'expensereport', 'element' => 'expensereport', 'sign' => -1, 'single' => true,
+			'class' => 'ExpenseReport', 'class_file' => '/expensereport/class/expensereport.class.php', 'paid_field' => 'paid',
+			'payable_status' => 'STATUS_APPROVED',
+			'payment_str' => 'payment_expensereport', 'label_prefix' => '(ExpenseReportPayment) ', 'link_field' => 'fk_expensereport',
+		),
 	);
 
 	/**
@@ -153,6 +183,62 @@ class QontoUpdater
 		}
 
 		return $entity == $conf->entity || in_array((string) $entity, explode(',', getEntity($element)));
+	}
+
+	/**
+	 * New empty document object of a type, its class loaded from DOC_TYPES
+	 *
+	 * @param 'cinv'|'sinv'|'vat'|'social'|'salary'|'expense' $type Document type (key of DOC_TYPES, other than 'bank')
+	 * @return CommonObject
+	 * @phpstan-return ($type is 'cinv' ? Facture : ($type is 'sinv' ? FactureFournisseur : ($type is 'vat' ? Tva
+	 *     : ($type is 'social' ? ChargeSociales : ($type is 'salary' ? Salary : ExpenseReport)))))
+	 */
+	private function newDoc(string $type): CommonObject
+	{
+		$cfg = self::DOC_TYPES[$type];
+		$class = $cfg['class'];
+		if (!class_exists($class)) require_once DOL_DOCUMENT_ROOT . $cfg['class_file'];
+
+		return new $class($this->db);
+	}
+
+	/**
+	 * Fetch a document to pay and check that it can be paid: not paid yet, in its payable status if any,
+	 * in an allowed entity (Multi-Company security, IDOR)
+	 *
+	 * @param 'cinv'|'sinv'|'vat'|'social'|'salary'|'expense' $type   Document type (key of DOC_TYPES, other than 'bank')
+	 * @param int|string                                      $doc_id Document ID
+	 * @return CommonObject|null Fetched document, null if it is missing or cannot be paid
+	 * @phpstan-return ($type is 'cinv' ? Facture : ($type is 'sinv' ? FactureFournisseur : ($type is 'vat' ? Tva
+	 *     : ($type is 'social' ? ChargeSociales : ($type is 'salary' ? Salary : ExpenseReport)))))|null
+	 */
+	private function fetchPayableDoc(string $type, int|string $doc_id): ?CommonObject
+	{
+		$cfg = self::DOC_TYPES[$type];
+		$class = $cfg['class'];
+
+		$doc = $this->newDoc($type);
+		if ($doc->fetch((int) $doc_id) <= 0) {
+			dol_syslog(__METHOD__ . ": Error, can not fetch " . $class . " " . $doc_id . ": " . $doc->error, LOG_ERR);
+			return null;
+		}
+
+		if (!$this->isDocEntityAllowed($doc, $cfg['element'])) {
+			dol_syslog(__METHOD__ . ": Entity mismatch on " . $class . " " . $doc_id, LOG_WARNING);
+			return null;
+		}
+
+		if ($doc->{$cfg['paid_field']} == 1) {
+			dol_syslog(__METHOD__ . ": Error, " . $class . " " . $doc_id . " is already marked as paid.", LOG_ERR);
+			return null;
+		}
+
+		if (isset($cfg['payable_status']) && (int) $doc->status !== constant($class . '::' . $cfg['payable_status'])) {
+			dol_syslog(__METHOD__ . ": Error, " . $class . " " . $doc_id . " cannot be paid in status " . (int) $doc->status . ".", LOG_ERR);
+			return null;
+		}
+
+		return $doc;
 	}
 
 	/**
@@ -613,21 +699,8 @@ class QontoUpdater
 
 				// Loop through amounts_array to validate and collect payment data	
 				foreach ($amounts_array as $doc_id => $amount) {
-					if ($invoice->fetch($doc_id) > 0) {
-
-						// Check if the invoice is already marked as paid
-						if ($invoice->paye == 1) {
-							dol_syslog(__METHOD__ . ": Error, the customer invoice " . $doc_id . " is already marked as paid.", LOG_ERR);
-							$error++;
-							break;
-						}
-
-						// Multi-Company Security (IDOR)
-						if (!$this->isDocEntityAllowed($invoice, $doc_cfg['element'])) {
-							dol_syslog(__METHOD__ . ": Entity mismatch on customer invoice " . $doc_id, LOG_WARNING);
-							$error++; break;
-						}
-
+					$invoice = $this->fetchPayableDoc($type, $doc_id);
+					if ($invoice !== null) {
 					    // Retrieve thirdparty info for the first document to populate the bank line
 						if ($first_socid == 0) {
 							$first_socid = $invoice->socid;
@@ -753,21 +826,8 @@ class QontoUpdater
 
 				// Loop through amounts_array to validate and collect payment data	
 				foreach ($amounts_array as $doc_id => $amount) {
-					if ($invoice->fetch($doc_id) > 0) {
-
-						// Check if the invoice is already marked as paid
-						if ($invoice->paye == 1) {
-							dol_syslog(__METHOD__ . ": Error, the supplier invoice " . $doc_id . " is already marked as paid.", LOG_ERR);
-							$error++;
-							break;
-						}
-
-						// Multi-Company Security (IDOR)
-						if (!$this->isDocEntityAllowed($invoice, $doc_cfg['element'])) {
-							dol_syslog(__METHOD__ . ": Entity mismatch on supplier invoice " . $doc_id, LOG_WARNING);
-							$error++; break;
-						}
-
+					$invoice = $this->fetchPayableDoc($type, $doc_id);
+					if ($invoice !== null) {
 						// Retrieve thirdparty info for the first document to populate the bank line
 						if ($first_socid == 0) {
 							$first_socid = $invoice->socid;
@@ -839,9 +899,6 @@ class QontoUpdater
 				break;
 			
 			case 'vat':
-				if (!class_exists('Tva')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/tva.class.php';
-                $vat = new Tva($this->db);
-
 				if (!class_exists('PaymentVat')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/paymentvat.class.php';
 				$payment = new PaymentVat($this->db);
 
@@ -852,21 +909,8 @@ class QontoUpdater
                 $doc_id = key($amounts_array);
                 $amount = current($amounts_array);
 
-                if ($vat->fetch($doc_id) > 0) {
-
-					// Check if the vat is already marked as paid
-					if ($vat->paye == 1) {
-						dol_syslog(__METHOD__ . ": Error, the VAT declaration " . $doc_id . " is already marked as paid.", LOG_ERR);
-						$error++;
-						break;
-					}	
-
-					// Multi-Company Security (IDOR)
-					if (!$this->isDocEntityAllowed($vat, $doc_cfg['element'])) {
-						dol_syslog(__METHOD__ . ": Entity mismatch on VAT " . $doc_id, LOG_WARNING);
-						$error++; break;
-					}
-
+                $vat = $this->fetchPayableDoc($type, $doc_id);
+                if ($vat !== null) {
                     $pay_amount = abs((float) $amount);
                     if ($vat->amount < 0) $pay_amount = -$pay_amount;
                     
@@ -878,9 +922,6 @@ class QontoUpdater
 				break;
 			
 			case 'social':
-                if (!class_exists('ChargeSociales')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/chargesociales.class.php';
-                $charge = new ChargeSociales($this->db);
-
                 if (!class_exists('PaymentSocialContribution')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/paymentsocialcontribution.class.php';
                 $payment = new PaymentSocialContribution($this->db);
 
@@ -891,21 +932,8 @@ class QontoUpdater
                 $doc_id = key($amounts_array);
                 $amount = current($amounts_array);
 
-                if ($charge->fetch($doc_id) > 0) {
-
-					// Check if the social is already marked as paid
-					if ($charge->paye == 1) {
-						dol_syslog(__METHOD__ . ": Error, the social charge " . $doc_id . " is already marked as paid.", LOG_ERR);
-						$error++;
-						break;
-					}
-
-					// Multi-Company Security (IDOR)
-					if (!$this->isDocEntityAllowed($charge, $doc_cfg['element'])) {
-						dol_syslog(__METHOD__ . ": Entity mismatch on Social Charge " . $doc_id, LOG_WARNING);
-						$error++; break;
-					}
-
+                $charge = $this->fetchPayableDoc($type, $doc_id);
+                if ($charge !== null) {
                     $valid_amounts[$doc_id] = abs((float) $amount);
                     $payment_label_ref = !empty($charge->label) ? $charge->label : $charge->ref; // The ref is only the rowid
                 } else { 
@@ -914,9 +942,6 @@ class QontoUpdater
                 break;
 
 			case 'salary':
-                if (!class_exists('Salary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/salary.class.php';
-                $salary = new Salary($this->db);
-
                 if (!class_exists('PaymentSalary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/paymentsalary.class.php';
                 $payment = new PaymentSalary($this->db);
 
@@ -927,21 +952,8 @@ class QontoUpdater
                 $doc_id = key($amounts_array);
                 $amount = current($amounts_array);
 
-                if ($salary->fetch($doc_id) > 0) {
-
-					// Check if the salary is already marked as paid
-					if ($salary->paye == 1) {
-						dol_syslog(__METHOD__ . ": Error, the salary " . $doc_id . " is already marked as paid.", LOG_ERR);
-						$error++;
-						break;
-					}
-
-					// Multi-Company Security (IDOR)
-					if (!$this->isDocEntityAllowed($salary, $doc_cfg['element'])) {
-						dol_syslog(__METHOD__ . ": Entity mismatch on Salary " . $doc_id, LOG_WARNING);
-						$error++; break;
-					}
-
+                $salary = $this->fetchPayableDoc($type, $doc_id);
+                if ($salary !== null) {
                     $valid_amounts[$doc_id] = abs((float) $amount);
                     
                     // Create the reference text for the bank line
@@ -956,9 +968,6 @@ class QontoUpdater
                 break;
 
             case 'expense':
-                if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
-                $expense = new ExpenseReport($this->db);
-
                 if (!class_exists('PaymentExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/paymentexpensereport.class.php';
                 $payment = new PaymentExpenseReport($this->db);
 
@@ -969,21 +978,8 @@ class QontoUpdater
                 $doc_id = key($amounts_array);
                 $amount = current($amounts_array);
 
-                if ($expense->fetch($doc_id) > 0) {
-
-					// Check if the expense is already paid or not in APPROVED status (only STATUS_APPROVED can be paid)
-					if ($expense->paid == 1 || (int) $expense->status !== ExpenseReport::STATUS_APPROVED) {
-						dol_syslog(__METHOD__ . ": Error, the expense report " . $doc_id . " is already paid or not approved (paid=" . (int) $expense->paid . ", status=" . (int) $expense->status . ").", LOG_ERR);
-						$error++;
-						break;
-					}
-
-					// Multi-Company Security (IDOR)
-					if (!$this->isDocEntityAllowed($expense, $doc_cfg['element'])) {
-						dol_syslog(__METHOD__ . ": Entity mismatch on Expense Report " . $doc_id, LOG_WARNING);
-						$error++; break;
-					}
-
+                $expense = $this->fetchPayableDoc($type, $doc_id);
+                if ($expense !== null) {
                     $valid_amounts[$doc_id] = abs((float) $amount);
                     $payment_label_ref = $expense->ref;
                 } else { 
