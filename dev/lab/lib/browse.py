@@ -198,6 +198,10 @@ def main():
     report = Report()
 
     with sync_playwright() as pw:
+        # Le pilote de Playwright (Node.js) hérite de notre stderr et le passe en mode non bloquant. Quand stdout et
+        # stderr partagent le même pipe (`browse.sh ... 2>&1 | ...`), stdout le devient aussi : un long résultat
+        # (--eval, --html) échouait alors avec BlockingIOError, tronqué. On le remet en mode bloquant.
+        os.set_blocking(sys.stdout.fileno(), True)
         browser = pw.chromium.launch(executable_path=os.environ["BROWSE_CHROME"])
         context = browser.new_context(
             viewport={"width": width, "height": height},
