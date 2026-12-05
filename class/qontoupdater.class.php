@@ -112,6 +112,26 @@ class QontoUpdater
 		return self::DOC_TYPES[$type]['sign'] ?? 0;
 	}
 
+	/**
+	 * Whether the amounts imputed on documents add up exactly to the Qonto transaction amount
+	 *
+	 * Compared in integer cents, so float rounding cannot make equal totals differ.
+	 *
+	 * @param string $type          Document type (key of DOC_TYPES)
+	 * @param array  $amounts_array Array of document ID => imputed amount (+ for an invoice, - for a credit note)
+	 * @param array  $qonto_trx     Qonto transaction
+	 * @return bool                 False for an unknown type
+	 */
+	public static function imputationMatches(string $type, array $amounts_array, array $qonto_trx): bool
+	{
+		$total_cents = 0;
+		foreach ($amounts_array as $amount) {
+			$total_cents += (int) round(round((float) $amount, 2) * 100);
+		}
+
+		return $total_cents * self::docSign($type) === QontoTransaction::signedAmountCents($qonto_trx);
+	}
+
     /**
      * Constructor
      *
@@ -578,19 +598,8 @@ class QontoUpdater
 		}
 		$qonto_local_amount = isModEnabled('multicurrency') ? QontoTransaction::signedLocalAmount($qonto_trx) : 0.0;
 		
-		// Amount verification
-		$total_imputed = 0.0;
-		foreach ($amounts_array as $doc_id => $amount) {
-			// Keep the sign (+ for invoice, - for credit note)
-			$total_imputed += (float) $amount;
-		}
-		
-		// Adapt sign to the document type
-		$total_imputed *= $doc_cfg['sign'];
-			
-		// Strict verification
-		if (price2num($total_imputed, 'MT') != price2num($qonto_amount, 'MT')) {
-			dol_syslog(__METHOD__ . ": Error: Total imputed (" . $total_imputed . ") != Qonto amount (" . $qonto_amount . ").", LOG_ERR);
+		if (!self::imputationMatches($type, $amounts_array, $qonto_trx)) {
+			dol_syslog(__METHOD__ . ": Error: Total imputed (" . array_sum($amounts_array) . ") does not match Qonto amount (" . $qonto_amount . ").", LOG_ERR);
 			return -1;
 		}
 

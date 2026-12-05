@@ -746,12 +746,9 @@ class ReconciliationController
         if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/qontoupdater.class.php', 'QontoUpdater');
         $qontoUpdater = new QontoUpdater($this->db, $this->account, $api);
 
-        $amount = QontoTransaction::signedAmount($selected_trx);
-    
         $amounts_array = [];
         $doc_type = '';
-        $total_imputed = 0.0;
-    
+
         foreach ($link_docs as $doc) {
             if (count($parts = explode('_', strip_tags($doc), 2)) != 2) {
                 continue;
@@ -771,19 +768,15 @@ class ReconciliationController
             // Retrieves the entered gross amount (Invoice = Positive, Credit Note = Negative)
             if ($imputed_amount != 0) {
                 $amounts_array[$doc_id] = $imputed_amount;
-                $total_imputed += $imputed_amount;
             }
         }
-    
+
         if (empty($amounts_array)) {
             return ['http_code' => 400, 'error' => 'ERROR_NO_AMOUNT_SPECIFIED'];
         }
 
-        // Adapt sign to the document type
-        $total_imputed *= QontoUpdater::docSign($doc_type);
-    
         // The total must EXACTLY match the transaction amount to be compatible with QontoUpdater::update()
-        if (price2num($total_imputed, 'MT') != price2num($amount, 'MT')) {
+        if (!QontoUpdater::imputationMatches($doc_type, $amounts_array, $selected_trx)) {
             return ['http_code' => 400, 'error' => 'ERROR_IMPUTED_AMOUNT_EXCEEDS'];
         }
 
