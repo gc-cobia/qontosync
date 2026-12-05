@@ -32,7 +32,7 @@ La colonne **Correspondance** indique l'état de chaque transaction :
 Selon l'élément choisi :
 
 - **Écriture bancaire existante** : l'écriture est liée à la transaction Qonto, ses dates sont mises à jour avec celles de Qonto, et elle est rapprochée avec la [référence de relevé](configuration.md#format-des-relevés-bancaires).
-- **Document** (facture, TVA, charge sociale, salaire, note de frais) : le paiement du document est créé avec son écriture bancaire, avec le [mode de paiement](configuration.md#correspondances-types-de-paiements) du type de transaction. L'écriture bancaire est libellée comme un paiement saisi dans Dolibarr, avec la catégorie du paiement suivie des documents (leur référence, ou leur libellé pour la TVA, les charges sociales et les salaires ; par exemple `(CustomerInvoicePayment) FA2501-0005`, affiché *Paiement de facture client* dans la liste des écritures) ; elle est liée et rapprochée, et le document est classé payé s'il ne reste rien à payer.
+- **Document** (facture, TVA, charge sociale, salaire, note de frais) : le paiement du document est créé avec son écriture bancaire, avec le [mode de paiement](configuration.md#correspondances-types-de-paiements) du type de transaction. L'écriture bancaire est libellée comme un paiement saisi dans Dolibarr, avec la seule catégorie du paiement (par exemple `(CustomerInvoicePayment)`, affiché *Paiement de facture client*), et ses liens mènent au paiement et au tiers ; elle est liée et rapprochée, et le document est classé payé s'il ne reste rien à payer.
 
 Un message indique le nombre de transactions liées et d'échecs.
 

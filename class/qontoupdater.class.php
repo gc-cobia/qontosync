@@ -49,7 +49,7 @@ class QontoUpdater
 	 * - payable_status: name of the class constant of the only status in which the document can be paid (optional)
 	 * - payment_class:  payment class and its file (relative to DOL_DOCUMENT_ROOT), see newPayment()
 	 * - payment_str:    bank line type passed to addPaymentToBank()
-	 * - label_prefix:   prefix of the bank line label
+	 * - bank_label:     bank line label, the translation key of the payment category between parentheses
 	 * - link_field:     payment property holding the document ID, for payment classes that ignore the keys of ->amounts
 	 */
 	private const DOC_TYPES = array(
@@ -60,38 +60,38 @@ class QontoUpdater
 			'module' => 'facture', 'table' => 'facture', 'element' => 'facture', 'sign' => 1, 'single' => false,
 			'class' => 'Facture', 'class_file' => '/compta/facture/class/facture.class.php', 'paid_field' => 'paye',
 			'payment_class' => 'Paiement', 'payment_file' => '/compta/paiement/class/paiement.class.php',
-			'payment_str' => 'payment', 'label_prefix' => '(CustomerInvoicePayment) ', 'link_field' => null,
+			'payment_str' => 'payment', 'bank_label' => '(CustomerInvoicePayment)', 'link_field' => null,
 		),
 		'sinv' => array(
 			'module' => 'fournisseur', 'table' => 'facture_fourn', 'element' => 'facture_fourn', 'sign' => -1, 'single' => false,
 			'class' => 'FactureFournisseur', 'class_file' => '/fourn/class/fournisseur.facture.class.php', 'paid_field' => 'paye',
 			'payment_class' => 'PaiementFourn', 'payment_file' => '/fourn/class/paiementfourn.class.php',
-			'payment_str' => 'payment_supplier', 'label_prefix' => '(SupplierInvoicePayment) ', 'link_field' => null,
+			'payment_str' => 'payment_supplier', 'bank_label' => '(SupplierInvoicePayment)', 'link_field' => null,
 		),
 		'vat' => array(
 			'module' => 'tax', 'table' => 'tva', 'element' => 'tva', 'sign' => -1, 'single' => true,
 			'class' => 'Tva', 'class_file' => '/compta/tva/class/tva.class.php', 'paid_field' => 'paye',
 			'payment_class' => 'PaymentVAT', 'payment_file' => '/compta/tva/class/paymentvat.class.php',
-			'payment_str' => 'payment_vat', 'label_prefix' => '(VATPayment) ', 'link_field' => 'chid',
+			'payment_str' => 'payment_vat', 'bank_label' => '(VATPayment)', 'link_field' => 'chid',
 		),
 		'social' => array(
 			'module' => 'tax', 'table' => 'chargesociales', 'element' => 'tax', 'sign' => -1, 'single' => true,
 			'class' => 'ChargeSociales', 'class_file' => '/compta/sociales/class/chargesociales.class.php', 'paid_field' => 'paye',
 			'payment_class' => 'PaymentSocialContribution', 'payment_file' => '/compta/sociales/class/paymentsocialcontribution.class.php',
-			'payment_str' => 'payment_sc', 'label_prefix' => '(SocialContributionPayment) ', 'link_field' => 'chid',
+			'payment_str' => 'payment_sc', 'bank_label' => '(SocialContributionPayment)', 'link_field' => 'chid',
 		),
 		'salary' => array(
 			'module' => 'salaries', 'table' => 'salary', 'element' => 'salary', 'sign' => -1, 'single' => true,
 			'class' => 'Salary', 'class_file' => '/salaries/class/salary.class.php', 'paid_field' => 'paye',
 			'payment_class' => 'PaymentSalary', 'payment_file' => '/salaries/class/paymentsalary.class.php',
-			'payment_str' => 'payment_salary', 'label_prefix' => '(SalaryPayment) ', 'link_field' => null,
+			'payment_str' => 'payment_salary', 'bank_label' => '(SalaryPayment)', 'link_field' => null,
 		),
 		'expense' => array(
 			'module' => 'expensereport', 'table' => 'expensereport', 'element' => 'expensereport', 'sign' => -1, 'single' => true,
 			'class' => 'ExpenseReport', 'class_file' => '/expensereport/class/expensereport.class.php', 'paid_field' => 'paid',
 			'payable_status' => 'STATUS_APPROVED',
 			'payment_class' => 'PaymentExpenseReport', 'payment_file' => '/expensereport/class/paymentexpensereport.class.php',
-			'payment_str' => 'payment_expensereport', 'label_prefix' => '(ExpenseReportPayment) ', 'link_field' => 'fk_expensereport',
+			'payment_str' => 'payment_expensereport', 'bank_label' => '(ExpenseReportPayment)', 'link_field' => 'fk_expensereport',
 		),
 	);
 
@@ -678,7 +678,6 @@ class QontoUpdater
 				$valid_amounts = [];
 				
                 $first_socid = 0;
-                $payment_label_ref = '';
 
 				// Multi-currency pre-check
 				$valid_mc_amounts = [];
@@ -787,8 +786,6 @@ class QontoUpdater
 								$valid_mc_amounts[$doc_id] = $mc_pay_amount;
 							}
 						}
-
-						$payment_label_ref .= $invoice->ref . ', ';
 					} else {
 						$error++;
 					}
@@ -804,7 +801,6 @@ class QontoUpdater
 				$valid_amounts = [];
 
 				$first_socid = 0;
-				$payment_label_ref = '';
 
 				// Multi-currency pre-check
 				$valid_mc_amounts = [];
@@ -912,8 +908,6 @@ class QontoUpdater
 								$valid_mc_amounts[$doc_id] = $mc_pay_amount;
 							}
 						}
-
-						$payment_label_ref .= $invoice->ref . ', ';
 					} else {
 						$error++;
 					}
@@ -930,7 +924,6 @@ class QontoUpdater
 				}
 
 				$valid_amounts = [$doc_id => ($vat->amount < 0 ? -$amount : $amount)]; // A VAT credit is paid with a negative amount
-				$payment_label_ref = !empty($vat->label) ? $vat->label : $vat->ref; // The ref is only the rowid
 				break;
 
 			case 'social':
@@ -943,7 +936,6 @@ class QontoUpdater
 				}
 
 				$valid_amounts = [$doc_id => $amount];
-				$payment_label_ref = !empty($charge->label) ? $charge->label : $charge->ref; // The ref is only the rowid
 				break;
 
 			case 'salary':
@@ -956,8 +948,6 @@ class QontoUpdater
 				}
 
 				$valid_amounts = [$doc_id => $amount];
-				$period = dol_print_date($salary->datesp, 'day') . " - " . dol_print_date($salary->dateep, 'day');
-				$payment_label_ref = !empty($salary->label) ? $salary->label : "Sal. " . $period;
 				break;
 
 			case 'expense':
@@ -970,7 +960,6 @@ class QontoUpdater
 				}
 
 				$valid_amounts = [$doc_id => $amount];
-				$payment_label_ref = $expense->ref;
 				break;
 
 			default:
@@ -998,12 +987,10 @@ class QontoUpdater
             $payment->num_payment = QontoTransaction::paymentNumber($qonto_trx);
             $payment->amounts = $valid_amounts;
 
-            $payment_label_ref = rtrim($payment_label_ref, ', ');
-
-            // Bank line label: "(<translation key>) <documents>", as Dolibarr labels its own payments
-            $label_prefix = $doc_cfg['label_prefix'];
+            // Bank line label: "(<translation key>)" alone, as Dolibarr labels its own payments (the documents are in the bank line links)
+            $bank_label = $doc_cfg['bank_label'];
             if ($type === 'cinv' && QontoTransaction::isDebit($qonto_trx)) {
-                $label_prefix = '(CustomerInvoicePaymentBack) '; // Refund of a credit note
+                $bank_label = '(CustomerInvoicePaymentBack)'; // Refund of a credit note
             }
 
             // Specificity for single-document payment classes that ignore array keys in create()
@@ -1022,7 +1009,7 @@ class QontoUpdater
                 $bank_line = $payment->addPaymentToBank(
                     $user,
                     $doc_cfg['payment_str'],
-                    $label_prefix . $payment_label_ref,
+                    $bank_label,
                     $this->account->id,
                     $emitter_name,
                     QontoTransaction::counterpartyBank($qonto_trx)
