@@ -531,6 +531,8 @@ class ReconciliationController
             // Get unpaid documents
             $filtered_documents = $qontoRepo->getUnpaidDocuments('all');
 
+            if (!class_exists('CommonInvoice')) require_once DOL_DOCUMENT_ROOT.'/core/class/commoninvoice.class.php';
+
             // Customer Invoices
             if (!empty($filtered_documents['c_invoices'])) {
                 foreach ($filtered_documents['c_invoices'] as $d) {
@@ -548,7 +550,7 @@ class ReconciliationController
                         'key' => 'cinv_' . $d->rowid,
                         'doctype' => 'cinv',
                         'doctype_label' => $langs->transnoentities("CustomersInvoices"),
-                        'is_credit_note' => ((int) $d->inv_type == 2),
+                        'is_credit_note' => ((int) $d->inv_type === CommonInvoice::TYPE_CREDIT_NOTE),
                         'credit_note_label' => $langs->transnoentities("CreditNote"),
                         'rowid' => (int) $d->rowid,
                         'date_formatted' => dol_print_date($d->datev, 'day'),
@@ -579,7 +581,7 @@ class ReconciliationController
                         'key' => 'sinv_' . $d->rowid,
                         'doctype' => 'sinv',
                         'doctype_label' => $langs->transnoentities("SupplierInvoices"),
-                        'is_credit_note' => ((int) $d->inv_type == 2),
+                        'is_credit_note' => ((int) $d->inv_type === CommonInvoice::TYPE_CREDIT_NOTE),
                         'credit_note_label' => $langs->transnoentities("CreditNote"),
                         'rowid' => (int) $d->rowid,
                         'date_formatted' => dol_print_date($d->datev, 'day'),

@@ -739,7 +739,7 @@ class QontoUpdater
 
                         // Handle Credit Notes by applying a negative sign to the payment amount
 						$pay_amount = abs((float) $amount);
-						if ($invoice->type == 2 || $invoice->total_ttc < 0) $pay_amount = -$pay_amount;
+						if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $pay_amount = -$pay_amount;
 
 						$valid_amounts[$doc_id] = $pay_amount;
 
@@ -784,7 +784,7 @@ class QontoUpdater
 
 								// Prepare for payment
 								$mc_pay_amount = $mc_imput;
-								if ($invoice->type == 2 || $invoice->total_ttc < 0) $mc_pay_amount = -$mc_pay_amount;
+								if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $mc_pay_amount = -$mc_pay_amount;
 								$valid_mc_amounts[$doc_id] = $mc_pay_amount;
 							}
 						}
@@ -861,7 +861,7 @@ class QontoUpdater
 						}
 
 						$pay_amount = abs((float) $amount);
-						if ($invoice->type == 2 || $invoice->total_ttc < 0) $pay_amount = -$pay_amount;
+						if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $pay_amount = -$pay_amount;
 
 						$valid_amounts[$doc_id] = $pay_amount;
 
@@ -906,7 +906,7 @@ class QontoUpdater
 
 								// Prepare for payment
 								$mc_pay_amount = $mc_imput;
-								if ($invoice->type == 2 || $invoice->total_ttc < 0) $mc_pay_amount = -$mc_pay_amount;
+								if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $mc_pay_amount = -$mc_pay_amount;
 								$valid_mc_amounts[$doc_id] = $mc_pay_amount;
 							}
 						}
