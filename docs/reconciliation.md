@@ -32,7 +32,7 @@ The **Correspondence** column shows the state of each transaction:
 According to the selected item:
 
 - **Existing bank entry**: the entry is linked to the Qonto transaction, its dates are updated with the Qonto dates, and it is reconciled with the [statement reference](configuration.md#bank-statement-format).
-- **Document** (invoice, VAT, social contribution, salary, expense report): the payment of the document is created with its bank entry, using the [payment mode](configuration.md#payment-types-mapping) of the transaction type. The bank entry is linked and reconciled, and the document is marked as paid when nothing is left to pay.
+- **Document** (invoice, VAT, social contribution, salary, expense report): the payment of the document is created with its bank entry, using the [payment mode](configuration.md#payment-types-mapping) of the transaction type. The bank entry is labelled with the Qonto label followed by the document (for example `MUELLER GMBH - FA2501-0005`), linked and reconciled, and the document is marked as paid when nothing is left to pay.
 
 A message gives the number of transactions linked and of failures.
 

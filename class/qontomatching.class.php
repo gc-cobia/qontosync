@@ -12,6 +12,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 }
 
 if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/qontoaccount.trait.php');
+if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/qontotransaction.class.php', 'QontoTransaction');
 
 class QontoMatching
 {
@@ -87,39 +88,6 @@ class QontoMatching
 	}
 
 	/**
-	 * Determine the Dolibarr payment method ID based on the Qonto transaction type
-	 *
-	 * @param string $op_type   Qonto operation type (e.g., 'card', 'transfer', etc.)
-	 * @param string $side      Optional: Qonto side ('credit' or 'debit')
-	 * @return string|int       Dolibarr payment method ID, empty string, or -1 if empty input
-	 */
-	public function getPaymentModeId(string $op_type, string $side = '')
-	{
-		if (empty($op_type)) {
-			dol_syslog(__METHOD__ . ": Error on input parameters", LOG_ERR);
-			return -1;
-		}
-	
-		if ($op_type == 'income' || $op_type == 'transfer' || $op_type == 'swift_income' || $op_type == 'recall' || $op_type == 'account_remuneration') {
-			return getDolGlobalInt('QONTOSYNC_PM_TRANSFER') ?: '';
-		} elseif ($op_type == 'card' || $op_type == 'card_acquirer_payout') {
-			return getDolGlobalInt('QONTOSYNC_PM_CARD') ?: '';
-		} elseif ($op_type == 'direct_debit' || $op_type == 'direct_debit_collection' || $op_type == 'financing_installment') {
-			return getDolGlobalInt('QONTOSYNC_PM_DD') ?: '';
-		} elseif ($op_type == 'cheque' || $op_type == 'check') {
-			return getDolGlobalInt('QONTOSYNC_PM_CHECK') ?: '';
-		} elseif ($op_type == 'qonto_fee') {
-			if ($side === 'credit') {
-				return getDolGlobalInt('QONTOSYNC_PM_TRANSFER') ?: '';
-			} else {
-				return getDolGlobalInt('QONTOSYNC_PM_DD') ?: '';
-			}
-		}
-	
-		return '';
-	}
-
-	/**
 	 * Get transactions linked or to link to the extrafield qonto_id
 	 *
 	 * @param array $transaction Qonto transactions array
@@ -162,26 +130,21 @@ class QontoMatching
 		$this->loadLinksCache();
 
 		foreach($transaction as $t) {
-			if (empty($t['id'])) {
+			$qonto_id = QontoTransaction::id($t);
+			if ($qonto_id === '') {
 				continue;
 			}
 			
 			$t['linked_rowid'] = 0;
 			$t['trx'] = [];
 			
-			$t['amount'] = isset($t['amount']) ? (float) $t['amount'] : 0.0;
-			$t['local_amount'] = isset($t['local_amount']) ? (float) $t['local_amount'] : 0.0;
-
-			// Correct the sign amount due to the side movement
-			if (isset($t['side']) && $t['side'] == 'debit') {
-				$t['amount'] = -$t['amount'];
-				$t['local_amount'] = -$t['local_amount'];
-			}
-
-			$qonto_local_currency = isset($t['local_currency']) ? strtoupper($t['local_currency']) : '';
+			// Signed amounts (negative for a debit), compared with the Dolibarr amounts
+			$qonto_amount = QontoTransaction::signedAmount($t);
+			$qonto_local_amount = QontoTransaction::signedLocalAmount($t);
+			$qonto_local_currency = QontoTransaction::localCurrency($t);
 
 			// Verify if transaction is already linked using the cached data
-			$link_status = $this->isLinked($t['id']);
+			$link_status = $this->isLinked($qonto_id);
 			
 			if ($link_status === -1) {
 				$t["trx_status"] = "errorTooManyTrx";
@@ -206,35 +169,38 @@ class QontoMatching
                     $items_loaded = true;
                 }
 								
-				// Normalize Qonto date to midnight to calculate full days difference
-				$qonto_time = strtotime(date('Y-m-d', strtotime($t['settled_at'])));
-				
-				// Compare transactions  with unlinked bank lines
-				foreach ($unlinked_bank_lines as $b_line) {
-					// Normalize Dolibarr bank line date to midnight
-					$bank_time = strtotime(date('Y-m-d', $this->db->jdate($b_line->datev)));
-					
-					// Calculate the absolute difference in days (86400 seconds = 1 day)
-					$diff_days = abs($qonto_time - $bank_time) / 86400;
-					
-					// Check if the amount matches AND if it falls within the tolerance range parameter
-					if ($diff_days <= $tolerance_days && price2num((float) $b_line->amount, 'MT') == price2num($t['amount'], 'MT')) {
-						$t["trx"][] = clone $b_line;
+				// Compare transactions with unlinked bank lines (only when the settlement date is known)
+				$settled_at = QontoTransaction::settledAt($t);
+				if ($settled_at !== null) {
+					// Normalize Qonto date to midnight to calculate full days difference
+					$qonto_time = strtotime(date('Y-m-d', $settled_at));
+
+					foreach ($unlinked_bank_lines as $b_line) {
+						// Normalize Dolibarr bank line date to midnight
+						$bank_time = strtotime(date('Y-m-d', $this->db->jdate($b_line->datev)));
+
+						// Calculate the absolute difference in days (86400 seconds = 1 day)
+						$diff_days = abs($qonto_time - $bank_time) / 86400;
+
+						// Check if the amount matches AND if it falls within the tolerance range parameter
+						if ($diff_days <= $tolerance_days && price2num((float) $b_line->amount, 'MT') == price2num($qonto_amount, 'MT')) {
+							$t["trx"][] = clone $b_line;
+						}
 					}
 				}
 							
 				// Compare transactions amount with unpaid customers invoices amount
 				$t["c_invoices"] = [];
 				foreach ($unpaid_c_invoices as $c_inv) {
-					$match_base = (price2num((float) $c_inv->amount, 'MT') == price2num($t['amount'], 'MT'));
+					$match_base = (price2num((float) $c_inv->amount, 'MT') == price2num($qonto_amount, 'MT'));
 
 					$match_mc = false;
 					if (isModEnabled('multicurrency')) {
 						$match_mc = (
 							!empty($c_inv->mc_code) 
 							&& $c_inv->mc_code != $conf->currency 
-							&& strtoupper($c_inv->mc_code) === $qonto_local_currency 
-							&& (price2num((float) $c_inv->mc_amount, 'MT')) == price2num($t['local_amount'], 'MT')
+							&& dol_strtoupper($c_inv->mc_code) === $qonto_local_currency 
+							&& (price2num((float) $c_inv->mc_amount, 'MT')) == price2num($qonto_local_amount, 'MT')
 						);
 					}
 
@@ -246,15 +212,15 @@ class QontoMatching
 				// Compare transactions amount with unpaid suppliers invoices amount
 				$t["s_invoices"] = [];
 				foreach ($unpaid_s_invoices as $s_inv) {
-					$match_base = (-(price2num((float) $s_inv->amount, 'MT')) == price2num($t['amount'], 'MT'));
+					$match_base = (-(price2num((float) $s_inv->amount, 'MT')) == price2num($qonto_amount, 'MT'));
 					
 					$match_mc = false;
 					if (isModEnabled('multicurrency')) {
 						$match_mc = (
 							!empty($s_inv->mc_code) 
 							&& $s_inv->mc_code != $conf->currency 
-							&& strtoupper($s_inv->mc_code) === $qonto_local_currency 
-							&& -(price2num((float) $s_inv->mc_amount, 'MT')) == price2num($t['local_amount'], 'MT')
+							&& dol_strtoupper($s_inv->mc_code) === $qonto_local_currency 
+							&& -(price2num((float) $s_inv->mc_amount, 'MT')) == price2num($qonto_local_amount, 'MT')
 						);
 					}
 
@@ -266,7 +232,7 @@ class QontoMatching
 				// Compare transactions amount with unpaid VAT
 				$t["vat"] = [];
 				foreach ($unpaid_vat as $vat) {
-					if (-(price2num((float) $vat->amount, 'MT')) == price2num($t['amount'], 'MT')) {
+					if (-(price2num((float) $vat->amount, 'MT')) == price2num($qonto_amount, 'MT')) {
 						$t["vat"][] = clone $vat;
 					}
 				}
@@ -274,21 +240,21 @@ class QontoMatching
 				// Compare transactions amount with unpaid Social Charges (Negative)
                 $t["social"] = [];
                 foreach ($unpaid_social as $soc) {
-                    if (-(price2num((float) $soc->amount, 'MT')) == price2num($t['amount'], 'MT')) {
+                    if (-(price2num((float) $soc->amount, 'MT')) == price2num($qonto_amount, 'MT')) {
                         $t["social"][] = clone $soc;
                     }
                 }
                 // Compare transactions amount with unpaid Salaries (Negative)
                 $t["salary"] = [];
                 foreach ($unpaid_salary as $sal) {
-                    if (-(price2num((float) $sal->amount, 'MT')) == price2num($t['amount'], 'MT')) {
+                    if (-(price2num((float) $sal->amount, 'MT')) == price2num($qonto_amount, 'MT')) {
                         $t["salary"][] = clone $sal;
                     }
                 }
                 // Compare transactions amount with unpaid Expense Reports (Negative)
                 $t["expense"] = [];
                 foreach ($unpaid_expense as $exp) {
-                    if (-(price2num((float) $exp->amount, 'MT')) == price2num($t['amount'], 'MT')) {
+                    if (-(price2num((float) $exp->amount, 'MT')) == price2num($qonto_amount, 'MT')) {
                         $t["expense"][] = clone $exp;
                     }
                 }
@@ -330,11 +296,9 @@ class QontoMatching
 		$transactions_by_month = array_fill(1, 12, array());
 		if (is_array($transactions)) {
 			foreach ($transactions as $t) {
-				if (!empty($t['settled_at'])) {
-					$month_idx = (int) date('m', strtotime($t['settled_at']));
-					if ($month_idx >= 1 && $month_idx <= 12) {
-						$transactions_by_month[$month_idx][] = $t;
-					}
+				$settled_at = QontoTransaction::settledAt($t);
+				if ($settled_at !== null) {
+					$transactions_by_month[(int) date('n', $settled_at)][] = $t;
 				}
 			}
 		}
@@ -347,15 +311,11 @@ class QontoMatching
 				$month_trxs = $transactions_by_month[$m];
 				
 				$newest_trx = $month_trxs[0];
-				$qonto_month_closing[$m] = isset($newest_trx['settled_balance_cents']) ? ($newest_trx['settled_balance_cents'] / 100) : (float) $newest_trx['settled_balance'];
+				$qonto_month_closing[$m] = QontoTransaction::settledBalance($newest_trx);
 				
 				$oldest_trx = $month_trxs[count($month_trxs) - 1];
-				$oldest_balance = isset($oldest_trx['settled_balance_cents']) ? ($oldest_trx['settled_balance_cents'] / 100) : (float) $oldest_trx['settled_balance'];
-				$oldest_amount = isset($oldest_trx['amount_cents']) ? ($oldest_trx['amount_cents'] / 100) : (float) $oldest_trx['amount'];
-				
-				if (isset($oldest_trx['side']) && $oldest_trx['side'] == 'debit') {
-					$oldest_amount = -$oldest_amount;
-				}
+				$oldest_balance = QontoTransaction::settledBalance($oldest_trx);
+				$oldest_amount = QontoTransaction::signedAmount($oldest_trx);
 				$qonto_month_opening[$m] = $oldest_balance - $oldest_amount;
 			}
 		}

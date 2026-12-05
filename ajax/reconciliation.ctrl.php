@@ -13,6 +13,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 
 if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/qontoaccount.trait.php');
 if (!class_exists('QontoToken')) dol_include_once('/qontosync/class/qontotoken.class.php', 'QontoToken');
+if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/qontotransaction.class.php', 'QontoTransaction');
  
 /**
  * Controller for bank reconciliation AJAX actions.
@@ -50,54 +51,6 @@ class ReconciliationController
     }
 
     /**
-     * Extract the minimal set of raw Qonto transaction fields needed by downstream
-     * actions and QontoUpdater, keeping amounts unsigned positive like raw API responses.
-     *
-     * @param  array $rawTrx Raw Qonto transaction array
-     * @return array         Minimal transaction payload
-     */
-    private function extractMinimalTransaction(array $rawTrx): array
-    {
-        $opType = isset($rawTrx['operation_type']) ? (string) $rawTrx['operation_type'] : '';
-
-        $minimal = [
-            'id'             => (string) ($rawTrx['id'] ?? ''),
-            'amount'         => isset($rawTrx['amount']) ? abs((float) $rawTrx['amount']) : 0.0,
-            'side'           => isset($rawTrx['side']) ? (string) $rawTrx['side'] : '',
-            'currency'       => isset($rawTrx['currency']) ? (string) $rawTrx['currency'] : '',
-            'local_amount'   => isset($rawTrx['local_amount']) ? abs((float) $rawTrx['local_amount']) : 0.0,
-            'local_currency' => isset($rawTrx['local_currency']) ? (string) $rawTrx['local_currency'] : '',
-            'settled_at'     => isset($rawTrx['settled_at']) ? (string) $rawTrx['settled_at'] : '',
-            'emitted_at'     => isset($rawTrx['emitted_at']) ? (string) $rawTrx['emitted_at'] : '',
-            'operation_type' => $opType,
-            'label'          => isset($rawTrx['label']) ? (string) $rawTrx['label'] : '',
-            'reference'      => isset($rawTrx['reference']) ? (string) $rawTrx['reference'] : '',
-        ];
-
-        if ($opType !== '' && !empty($rawTrx[$opType]['counterparty_bank_identifier'])) {
-            $minimal[$opType] = [
-                'counterparty_bank_identifier' => (string) $rawTrx[$opType]['counterparty_bank_identifier'],
-            ];
-        }
-
-        if (!empty($rawTrx['check']['check_number'])) {
-            $minimal['check'] = array_merge(
-                $minimal['check'] ?? [],
-                ['check_number' => (string) $rawTrx['check']['check_number']]
-            );
-        }
-
-        if (!empty($rawTrx['direct_debit_collection']['unique_mandate_reference'])) {
-            $minimal['direct_debit_collection'] = array_merge(
-                $minimal['direct_debit_collection'] ?? [],
-                ['unique_mandate_reference' => (string) $rawTrx['direct_debit_collection']['unique_mandate_reference']]
-            );
-        }
-
-        return $minimal;
-    }
-
-    /**
      * Generate a stateless HMAC-SHA256 signed token containing the minimal Qonto
      * transaction payload, bound to the current Dolibarr entity and bank account.
      *
@@ -106,7 +59,7 @@ class ReconciliationController
      */
     private function signTransaction(array $rawTrx): string
     {
-        $qontoId = trim((string) ($rawTrx['id'] ?? ''));
+        $qontoId = trim(QontoTransaction::id($rawTrx));
         if ($qontoId === '' || empty($this->account) || $this->account->id <= 0) {
             return '';
         }
@@ -115,7 +68,7 @@ class ReconciliationController
             'trx_v2',
             (string) ((int) $this->account->id),
             $qontoId,
-            $this->extractMinimalTransaction($rawTrx)
+            QontoTransaction::minimalPayload($rawTrx)
         );
     }
 
@@ -171,7 +124,7 @@ class ReconciliationController
             $api = new QontoApi();
         }
 
-        $fresh = $api->getTransaction((string) ($payload['id'] ?? ''));
+        $fresh = $api->getTransaction(QontoTransaction::id($payload));
         return (is_array($fresh) && !empty($fresh)) ? $fresh : null;
     }
     
@@ -219,14 +172,6 @@ class ReconciliationController
             return ['http_code' => 404, 'error' => 'NO_TRANSACTIONS_FOUND'];
         }
 
-        // Index raw transactions (unsigned amounts) before QontoMatching::fetchTransactions() mutates debit signs
-        $raw_by_id = [];
-        foreach ($transactions as $rt) {
-            if (!empty($rt['id'])) {
-                $raw_by_id[(string) $rt['id']] = $rt;
-            }
-        }
-
         // Load documents fetching Qonto transactions
         if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/qontomatching.class.php', 'QontoMatching');
         $qontoMatching = new QontoMatching($this->db, $this->account);
@@ -236,21 +181,18 @@ class ReconciliationController
         $formatted_transactions = [];
 
         foreach ($transactions as $t) {
-            $q_id = $t['id'];
-            $settled_time = !empty($t['settled_at']) ? strtotime($t['settled_at']) : null;
-            $date_formatted = $settled_time ? dol_print_date($settled_time, 'day') : '';
+            $q_id = QontoTransaction::id($t);
 
             $trx_item = [
                 'id' => $q_id,
-                'sig' => isset($raw_by_id[(string) $q_id]) ? $this->signTransaction($raw_by_id[(string) $q_id]) : '',
-                'label' => $t['label'],
-                'reference' => !empty($t['reference']) ? $t['reference'] : '',
-                'settled_at' => $t['settled_at'],
-                'date_formatted' => $date_formatted,
-                'amount' => (float) $t['amount'],
-                'amount_formatted' => price($t['amount']),
-                'currency' => !empty($t['currency']) ? $t['currency'] : $conf->currency,
-                'is_negative' => ($t['amount'] < 0),
+                'sig' => $this->signTransaction($t),
+                'label' => QontoTransaction::label($t),
+                'reference' => QontoTransaction::reference($t),
+                'date_formatted' => QontoTransaction::formattedSettledDate($t),
+                'amount' => QontoTransaction::signedAmount($t),
+                'amount_formatted' => QontoTransaction::formattedAmount($t),
+                'currency' => QontoTransaction::currency($t),
+                'is_negative' => QontoTransaction::signedAmount($t) < 0,
                 'trx_status' => !empty($t['trx_status']) ? $t['trx_status'] : 'unlinked',
                 'linked_rowid' => !empty($t['linked_rowid']) ? (int) $t['linked_rowid'] : 0,
                 'linked_url' => !empty($t['linked_rowid']) ? (DOL_URL_ROOT . '/compta/bank/line.php?rowid=' . (int) $t['linked_rowid']) : '',
@@ -439,11 +381,9 @@ class ReconciliationController
 
             $selected_trx = isset($verified_map[$qonto_id]) ? $this->resolveVerifiedTransaction($verified_map[$qonto_id], $api) : null;
             if ($selected_trx) {
-                $amount = (float) $selected_trx['amount'];
-                
-                // Calculate the real amount with its sign
-                if (isset($selected_trx['side']) && $selected_trx['side'] == 'debit') $amount = -$amount;
-                
+                // Signed amount: negative for a debit
+                $amount = QontoTransaction::signedAmount($selected_trx);
+
                 // Adapt sign to the document type
                 $amount *= QontoUpdater::docSign($type);
                 
@@ -540,13 +480,6 @@ class ReconciliationController
             return ['http_code' => 404, 'error' => 'TRANSACTION_NOT_FOUND'];
         }
 
-        // Calculate the real Qonto amount with its sign
-        $processed_trx = $raw_trx;
-        $processed_trx['amount'] = (float) $raw_trx['amount'];
-        if (isset($processed_trx['side']) && $processed_trx['side'] == 'debit') {
-            $processed_trx['amount'] = -$processed_trx['amount'];
-        }
-
         if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
         $qontoRepo = new QontoRepository($this->db, $this->account);
 
@@ -557,8 +490,7 @@ class ReconciliationController
         $linked = $qontoMatching->isLinked($qonto_id, false);
 
         // Payment type label determination
-        $op_type = isset($processed_trx['operation_type']) ? $processed_trx['operation_type'] : '';
-        $mop = $qontoMatching->getPaymentModeId($op_type, isset($processed_trx['side']) ? $processed_trx['side'] : '');
+        $mop = QontoTransaction::paymentModeId($raw_trx);
         $payment_label = '';
         if (!empty($mop)) {
             $payment_code = $langs->getLabelFromKey($this->db, $mop, 'c_paiement', 'id', 'code');
@@ -606,7 +538,7 @@ class ReconciliationController
                     $amt_display = price($d->amount) . ' ' . $conf->currency;
 
                     if (!empty($d->mc_code) && $d->mc_code != $conf->currency) {
-                        if (isset($processed_trx['currency']) && $d->mc_code == $processed_trx['currency']) {
+                        if ($d->mc_code == QontoTransaction::currency($raw_trx)) {
                             $remain_for_js = (float) $d->mc_amount;
                         }
                         $amt_display = price($d->mc_amount) . ' ' . $d->mc_code . '<br><span class="opacitymedium small">' . price($d->amount) . ' ' . $conf->currency . '</span>';
@@ -637,7 +569,7 @@ class ReconciliationController
                     $amt_display = price($d->amount) . ' ' . $conf->currency;
 
                     if (!empty($d->mc_code) && $d->mc_code != $conf->currency) {
-                        if (isset($processed_trx['currency']) && $d->mc_code == $processed_trx['currency']) {
+                        if ($d->mc_code == QontoTransaction::currency($raw_trx)) {
                             $remain_for_js = (float) $d->mc_amount;
                         }
                         $amt_display = price($d->mc_amount) . ' ' . $d->mc_code . '<br><span class="opacitymedium small">' . price($d->amount) . ' ' . $conf->currency . '</span>';
@@ -748,21 +680,17 @@ class ReconciliationController
             return ['http_code' => 405, 'error' => "TOO_MANY_LINKS"];
         }
 
-        $date_formatted = !empty($processed_trx['settled_at']) ? dol_print_date(strtotime($processed_trx['settled_at']), 'day') : '';
-
         $transaction_data = [
-            'id' => $processed_trx['id'],
+            'id' => QontoTransaction::id($raw_trx),
             'sig' => $this->signTransaction($raw_trx),
-            'label' => !empty($processed_trx['label']) ? $processed_trx['label'] : '',
-            'settled_at' => !empty($processed_trx['settled_at']) ? $processed_trx['settled_at'] : '',
-            'date_formatted' => $date_formatted,
-            'amount' => (float) $processed_trx['amount'],
-            'amount_formatted' => price($processed_trx['amount']),
-            'amount_abs' => abs((float) $processed_trx['amount']),
-            'currency' => !empty($processed_trx['currency']) ? $processed_trx['currency'] : $conf->currency,
+            'label' => QontoTransaction::label($raw_trx),
+            'date_formatted' => QontoTransaction::formattedSettledDate($raw_trx),
+            'amount' => QontoTransaction::signedAmount($raw_trx),
+            'amount_formatted' => QontoTransaction::formattedAmount($raw_trx),
+            'amount_abs' => QontoTransaction::amount($raw_trx),
+            'currency' => QontoTransaction::currency($raw_trx),
             'type_label' => $payment_label,
-            'reference' => !empty($processed_trx['reference']) ? $processed_trx['reference'] : '',
-            'side' => !empty($processed_trx['side']) ? $processed_trx['side'] : ''
+            'reference' => QontoTransaction::reference($raw_trx),
         ];
 
         return [
@@ -816,10 +744,7 @@ class ReconciliationController
         if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/qontoupdater.class.php');
         $qontoUpdater = new QontoUpdater($this->db, $this->account, $api);
 
-        $amount = abs((float) $selected_trx['amount']);
-        if (isset($selected_trx['side']) && $selected_trx['side'] == 'debit') {
-            $amount = -$amount;
-        }
+        $amount = QontoTransaction::signedAmount($selected_trx);
     
         $amounts_array = [];
         $doc_type = '';
