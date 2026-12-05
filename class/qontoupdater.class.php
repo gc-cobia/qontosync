@@ -272,6 +272,24 @@ class QontoUpdater
 	}
 
 	/**
+	 * Whether an invoice is in a foreign currency that is the local currency of a Qonto transaction
+	 *
+	 * @param CommonInvoice $invoice   Fetched invoice
+	 * @param array         $qonto_trx Qonto transaction
+	 * @return bool False if the invoice is in the main currency or the transaction has no local currency
+	 */
+	private function isInLocalCurrency(CommonInvoice $invoice, array $qonto_trx): bool
+	{
+		global $conf;
+
+		$local_currency = QontoTransaction::localCurrency($qonto_trx);
+
+		return $invoice->multicurrency_code != $conf->currency
+			&& $local_currency !== ''
+			&& dol_strtoupper($invoice->multicurrency_code) === $local_currency;
+	}
+
+	/**
 	 * Read the Qonto ID extrafield row of a bank line (plain SELECT, no FOR UPDATE)
 	 *
 	 * @param int $bank_line_id Bank line ID
@@ -519,7 +537,7 @@ class QontoUpdater
 	 */
 	public function update($type, $amounts_array, $qonto_data)
 	{
-		global $conf, $user;
+		global $user;
 		
 		if (empty($type) || empty($amounts_array) || !is_array($amounts_array) || empty($qonto_data)) {
 			dol_syslog(__METHOD__ . ": Error on input parameters", LOG_ERR);
@@ -702,13 +720,9 @@ class QontoUpdater
                             $mc_remain_by_doc[$doc_id] = $tmp_rem;
                             $mc_remain_all_docs += $tmp_rem;
 
-							if (
-								$invoice->multicurrency_code != $conf->currency && 
-								QontoTransaction::localCurrency($qonto_trx) !== '' && 
-								dol_strtoupper($invoice->multicurrency_code) === QontoTransaction::localCurrency($qonto_trx)
-							) {
-                                $total_docs++;
-                            }
+							if ($this->isInLocalCurrency($invoice, $qonto_trx)) {
+								$total_docs++;
+							}
                         }
                     }
 					
@@ -747,11 +761,7 @@ class QontoUpdater
 
 						// Handle multicurrency different change
 						if (isModEnabled('multicurrency') && $qonto_local_amount != 0) {
-							if (
-								$invoice->multicurrency_code != $conf->currency && 
-								QontoTransaction::localCurrency($qonto_trx) !== '' && 
-								dol_strtoupper($invoice->multicurrency_code) === QontoTransaction::localCurrency($qonto_trx)
-							) {
+							if ($this->isInLocalCurrency($invoice, $qonto_trx)) {
 								$autoclose = 0;
 								$doc_index++;
 								$is_last_doc = ($doc_index === $total_docs);
