@@ -32,10 +32,12 @@ dev/checks/qonto-mock.sh            # fake Qonto API checked against the Qonto d
 dev/lab/up.sh                       # start (installs everything on the first run)
 dev/lab/up.sh --reset               # reinstall from scratch
 dev/lab/up.sh --real-qonto          # use the real Qonto API instead of the fake one
-dev/lab/down.sh                     # stop
+dev/lab/down.sh                     # stop (from any environment)
 ```
 
 QontoSync is copied into the lab, not linked: run `dev/lab/up.sh` again after each code change.
+
+`up.sh` also starts a small watcher (`dev/lab/lib/watch.sh`, log `dev/lab/var/log/watch.log`) that stops the lab when `dev/lab/down.sh` asks it to, or after `LAB_IDLE_TIMEOUT` seconds without a web request (default 14400, i.e. 4 hours; `0` disables it). This lets `down.sh` stop a lab from any environment, for example a normal terminal and the terminal of VS Code installed as a Flatpak, which have separate process IDs but share files and ports. `down.sh` prints "Lab arrêté" only when the ports are really closed; otherwise it exits with an error and gives the commands to run in a terminal of the host machine (`ss -ltnp | grep -E ':(8091|33306|8092|8093)'`, then `kill <pid>`). Running `up.sh` on a lab that already runs elsewhere starts nothing twice.
 
 ### Headless browser
 

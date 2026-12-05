@@ -16,8 +16,13 @@
 #   dev/lab/down.sh             arrête le lab (et le faux serveur Qonto)
 #
 # Variables d'environnement : LAB_HTTP_PORT (8091), LAB_DB_PORT (33306), LAB_LANG (fr_FR),
-# LAB_ADMIN_LOGIN (admin), LAB_ADMIN_PASS (admin), QONTO_MOCK_HTTP_PORT (8092), QONTO_MOCK_PROXY_PORT (8093).
+# LAB_ADMIN_LOGIN (admin), LAB_ADMIN_PASS (admin), QONTO_MOCK_HTTP_PORT (8092), QONTO_MOCK_PROXY_PORT (8093),
+# LAB_IDLE_TIMEOUT (14400 : secondes sans requête web avant l'arrêt automatique du lab, 0 pour désactiver).
 # Tous les serveurs n'écoutent que sur 127.0.0.1.
+#
+# Arrêt depuis n'importe quel environnement : up.sh lance aussi un surveillant (lib/watch.sh) qui arrête le lab
+# quand dev/lab/down.sh le lui demande (fichier var/run/stop) ou après LAB_IDLE_TIMEOUT s sans requête. Un lab déjà
+# lancé depuis un autre environnement (PID invisibles, ports ouverts) est reconnu et n'est jamais relancé en double.
 set -euo pipefail
 
 # shellcheck source=lib/common.sh
@@ -29,7 +34,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --reset)      RESET=1; shift ;;
         --real-qonto) QONTO_MODE=real; shift ;;
-        -h|--help)    sed -n '2,22p' "${BASH_SOURCE[0]}"; exit 0 ;;
+        -h|--help)    sed -n '2,25p' "${BASH_SOURCE[0]}"; exit 0 ;;
         *) echo "❌ Option inconnue : $1"; exit 1 ;;
     esac
 done
@@ -67,8 +72,14 @@ if [ ! -d "$DB_DATA_DIR/mysql" ]; then
         || { echo "❌ Erreur : initialisation de MariaDB échouée, voir $LOG_DIR/mariadb-install-db.log"; exit 1; }
 fi
 
+# Un lab lancé depuis un autre environnement (terminal normal ou VS Code Flatpak) a des PID invisibles d'ici, mais ses
+# ports répondent : on ne lance alors rien de plus (jamais un second MariaDB sur le même dossier de données)
+FOREIGN=0
 if pid_alive "$MARIADB_PID"; then
     echo "✅ MariaDB tourne déjà (port $LAB_DB_PORT)"
+elif port_open 127.0.0.1 "$LAB_DB_PORT" && db_ping; then
+    FOREIGN=1
+    echo "✅ MariaDB tourne déjà (port $LAB_DB_PORT), lancé depuis un autre environnement : pas de second MariaDB"
 else
     if port_in_use "$LAB_DB_PORT"; then
         echo "❌ Erreur : le port $LAB_DB_PORT est déjà utilisé. Choisissez-en un autre avec LAB_DB_PORT=..."
@@ -81,7 +92,7 @@ else
         --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci \
         < /dev/null > /dev/null 2>&1 &
     for _ in $(seq 1 60); do
-        if "$MARIADB_DIR/bin/mariadb-admin" --no-defaults --socket="$DB_SOCKET" --user="$(id -un)" ping >/dev/null 2>&1; then
+        if db_ping; then
             break
         fi
         sleep 0.5
@@ -175,10 +186,15 @@ fi
 # 5. Faux serveur Qonto (ou rien avec --real-qonto). Le serveur web fait confiance aux certificats du système et à
 #    l'autorité du faux serveur, qui signe ses certificats pour les noms d'hôte de l'API Qonto.
 if [ "$QONTO_MODE" = mock ]; then
-    MOCK_OUT="$("$MOCK_DIR/serve.sh" start)" || { echo "$MOCK_OUT"; exit 1; }
-    echo "${MOCK_OUT%%$'\n'*}"
+    if ! pid_alive "$MOCK_PID" && port_open 127.0.0.1 "$QONTO_MOCK_HTTP_PORT"; then
+        FOREIGN=1
+        echo "✅ Faux serveur Qonto déjà lancé (port $QONTO_MOCK_HTTP_PORT), depuis un autre environnement : pas de second serveur"
+    else
+        MOCK_OUT="$("$MOCK_DIR/serve.sh" start)" || { echo "$MOCK_OUT"; exit 1; }
+        echo "${MOCK_OUT%%$'\n'*}"
+    fi
 else
-    "$MOCK_DIR/serve.sh" stop
+    stop_mock
 fi
 build_ca_bundle() {
     local system_bundle="" candidate
@@ -210,6 +226,9 @@ echo "$QONTO_MODE" > "$QONTO_MODE_FILE"
 # 7. Serveur web
 if pid_alive "$PHP_PID"; then
     echo "✅ Serveur web déjà lancé"
+elif port_open 127.0.0.1 "$LAB_HTTP_PORT"; then
+    FOREIGN=1
+    echo "✅ Serveur web déjà lancé (port $LAB_HTTP_PORT), depuis un autre environnement : pas de second serveur"
 else
     if port_in_use "$LAB_HTTP_PORT"; then
         echo "❌ Erreur : le port $LAB_HTTP_PORT est déjà utilisé. Choisissez-en un autre avec LAB_HTTP_PORT=..."
@@ -234,6 +253,21 @@ else
     if ! pid_alive "$PHP_PID" || ! port_in_use "$LAB_HTTP_PORT"; then
         echo "❌ Erreur : le serveur web n'a pas démarré, voir $LOG_DIR/php-server.log"
         exit 1
+    fi
+fi
+
+# 8. Surveillant : arrête le lab sur demande de down.sh ou après LAB_IDLE_TIMEOUT s sans requête (lib/watch.sh)
+if [ "$FOREIGN" -eq 0 ]; then
+    start_watcher
+else
+    echo
+    echo "ℹ️  Le lab (ou une partie) tourne déjà depuis un autre environnement (terminal normal ou VS Code Flatpak) : ses"
+    echo "   processus ne sont pas visibles d'ici, rien n'a été relancé et aucun surveillant n'a été ajouté."
+    if watcher_alive; then
+        echo "   dev/lab/down.sh peut l'arrêter : le surveillant de cet environnement répond."
+    else
+        echo "   Sans surveillant, pour l'arrêter, dans un terminal de la machine hôte :"
+        lab_host_commands
     fi
 fi
 
