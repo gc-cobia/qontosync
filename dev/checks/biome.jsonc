@@ -1,7 +1,7 @@
 // Configuration Biome du module QontoSync : analyse du JavaScript (js/) et du CSS (css/), sans formatage.
 // Lancement : dev/checks/biome.sh (voir ce script pour les options).
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   // Seule l'analyse est utilisée : ni reformatage du code, ni tri des imports
   "formatter": { "enabled": false },
   "assist": { "enabled": false },

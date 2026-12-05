@@ -18,7 +18,10 @@
 # Versions figées : le même script installe toujours les mêmes fichiers, vérifiés par leur SHA256 avant toute
 # exécution. Pour passer à une nouvelle version :
 #   - PHPStan : télécharger https://github.com/phpstan/phpstan/releases/download/<VERSION>/phpstan.phar et .asc,
-#     vérifier la signature (gpg --verify phpstan.phar.asc phpstan.phar, clé de PHPStan, voir son README),
+#     vérifier la signature (gpg --verify phpstan.phar.asc phpstan.phar) : clé « PHPStan Bot » d'empreinte
+#     CA7C2C7A30C8E8E1274A847651C67305FFC2E5C0 (https://keys.openpgp.org/vks/v1/by-fingerprint/<EMPREINTE>), la même
+#     depuis 2023 ; une autre clé est à refuser sans confirmation. Contrôler aussi le SHA256 avec le champ « digest »
+#     de l'API GitHub, puis
 #     reporter la version et le sha256sum ci-dessous, relancer dev/checks/phpstan.sh (et régénérer la baseline si besoin) ;
 #   - Biome : reporter la version et, pour chaque architecture, l'empreinte sha256 affichée par GitHub pour les
 #     fichiers biome-linux-x64-musl et biome-linux-arm64-musl de la release (aussi donnée par l'API GitHub,
@@ -28,12 +31,12 @@
 #     (champ « sha256sum »). Supprimer dev/lab/var/ ensuite si la nouvelle version ne relit pas l'ancienne base.
 set -euo pipefail
 
-PHPSTAN_VERSION="2.3.7"
-PHPSTAN_SHA256="87fa9aa451bb9b61d7c65d40ec7d14d5bab67e3ad74ce75a09b3140d6f22631a"
+PHPSTAN_VERSION="2.4.0"
+PHPSTAN_SHA256="1c11abdb3f030d51decea6c533be6d1f7145c672a06bb1213e466857c2a57b76"
 
-BIOME_VERSION="2.6.9"
-BIOME_SHA256_X64="b39d1fcf5972f7975edec75ca378be0c8241200292ae05c8b6aeec638354f4fb"
-BIOME_SHA256_ARM64="50dad6aea034a9551e5fba75137911c143a78e6beae108e48a6b2dc5a282db97"
+BIOME_VERSION="2.6.10"
+BIOME_SHA256_X64="560c8abd9d0d3de7f38ec43dc22e34fce94201ff8fc8bde4ba62d6d599afee1c"
+BIOME_SHA256_ARM64="a68bcddffa701c1ef6f2fb745aff09b4c9a6dfd2147aff22ed0e702c8bf1fedf"
 
 MARIADB_VERSION="12.3.4"
 MARIADB_SHA256_X64="26868ab54e3fffa822ffe433537e9c6dde0bdaa45f45a83ef43bd72e29b58baa"
