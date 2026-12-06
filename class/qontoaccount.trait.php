@@ -49,17 +49,16 @@ trait QontoAccountTrait
             return false;
         }
 
-        $bankId = (int) $accountOrId;
-        if ($bankId > 0) {
+        if (is_int($accountOrId) && $accountOrId > 0) {
             if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/class/account.class.php';
             $acc = new Account($this->db);
-            if ($acc->fetch($bankId) > 0) {
+            if ($acc->fetch($accountOrId) > 0) {
                 $this->account = $acc;
                 return true;
             }
         }
 
-        dol_syslog(__METHOD__ . ": Bank account " . $bankId . " not found", LOG_WARNING);
+        dol_syslog(__METHOD__ . ": Bank account " . (is_int($accountOrId) ? $accountOrId : '(not an integer ID)') . " not found", LOG_WARNING);
         return false;
     }
 
