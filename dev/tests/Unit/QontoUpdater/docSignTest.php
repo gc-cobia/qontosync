@@ -5,7 +5,8 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-// The updater loads these two with dol_include_once() when they are missing, which does not exist here
+// The updater loads these three with dol_include_once() when they are missing, which does not exist here
+require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
 require_once __DIR__ . '/../../../../class/qontoaccount.trait.php';
 require_once __DIR__ . '/../../../../class/qontotransaction.class.php';
 // The class under test, from the working tree

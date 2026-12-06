@@ -5,7 +5,8 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-// The updater loads these two with dol_include_once() when they are missing, which does not exist here
+// The updater loads these three with dol_include_once() when they are missing, which does not exist here
+require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
 require_once __DIR__ . '/../../../../class/qontoaccount.trait.php';
 require_once __DIR__ . '/../../../../class/qontotransaction.class.php';
 // The class under test, from the working tree
@@ -239,5 +240,22 @@ final class imputationMatchesTest extends TestCase
     public function testZeroAmountInCentsIsUsedEvenIfTheAmountIsNot(): void
     {
         $this->assertFalse(QontoUpdater::imputationMatches('cinv', [1 => 5.0], ['side' => 'credit', 'amount_cents' => 0, 'amount' => 5.0]));
+    }
+
+    public function testEveryAmountFromOneCentToOneHundredEurosMatchesItsOwnCents(): void
+    {
+        // Float products such as 0.07 * 100 (7.000000000000001) must not lose or gain a cent
+        for ($cents = 1; $cents <= 10000; $cents++) {
+            $amount = $cents / 100;
+
+            $this->assertTrue(
+                QontoUpdater::imputationMatches('cinv', [1 => $amount], ['side' => 'credit', 'amount_cents' => $cents]),
+                'credit of ' . $cents . ' cents'
+            );
+            $this->assertTrue(
+                QontoUpdater::imputationMatches('sinv', [1 => $amount], ['side' => 'debit', 'amount_cents' => $cents]),
+                'debit of ' . $cents . ' cents'
+            );
+        }
     }
 }

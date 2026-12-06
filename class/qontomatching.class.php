@@ -13,6 +13,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 
 if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/qontoaccount.trait.php');
 if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/qontotransaction.class.php', 'QontoTransaction');
+if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 
 class QontoMatching
 {
@@ -351,8 +352,6 @@ class QontoMatching
 		}
 
 		// 5. Final assembly
-		$format_setting = getDolGlobalString('QONTOSYNC_STATEMENT_FORMAT') !== '' ? getDolGlobalString('QONTOSYNC_STATEMENT_FORMAT') : '{Y}-{m}';
-
 		for ($m = 1; $m <= 12; $m++) {
 			$period_key = sprintf("%02d-%04d", $m, $year);
 			$month_label = dol_print_date(strtotime(sprintf("%04d-%02d-01", $year, $m)), "%B");
@@ -362,11 +361,7 @@ class QontoMatching
 			
 			// Vérification GED
 			$time_month = strtotime($filter_start_month);
-			$raw_ref = preg_replace_callback('/\{([^}]+)\}/', function($matches) use ($time_month) {
-				return date($matches[1], $time_month);
-			}, $format_setting);
-			$clean_ref = dol_sanitizeFileName($raw_ref);
-			$ref_releve = substr($clean_ref, 0, 50);
+			$ref_releve = qontosyncStatementRef($time_month);
 			
 			$expected_filename = $ref_releve . '.pdf';
 			

@@ -12,6 +12,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 }
 
 if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/qontoaccount.trait.php');
+if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/qontotransaction.class.php', 'QontoTransaction');
 
 /**
@@ -151,20 +152,6 @@ class QontoUpdater
 		$this->api	= $api;
 		if ($accountOrId !== null) $this->initAccount($accountOrId);
     }
-
-	/**
-	 * Build the bank statement reference of a Qonto transaction (QONTOSYNC_STATEMENT_FORMAT, max 50 chars)
-	 *
-	 * @param int $settled_at Settlement timestamp of the transaction
-	 * @return string Statement reference
-	 */
-	private function statementRef(int $settled_at): string
-	{
-		$format = getDolGlobalString('QONTOSYNC_STATEMENT_FORMAT') ?: '{Y}-{m}';
-		$raw_ref = preg_replace_callback('/\{([^}]+)\}/', static fn(array $m): string => date($m[1], $settled_at), $format);
-
-		return dol_substr(dol_sanitizeFileName((string) $raw_ref), 0, 50);
-	}
 
 	/**
 	 * Resolve a Qonto transaction: fast track if already fetched, otherwise fetch it from the API by its ID
@@ -522,7 +509,7 @@ class QontoUpdater
 
 		if ($payment->create($user) <= 0) return $this->rollbackFail(__METHOD__ . ": Error creating various payment: " . $payment->error);
 
-		if ($this->linkTransaction($payment->fk_bank, $qonto_id, $this->statementRef($settled_at)) <= 0) {
+		if ($this->linkTransaction($payment->fk_bank, $qonto_id, qontosyncStatementRef($settled_at)) <= 0) {
 			return $this->rollbackFail(__METHOD__ . ": Error linking various payment to Qonto ID: " . $qonto_id);
 		}
 
@@ -651,7 +638,7 @@ class QontoUpdater
 				if ($line->update($user) < 0) return $this->rollbackFail(__METHOD__ . ": Error updating bank line dates: " . $line->error);
 
 				// Link directly to the existing bank line (no payment creation)
-				if ($this->linkTransaction($doc_id, QontoTransaction::id($qonto_trx), $this->statementRef($settled_at)) < 0) {
+				if ($this->linkTransaction($doc_id, QontoTransaction::id($qonto_trx), qontosyncStatementRef($settled_at)) < 0) {
 					return $this->rollbackFail(__METHOD__ . ": Error, can not link the transaction");
 				}
 				break;
@@ -759,7 +746,7 @@ class QontoUpdater
 			$line->dateo = QontoTransaction::emittedAt($qonto_trx);
 			if ($line->update($user) <= 0) return $this->rollbackFail(__METHOD__ . ": Error updating bank line: " . $line->error);
 
-			if ($this->linkTransaction($bank_line, QontoTransaction::id($qonto_trx), $this->statementRef($settled_at)) < 0) return $this->rollbackFail();
+			if ($this->linkTransaction($bank_line, QontoTransaction::id($qonto_trx), qontosyncStatementRef($settled_at)) < 0) return $this->rollbackFail();
 
 			// Expense payment: Dolibarr doesn't close it automatically, so we do it manually.
 			if ($type === 'expense') {
