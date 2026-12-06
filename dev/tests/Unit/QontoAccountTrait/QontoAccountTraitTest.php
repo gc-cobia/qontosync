@@ -39,11 +39,17 @@ if (!class_exists('Account')) {
 
 if (!function_exists('getEntity')) {
     /**
-     * Entities allowed by the current scope, set by $GLOBALS['entities_test'] (Dolibarr gives a comma list).
-     * Only the scope of the bank accounts is given: any other element gets an empty scope, so a trait that asks
+     * Stand-in for the Dolibarr function, with its signature. It cannot be copied as is: the real one needs the global
+     * $hookmanager (it loads the HookManager class and runs the hookGetEntity hooks) and $conf, which the tests do not
+     * have. It only gives the entities allowed by the current scope, set by $GLOBALS['entities_test'] (Dolibarr gives
+     * a comma list), and only for the bank accounts: any other element gets an empty scope, so a trait that asks
      * for another element allows no entity at all.
+     *
+     * @param string $element       Current element
+     * @param int    $shared        Not used
+     * @param mixed  $currentobject Not used
      */
-    function getEntity(string $element): string
+    function getEntity($element, $shared = 1, $currentobject = null)
     {
         return $element === 'bank_account' ? (string) ($GLOBALS['entities_test'] ?? '1') : '';
     }
