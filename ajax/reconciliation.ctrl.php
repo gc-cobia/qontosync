@@ -372,6 +372,7 @@ class ReconciliationController
 
         foreach ($matches as $qonto_id => $match) {
             if (empty($match) || !is_array($match)) {
+                $error_count++;
                 continue;
             }
 
@@ -380,29 +381,36 @@ class ReconciliationController
             $doc_id = (int) ($match['doc_id'] ?? 0);
 
             $selected_trx = isset($verified_map[$qonto_id]) ? $this->resolveVerifiedTransaction($verified_map[$qonto_id], $api) : null;
-            if ($selected_trx) {
-                // Signed amount: negative for a debit
-                $amount = QontoTransaction::signedAmount($selected_trx);
-
-                // Adapt sign to the document type
-                $amount *= QontoUpdater::docSign($type);
-                
-                $amounts_array = [$doc_id => $amount];
-
-                $res = $qontoUpdater->update($type, $amounts_array, $selected_trx);
-                if ($res > 0) $success_count++;
-                else $error_count++;
-                
-            } else {
+            if ($selected_trx === null) {
                 $error_count++;
+                continue;
             }
+
+            // Emulation of imputation based on the document type and transaction amount (debit/credit) 1:1
+            $amount = QontoTransaction::signedAmount($selected_trx); // Signed amount: negative for a debit
+            $amount *= QontoUpdater::docSign($type); // Adapt sign to the document type
+
+            if (empty($amount)) {
+                $error_count++;
+                continue;
+            }
+            
+            $amounts_array = [$doc_id => $amount];
+
+            $res = $qontoUpdater->update($type, $amounts_array, $selected_trx);
+            if ($res <= 0) {
+                $error_count++;
+                continue;
+            }
+
+            $success_count++;
         }
 
         return [
-            'http_code' => 200,
-            'bank_rowid' => (int) $this->account->id,
+            'http_code'     => 200,
+            'bank_rowid'    => (int) $this->account->id,
             'success_count' => (int) $success_count,
-            'error_count' => (int) $error_count
+            'error_count'   => (int) $error_count
         ];
     }
 
