@@ -4,7 +4,7 @@ Lancé par fetch-tools.sh (au plus une fois tous les 7 jours, ou avec --check-up
 aucun fichier figé. Passer à une nouvelle version reste manuel (procédure en tête de fetch-tools.sh), car chaque
 version figée va avec son empreinte SHA256.
 
-Usage : tool-updates.py NOM=VERSION...   (noms : phpstan, biome, mariadb, playwright, greenlet, python, fonts)
+Usage : tool-updates.py NOM=VERSION...   (noms : phpstan, phpunit, biome, mariadb, playwright, greenlet, python, fonts)
 Sortie : une ligne par outil ; code 0 si tout a pu être vérifié, 2 si au moins une source n'a pas répondu.
 """
 
@@ -37,6 +37,10 @@ def pypi_latest(package):
 
 def latest_phpstan(_pinned):
     return github_latest("phpstan/phpstan"), None
+
+
+def latest_phpunit(_pinned):
+    return github_latest("sebastianbergmann/phpunit"), "vérifier le PHP minimum demandé"
 
 
 def latest_biome(_pinned):
@@ -98,6 +102,7 @@ def latest_fonts(_pinned):
 
 CHECKS = {
     "phpstan": ("PHPStan", latest_phpstan),
+    "phpunit": ("PHPUnit", latest_phpunit),
     "biome": ("Biome", latest_biome),
     "mariadb": ("MariaDB", latest_mariadb),
     "playwright": ("Playwright", latest_playwright),

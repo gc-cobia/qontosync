@@ -1,6 +1,7 @@
 #!/bin/bash
 # Télécharge les outils d'analyse dans dev/tools/ :
 #   - PHPStan (archive phar), exécuté avec le PHP local de dev/php/ (voir dev/setup/fetch-php.sh) ;
+#   - PHPUnit (archive phar), pour les tests unitaires de dev/tests/, exécuté avec le même PHP local ;
 #   - Biome (binaire statique Linux, sans Node), pour le JavaScript et le CSS ;
 #   - MariaDB (archive « bintar » officielle, x86_64 uniquement), serveur de base de données du lab de test
 #     (dev/lab/). Seuls le serveur, les clients et share/ sont gardés, binaires strippés si `strip` existe
@@ -18,7 +19,7 @@
 #
 # Usage :
 #   dev/setup/fetch-tools.sh                  installe les outils absents ou différents des versions figées ci-dessous
-#   dev/setup/fetch-tools.sh phpstan biome    n'installe que les outils nommés (phpstan, biome, mariadb, browser)
+#   dev/setup/fetch-tools.sh phpstan biome    n'installe que les outils nommés (phpstan, phpunit, biome, mariadb, browser)
 #   dev/setup/fetch-tools.sh --force          réinstalle même si la bonne version est déjà présente
 #   dev/setup/fetch-tools.sh --check-updates  cherche tout de suite des versions plus récentes des outils figés
 #   dev/setup/fetch-tools.sh --no-update-check  ne cherche pas de nouvelles versions
@@ -27,7 +28,7 @@
 # si des versions plus récentes des outils figés ci-dessous sont publiées (dev/setup/tool-updates.py) et les
 # signale. Il ne les installe pas : changer de version se fait à la main, selon la procédure ci-dessous.
 #
-# Lancement des analyses : dev/checks/phpstan.sh et dev/checks/biome.sh ; lab : dev/lab/up.sh ; navigateur : dev/lab/browse.sh
+# Lancement des analyses : dev/checks/phpstan.sh, dev/checks/tests.sh et dev/checks/biome.sh ; lab : dev/lab/up.sh ; navigateur : dev/lab/browse.sh
 #
 # Versions figées : le même script installe toujours les mêmes fichiers, vérifiés par leur SHA256 avant toute
 # exécution. Pour passer à une nouvelle version :
@@ -37,6 +38,13 @@
 #     depuis 2023 ; une autre clé est à refuser sans confirmation. Contrôler aussi le SHA256 avec le champ « digest »
 #     de l'API GitHub, puis
 #     reporter la version et le sha256sum ci-dessous, relancer dev/checks/phpstan.sh (et régénérer la baseline si besoin) ;
+#   - PHPUnit : télécharger https://phar.phpunit.de/phpunit-<VERSION>.phar et .asc, vérifier la signature
+#     (gpg --verify phpunit-<VERSION>.phar.asc phpunit-<VERSION>.phar) : clé « Sebastian Bergmann » d'empreinte
+#     D8406D0D82947747293778314AA394086372C20A (https://keys.openpgp.org/vks/v1/by-fingerprint/<EMPREINTE>) ; une
+#     autre clé est à refuser sans confirmation. Vérifier que la nouvelle version tourne avec le PHP de dev/php/
+#     (une version majeure de PHPUnit relève souvent le PHP minimum), mettre à jour l'URL du schéma de
+#     dev/tests/phpunit.xml si la version majeure change, reporter la version et le sha256sum ci-dessous, relancer
+#     dev/checks/tests.sh ;
 #   - Biome : reporter la version et, pour chaque architecture, l'empreinte sha256 affichée par GitHub pour les
 #     fichiers biome-linux-x64-musl et biome-linux-arm64-musl de la release (aussi donnée par l'API GitHub,
 #     champ « digest » des assets), mettre à jour l'URL du « $schema » de dev/checks/biome.jsonc, relancer dev/checks/biome.sh ;
@@ -60,6 +68,9 @@ set -euo pipefail
 
 PHPSTAN_VERSION="2.4.0"
 PHPSTAN_SHA256="1c11abdb3f030d51decea6c533be6d1f7145c672a06bb1213e466857c2a57b76"
+
+PHPUNIT_VERSION="13.5.1"
+PHPUNIT_SHA256="930eb38d4bb54e80839a06dd98686e867d809cf4a8a36ed96657c63554728cdb"
 
 BIOME_VERSION="2.6.10"
 BIOME_SHA256_X64="560c8abd9d0d3de7f38ec43dc22e34fce94201ff8fc8bde4ba62d6d599afee1c"
@@ -90,24 +101,25 @@ TOOLS_DIR="$DEV_DIR/tools"
 
 FORCE=0
 UPDATE_CHECK=auto
-WANT_PHPSTAN=0; WANT_BIOME=0; WANT_MARIADB=0; WANT_BROWSER=0
+WANT_PHPSTAN=0; WANT_PHPUNIT=0; WANT_BIOME=0; WANT_MARIADB=0; WANT_BROWSER=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --force)   FORCE=1; shift ;;
         --check-updates)   UPDATE_CHECK=now; shift ;;
         --no-update-check) UPDATE_CHECK=never; shift ;;
-        -h|--help) sed -n '2,30p' "${BASH_SOURCE[0]}"; exit 0 ;;
+        -h|--help) sed -n '2,31p' "${BASH_SOURCE[0]}"; exit 0 ;;
         phpstan)   WANT_PHPSTAN=1; shift ;;
+        phpunit)   WANT_PHPUNIT=1; shift ;;
         biome)     WANT_BIOME=1; shift ;;
         mariadb)   WANT_MARIADB=1; shift ;;
         browser)   WANT_BROWSER=1; shift ;;
-        *) echo "❌ Option ou outil inconnu : $1 (outils : phpstan, biome, mariadb, browser)"; exit 1 ;;
+        *) echo "❌ Option ou outil inconnu : $1 (outils : phpstan, phpunit, biome, mariadb, browser)"; exit 1 ;;
     esac
 done
 # Aucun outil nommé : tous
 ALL_TOOLS=0
-if [ $((WANT_PHPSTAN + WANT_BIOME + WANT_MARIADB + WANT_BROWSER)) -eq 0 ]; then
-    ALL_TOOLS=1; WANT_PHPSTAN=1; WANT_BIOME=1; WANT_MARIADB=1; WANT_BROWSER=1
+if [ $((WANT_PHPSTAN + WANT_PHPUNIT + WANT_BIOME + WANT_MARIADB + WANT_BROWSER)) -eq 0 ]; then
+    ALL_TOOLS=1; WANT_PHPSTAN=1; WANT_PHPUNIT=1; WANT_BIOME=1; WANT_MARIADB=1; WANT_BROWSER=1
 fi
 
 # 1. Prérequis
@@ -481,6 +493,12 @@ if [ "$WANT_PHPSTAN" -eq 1 ]; then
         "$PHPSTAN_SHA256" phpstan.phar
 fi
 
+if [ "$WANT_PHPUNIT" -eq 1 ]; then
+    install_pinned "PHPUnit $PHPUNIT_VERSION" \
+        "https://phar.phpunit.de/phpunit-$PHPUNIT_VERSION.phar" \
+        "$PHPUNIT_SHA256" phpunit.phar
+fi
+
 # Le nom de la release Biome contient « @biomejs/biome@ », encodé dans l'URL
 if [ "$WANT_BIOME" -eq 1 ]; then
     install_pinned "Biome $BIOME_VERSION" \
@@ -519,7 +537,7 @@ check_updates() {
     echo "🔎 Recherche de nouvelles versions des outils figés (tous les $UPDATE_CHECK_DAYS jours)..."
     local status=0
     "$python" -I "$DEV_DIR/setup/tool-updates.py" \
-        "phpstan=$PHPSTAN_VERSION" "biome=$BIOME_VERSION" "mariadb=$MARIADB_VERSION" \
+        "phpstan=$PHPSTAN_VERSION" "phpunit=$PHPUNIT_VERSION" "biome=$BIOME_VERSION" "mariadb=$MARIADB_VERSION" \
         "playwright=$playwright_version" "greenlet=$greenlet_version" \
         "python=$PYTHON_VERSION+$PYTHON_BUILD" "fonts=$FONTS_VERSION" | tee "$TMP_DIR/updates.txt" || status=$?
     if grep -q '🔔' "$TMP_DIR/updates.txt"; then

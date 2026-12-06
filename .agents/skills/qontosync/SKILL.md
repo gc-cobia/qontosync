@@ -5,7 +5,7 @@ description: >-
   (auth, transactions, statements, webhooks, e-invoicing, OpenAPI schemas),
   checking Dolibarr core APIs/conventions, inspecting the EInvoicing module
   reference, bootstrapping and refreshing local dev references in dev/,
-  running local code checks (php -l, PHPStan, Biome for JS/CSS), running
+  running local code checks (php -l, PHPStan, PHPUnit unit tests, Biome for JS/CSS), running
   the module in the local test lab (dev/lab/: Dolibarr + EInvoicing +
   QontoSync, no containers), inspecting how lab pages render in a headless
   browser (dev/lab/browse.sh: screenshots, JS console and HTTP errors), or
@@ -41,23 +41,25 @@ Manual / targeted options:
 
 Note: After bootstrapping `dev/dolibarr/` on a fresh clone, start a new conversation if you need `.agents/skills.json` to load the newly downloaded Dolibarr skills (`skill-doli-devmodule`, `skill-doli-dev`, `skill-doli-code-review`, `skill-doli-translation`, `skill-doli-test-*`).
 
-## Local Code Checks (PHP CLI, PHPStan, Biome)
+## Local Code Checks (PHP CLI, PHPStan, PHPUnit, Biome)
 
 No system PHP or Node is required: the dev tooling installs its own, under gitignored folders excluded from release zips.
 
 ```bash
 dev/setup/fetch-php.sh    # static PHP CLI into dev/php/ (latest; --version 8.2.30 to test the 8.2 minimum)
-dev/setup/fetch-tools.sh  # PHPStan, Biome, MariaDB (for the lab) and the headless browser into dev/tools/ (pinned versions,
+dev/setup/fetch-tools.sh  # PHPStan, PHPUnit, Biome, MariaDB (for the lab) and the headless browser into dev/tools/ (pinned versions,
                           # SHA256 checked before use); name tools to limit it, e.g. `fetch-tools.sh phpstan biome` skips
                           # the 435 MB MariaDB download, `fetch-tools.sh browser` installs only the browser.
                           # Every 7 days at most it lists newer releases of the pinned tools (`--check-updates` now,
                           # `--no-update-check` never); it never installs them
 dev/php/php -l <file>     # PHP syntax check
 dev/checks/phpstan.sh     # PHP static analysis (needs dev/dolibarr/ and dev/einvoicing/ from sync-refs.py)
+dev/checks/tests.sh       # PHPUnit unit tests of dev/tests/ (no Dolibarr needed; options go to PHPUnit, e.g. --filter)
 dev/checks/biome.sh       # JavaScript (js/) and CSS (css/) lint
 ```
 
 - `dev/checks/phpstan.neon` analyses the module at level 5 for every supported PHP version, 8.2 to 8.5 (`phpVersion` range: it reports both what PHP 8.2 lacks and what newer versions change or remove; raise `max` when a new PHP version comes out); Dolibarr and EInvoicing sources are scanned only to resolve symbols.
+- Unit tests live in `dev/tests/Unit/` and load module classes through `dev/tests/bootstrap.php`, which stubs the few Dolibarr functions they need at load time (no database). Keep them to pure logic; anything that needs Dolibarr objects or the database belongs to the lab. Run `dev/checks/tests.sh` after changing the code they cover.
 - Known errors live in `dev/checks/phpstan-baseline.neon`, so `dev/checks/phpstan.sh` reports only new ones: run it after changing PHP code and fix what it reports. Never add new entries to the baseline to silence an error; after fixing baselined errors, shrink it with `dev/checks/phpstan.sh --generate-baseline`.
 - `dev/checks/biome.jsonc` uses Biome's recommended rules plus `noUndeclaredVariables` (only `$`/`jQuery` are declared globals), with a few style-only rules turned off; formatting is disabled. Run `dev/checks/biome.sh` after changing JS or CSS: the code has no findings, so it fails on any warning or error: fix what it reports. Do not reformat files or disable rules to silence a finding.
 - When `fetch-tools.sh` reports newer versions (🔔), tell the user; upgrade a pin only if asked, following the procedure at the top of `dev/setup/fetch-tools.sh`.
