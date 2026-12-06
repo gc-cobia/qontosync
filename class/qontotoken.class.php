@@ -60,55 +60,6 @@ class QontoToken
     }
 
     /**
-     * Generate a stateless HMAC-SHA256 signature binding an identifier to
-     * the current Dolibarr entity, domain, and scope.
-     *
-     * @param  string $domain Logical domain separator (e.g. 'supp_inv', 'supp_att')
-     * @param  string $scope  Context scope identifier (e.g. user ID or bank account ID)
-     * @param  string $id     Target object identifier
-     * @return string         Hexadecimal HMAC signature, or empty string if invalid
-     */
-    public static function signId(string $domain, string $scope, string $id): string
-    {
-        global $conf;
-
-        $domain = trim($domain);
-        $scope  = trim($scope);
-        $id     = trim($id);
-        $secret = self::getInstanceSecret();
-
-        if ($domain === '' || $scope === '' || $id === '' || $secret === '') {
-            return '';
-        }
-
-        return hash_hmac(
-            'sha256',
-            ((int) $conf->entity) . '|' . $scope . '|' . $id,
-            'qontosync:' . $domain . ':' . $secret
-        );
-    }
-
-    /**
-     * Verify a stateless HMAC-SHA256 ID signature in constant time.
-     *
-     * @param  string $domain Logical domain separator
-     * @param  string $scope  Context scope identifier
-     * @param  string $id     Target object identifier
-     * @param  string $sig    Client-supplied HMAC signature
-     * @return bool           True if valid, false otherwise
-     */
-    public static function verifyId(string $domain, string $scope, string $id, string $sig): bool
-    {
-        $id = trim($id);
-        if ($id === '' || $sig === '') {
-            return false;
-        }
-
-        $expected = self::signId($domain, $scope, $id);
-        return $expected !== '' && hash_equals($expected, $sig);
-    }
-
-    /**
      * Generate a stateless HMAC-SHA256 signed token embedding an arbitrary payload
      * and expiration timestamp, bound to the current Dolibarr entity, domain, and scope.
      *
