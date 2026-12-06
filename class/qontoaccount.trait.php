@@ -41,7 +41,7 @@ trait QontoAccountTrait
         $this->account = null;
 
         if ($accountOrId instanceof Account) {
-            if ($accountOrId->id > 0) {
+            if ((int) $accountOrId->id > 0) {
                 $this->account = $accountOrId;
                 return true;
             }
@@ -73,7 +73,7 @@ trait QontoAccountTrait
      */
     protected function isAccountAllowed(): bool
     {
-        if (empty($this->account) || $this->account->id <= 0) {
+        if (empty($this->account) || (int) $this->account->id <= 0) {
             dol_syslog(__METHOD__ . ": No valid bank account loaded", LOG_ERR);
             $this->account = null;
             return false;
