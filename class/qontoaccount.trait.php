@@ -75,6 +75,7 @@ trait QontoAccountTrait
     {
         if (empty($this->account) || $this->account->id <= 0) {
             dol_syslog(__METHOD__ . ": No valid bank account loaded", LOG_ERR);
+            $this->account = null;
             return false;
         }
 
