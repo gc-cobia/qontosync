@@ -105,11 +105,13 @@ class QontoUpdater
 	 * Sign turning a signed Qonto amount (negative for debits) into the amount imputed on a document of the given type
 	 *
 	 * @param string $type Document type (key of DOC_TYPES)
-	 * @return int 1 or -1, 0 if the type is unknown
+	 * @return int 1 or -1, 0 if the type is unknown or has no valid sign
 	 */
 	public static function docSign(string $type): int
 	{
-		return self::DOC_TYPES[$type]['sign'] ?? 0;
+		$sign = self::DOC_TYPES[$type]['sign'] ?? 0;
+
+		return abs($sign) === 1 ? $sign : 0;
 	}
 
 	/**
@@ -124,12 +126,17 @@ class QontoUpdater
 	 */
 	public static function imputationMatches(string $type, array $amounts_array, array $qonto_trx): bool
 	{
+		$sign = self::docSign($type);
+		if ($sign === 0) {
+			return false;
+		}
+
 		$total_cents = 0;
 		foreach ($amounts_array as $amount) {
 			$total_cents += (int) round(round((float) $amount, 2) * 100);
 		}
 
-		return $total_cents * self::docSign($type) === QontoTransaction::signedAmountCents($qonto_trx);
+		return $total_cents * $sign === QontoTransaction::signedAmountCents($qonto_trx);
 	}
 
     /**
