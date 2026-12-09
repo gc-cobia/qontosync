@@ -54,7 +54,7 @@ Rules:
 - **VAT, social contributions, salaries and expense reports** are paid one at a time.
 - The total imputed cannot exceed the amount of the transaction. It can be lower: the documents not fully paid stay unpaid for their remaining amount.
 
-**Foreign-currency invoices**: when a Qonto transaction in the currency of the invoice pays its full amount in that currency, the exchange rate difference between the invoice and the payment is closed automatically, so the invoice is marked as paid.
+**Foreign-currency invoices** (Multicurrency module): when the Qonto transaction was made in the currency of the invoices, the payment is still recorded in euros, the amount of the bank line, and each invoice gets its share of the amount in that currency: its amount imputed in euros / the amount of the transaction in euros × the amount of the transaction in that currency. An invoice paid in full in its currency is closed automatically: marked as paid when nothing is left in euros either, otherwise closed with an exchange rate difference (close code `ExchangeRate`, shown as "Paid (partially)"). An invoice not paid in full in its currency stays unpaid. Invoices in the currency of the transaction and invoices in another currency cannot be paid by the same transaction.
 
 ## Creating a various payment
 

@@ -54,7 +54,7 @@ Règles :
 - **TVA, charges sociales, salaires et notes de frais** se paient un par un.
 - Le total imputé ne peut pas dépasser le montant de la transaction. Il peut être inférieur : les documents pas entièrement payés restent impayés pour leur reste à payer.
 
-**Factures en devises étrangères** : quand une transaction Qonto dans la devise de la facture en paie le montant total dans cette devise, l'écart de change entre la facture et le paiement est clôturé automatiquement, et la facture est classée payée.
+**Factures en devises étrangères** (module Multi-devises) : quand la transaction Qonto a été faite dans la devise des factures, le paiement est quand même enregistré en euros, au montant de la ligne bancaire, et chaque facture reçoit sa part du montant dans cette devise : son montant imputé en euros / le montant de la transaction en euros × le montant de la transaction dans cette devise. Une facture entièrement payée dans sa devise est clôturée automatiquement : classée payée s'il ne reste rien non plus en euros, sinon clôturée avec un écart de change (code de clôture `ExchangeRate`, affichée « Payée (partiellement) »). Une facture pas entièrement payée dans sa devise reste impayée. Des factures dans la devise de la transaction et des factures dans une autre devise ne peuvent pas être payées par la même transaction.
 
 ## Créer un paiement divers
 

@@ -325,12 +325,6 @@ parameters:
 			path: ../../class/qontoupdater.class.php
 
 		-
-			message: '#^Variable \$valid_amounts might not be defined\.$#'
-			identifier: variable.undefined
-			count: 3
-			path: ../../class/qontoupdater.class.php
-
-		-
 			message: '#^Parameter \#16 \$entity of method ExtraFields\:\:addExtraField\(\) expects string, int given\.$#'
 			identifier: argument.type
 			count: 1

@@ -300,24 +300,6 @@ class QontoUpdater
 	}
 
 	/**
-	 * Whether an invoice is in a foreign currency that is the local currency of a Qonto transaction
-	 *
-	 * @param CommonInvoice $invoice   Fetched invoice
-	 * @param array         $qonto_trx Qonto transaction
-	 * @return bool False if the invoice is in the main currency or the transaction has no local currency
-	 */
-	private function isInLocalCurrency(CommonInvoice $invoice, array $qonto_trx): bool
-	{
-		global $conf;
-
-		$local_currency = QontoTransaction::localCurrency($qonto_trx);
-
-		return $invoice->multicurrency_code != $conf->currency
-			&& $local_currency !== ''
-			&& dol_strtoupper($invoice->multicurrency_code) === $local_currency;
-	}
-
-	/**
 	 * Read the Qonto ID extrafield row of a bank line (plain SELECT, no FOR UPDATE)
 	 *
 	 * @param int $bank_line_id Bank line ID
@@ -587,7 +569,7 @@ class QontoUpdater
 	public function update($type, $amounts_array, $qonto_data)
 	{
 		global $user;
-		
+
 		if (empty($type) || empty($amounts_array) || !is_array($amounts_array) || empty($qonto_data)) {
 			dol_syslog(__METHOD__ . ": Error on input parameters", LOG_ERR);
 			return -1;
@@ -622,13 +604,12 @@ class QontoUpdater
 		// Qonto ID as written in the log (a UUID of 36 characters in the Qonto docs)
 		$log_qonto_id = qontosyncLogValue(QontoTransaction::id($qonto_trx), 36);
 
-		// Signed Qonto amounts (negative for a debit), the local one only with multicurrency
+		// Signed Qonto amounts (negative for a debit)
 		$qonto_amount = QontoTransaction::signedAmount($qonto_trx);
 		if (empty($qonto_amount)) {
 			dol_syslog(__METHOD__ . ": Error: Qonto amount is zero or empty.", LOG_ERR);
 			return -1;
 		}
-		$qonto_local_amount = isModEnabled('multicurrency') ? QontoTransaction::signedLocalAmount($qonto_trx) : 0.0;
 		
 		if (!self::imputationMatches($type, $amounts_array, $qonto_trx)) {
 			dol_syslog(__METHOD__ . ": Error: Total imputed (" . array_sum($amounts_array) . ") does not match Qonto amount (" . $qonto_amount . ").", LOG_ERR);
@@ -654,7 +635,6 @@ class QontoUpdater
 		// Sort target IDs in ascending numeric order to prevent deadlocks on multi-document payments
 		ksort($amounts_array, SORT_NUMERIC);
 
-		// Init SQL transaction
 		$this->db->begin();
 
 		// Lock target document row(s) as the very first SQL query after begin() (InnoDB REPEATABLE READ snapshot)
@@ -678,10 +658,11 @@ class QontoUpdater
 		// Third party name of the bank line, set from the first invoice
 		$emitter_name = '';
 
-		if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
-		$qontoRepo = new QontoRepository($this->db, $this->account);
+		// Imputed amount by document ID
+		$valid_amounts = [];
 
-		$autoclose = 1;
+		// Set when the invoices are in the local currency of the transaction (see QontoMulticurrency)
+		$multicurrency = null;
 
 		// Single-document types: the document to pay and its imputed amount
 		$doc_id = array_key_first($amounts_array);
@@ -713,109 +694,37 @@ class QontoUpdater
 
 			case 'cinv':
 			case 'sinv':
-				$invoice = $this->newDoc($type);
-
-				$valid_amounts = [];
-
-				$first_socid = 0;
-
-				// Multi-currency pre-check
-				$valid_mc_amounts = [];
-				$mc_remain_all_docs = 0;
-				$mc_remain_by_doc = [];
-				$eur_remaining = abs($qonto_amount);
-				$mc_remaining = abs($qonto_local_amount);
-				$doc_index = 0;
-				$total_docs = 0;
-
-				if (isModEnabled('multicurrency') && $qonto_local_amount != 0) {
-					foreach ($amounts_array as $doc_id => $amount) {
-						if ($invoice->fetch($doc_id) > 0) {
-							$tmp_total = (float) $invoice->multicurrency_total_ttc;
-							$tmp_paid = $qontoRepo->getMulticurrencyPaidAmount($doc_id, $type);
-							$tmp_rem = price2num($tmp_total - $tmp_paid, 'MT');
-
-							$mc_remain_by_doc[$doc_id] = $tmp_rem;
-							$mc_remain_all_docs += $tmp_rem;
-
-							if ($this->isInLocalCurrency($invoice, $qonto_trx)) {
-								$total_docs++;
-							}
-						}
-					}
-
-					$fetched_docs = count($mc_remain_by_doc);
-					if ($total_docs > 0 && $total_docs < $fetched_docs) {
-						return $this->rollbackFail(__METHOD__ . ": Error, mixed currency documents detected in the same reconciliation batch.");
-					}
-				}
-
-				// If transaction local amount = total remain to pay of docs (in foreign currency)
-				$is_perfect_mc_match = (abs($mc_remain_all_docs - abs($qonto_local_amount)) <= 0.01);
+				$invoices = [];
+				$first_socid = 0;		// Initialize third party ID
 
 				// Loop through amounts_array to validate and collect payment data
 				foreach ($amounts_array as $doc_id => $amount) {
 					$invoice = $this->fetchPayableDoc($type, (int) $doc_id);
 					if ($invoice === null) return $this->rollbackFail();
 
-					// Retrieve thirdparty info for the first document to populate the bank line
+					// Strict blocking if the third party is different for the following documents
 					if ($first_socid == 0) {
 						$first_socid = $invoice->socid;
+						// Retrieve thirdparty info for the first document to populate the bank line
 						$invoice->fetch_thirdparty();
 						$emitter_name = is_object($invoice->thirdparty) ? $invoice->thirdparty->name : '';
-
-					// Strict blocking if the third party is different for the following documents
-					} elseif ($first_socid != $invoice->socid) {
+					} elseif ($first_socid !== $invoice->socid) {
 						return $this->rollbackFail(__METHOD__ . ": Documents from different third parties detected.");
 					}
 
-					// Handle Credit Notes by applying a negative sign to the payment amount
-					$pay_amount = abs((float) $amount);
-					if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $pay_amount = -$pay_amount;
+					$valid_amounts[$doc_id] = $amount;
+					$invoices[$doc_id] = $invoice;
+				}
 
-					$valid_amounts[$doc_id] = $pay_amount;
-
-					// Handle multicurrency different change
-					if (!isModEnabled('multicurrency') || $qonto_local_amount == 0 || !$this->isInLocalCurrency($invoice, $qonto_trx)) {
-						continue;
-					}
-
-					$autoclose = 0;
-					$doc_index++;
-					$is_last_doc = ($doc_index === $total_docs);
-					$mc_remain = isset($mc_remain_by_doc[$doc_id]) ? $mc_remain_by_doc[$doc_id] : 0;
-
-					if ($is_perfect_mc_match) {
-						$mc_imput = abs($mc_remain);
-					} else {
-						// Case of pure partial payment: proportional distribution
-						if ($eur_remaining > 0) {
-							$qonto_imput_tx = abs($amount) / $eur_remaining;
-							$mc_imput = $qonto_imput_tx * $mc_remaining;
-						} else {
-							$mc_imput = 0;
-						}
-					}
-
-					$mc_imput = price2num($mc_imput, 'MT');
-
-					if ($is_last_doc && abs(abs($amount) - $eur_remaining) <= 0.01) {
-						$mc_imput = $mc_remaining;
-					}
-
-					// Safeguard: the amount of currency allocated cannot exceed the balance remaining in the overall transaction
-					if ($mc_imput > abs($mc_remaining)) {
-						$mc_imput = abs($mc_remaining);
-					}
-
-					// The currency used for the next loop iteration is determined
-					$eur_remaining = price2num($eur_remaining - abs($amount), 'MT');
-					$mc_remaining = price2num($mc_remaining - $mc_imput, 'MT');
-
-					// Prepare for payment
-					$mc_pay_amount = $mc_imput;
-					if ($invoice->type == CommonInvoice::TYPE_CREDIT_NOTE || $invoice->total_ttc < 0) $mc_pay_amount = -$mc_pay_amount;
-					$valid_mc_amounts[$doc_id] = $mc_pay_amount;
+				// Multicurrency: the invoices must all be in the local currency of the transaction, or none of them
+				if (!class_exists('QontoMulticurrency')) dol_include_once('/qontosync/class/qontomulticurrency.class.php', 'QontoMulticurrency');
+				$mc = new QontoMulticurrency($this->db);
+				$mc_check = $mc->prepare($invoices, $valid_amounts, $qonto_trx);
+				if ($mc_check === QontoMulticurrency::MIXED) {
+					return $this->rollbackFail(__METHOD__ . ": Error, mixed currency documents detected in the same reconciliation batch.");
+				}
+				if ($mc_check === QontoMulticurrency::ALL) {
+					$multicurrency = $mc;
 				}
 				break;
 
@@ -870,7 +779,11 @@ class QontoUpdater
 			}
 
 			// Dolibarr payment creation (arg 1 = auto close document)
-			if ($payment->create($user, $autoclose) <= 0) return $this->rollbackFail(__METHOD__ . ": Error creating the payment.");
+			// Not for invoices in currency: Dolibarr closes them on the remain to pay in the main currency, closed below instead
+			if ($payment->create($user, $multicurrency === null ? 1 : 0) <= 0) return $this->rollbackFail(__METHOD__ . ": Error creating the payment.");
+
+			// Multicurrency: impute the amounts in the invoice currency on the payment and close the invoices paid in their currency
+			if ($multicurrency !== null && $multicurrency->imputeAndClose($doc_cfg, (int) $payment->id, $user) < 0) return $this->rollbackFail();
 
 			// Push the newly created payment into the bank entries (AccountLine)
 			$bank_line = $payment->addPaymentToBank(
@@ -906,50 +819,8 @@ class QontoUpdater
 				$expense_obj = new ExpenseReport($this->db);
 				if ($expense_obj->setPaid($first_doc_id, $user) < 0) return $this->rollbackFail();
 			}
-
-			// Multi-currency, close document if paid (Force closure for exchange rate differences)
-			if (isModEnabled('multicurrency') && !empty($valid_mc_amounts)) {
-				// Single loop for foreign currency payments
-				foreach ($valid_mc_amounts as $fk_doc => $mc_amount) {
-					$inv_to_close = $this->newDoc($type);
-					$fetched = $inv_to_close->fetch($fk_doc) > 0;
-
-					// 1. SQL bypass on payments
-					$mc_code_db = $this->db->escape($fetched ? $inv_to_close->multicurrency_code : QontoTransaction::localCurrency($qonto_trx));
-					$imputed_eur = isset($valid_amounts[$fk_doc]) ? abs($valid_amounts[$fk_doc]) : 0;
-					$mc_tx_db = ($imputed_eur != 0) ? (abs($mc_amount) / $imputed_eur) : 1;
-
-					$sql_mc = "UPDATE " . $this->db->prefix() . $doc_cfg['payment_link_table'];
-					$sql_mc .= " SET multicurrency_amount = " . (float) price2num($mc_amount, 'MT') . ",";
-					$sql_mc .= " multicurrency_code = '" . $mc_code_db . "',";
-					$sql_mc .= " multicurrency_tx = " . $mc_tx_db;
-					$sql_mc .= " WHERE " . $doc_cfg['payment_link_fk_payment'] . " = " . (int) $payment->id . " AND " . $doc_cfg['payment_link_fk_doc'] . " = " . (int) $fk_doc;
-					if (!$this->db->query($sql_mc)) return $this->rollbackFail(__METHOD__ . ": Error while correcting the currency");
-
-					// 2. Smart closing management based on actual remaining balances (getRemainToPay() reads the payments from the database)
-					if ($fetched) {
-						$new_remain_eur = (float) $inv_to_close->getRemainToPay();
-						$new_remain_mc = (float) $inv_to_close->multicurrency_total_ttc - $qontoRepo->getMulticurrencyPaidAmount($fk_doc, $type);
-
-						// CASE A: Everything balances perfectly to zero (EUR and foreign currency) -> Standard closing
-						if (abs($new_remain_eur) <= 0.01 && abs($new_remain_mc) <= 0.01) {
-							if ($inv_to_close->setPaid($user) < 0) return $this->rollbackFail();
-						}
-						// CASE B: Fully paid in foreign currency, but a difference in EUR remains -> Exchange rate difference
-						elseif (abs($new_remain_mc) <= 0.01 && abs($new_remain_eur) > 0.01) {
-							if ($inv_to_close->setPaid($user, 'ExchangeRate', 'Exchange diff (MC full) - QontoSync') < 0) return $this->rollbackFail();
-						}
-					}
-
-					$sql_parent = "UPDATE " . $this->db->prefix() . $doc_cfg['payment_table'];
-					$sql_parent .= " SET multicurrency_amount = " . (float) price2num($doc_cfg['sign'] * $qonto_local_amount, 'MT');
-					$sql_parent .= " WHERE rowid = " . (int) $payment->id;
-					if (!$this->db->query($sql_parent)) return $this->rollbackFail(__METHOD__ . ": Error while correcting the currency");
-				}
-			}
 		}
 
-		// Finalize the transaction
 		$this->db->commit();
 		dol_syslog(__METHOD__ . ": Transaction Qonto ID (" . $log_qonto_id . ") matched successfully.", LOG_INFO);
 		return 1;
