@@ -135,7 +135,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
             <input type="hidden" name="bank_rowid" value="">
             <input type="hidden" id="qonto_trx_amount" value="">
 
-            <div class="div-table-responsive" style="margin-bottom: 60px;">
+            <div class="div-table-responsive">
                 <table class="liste centpercent">
                     <thead>
                         <tr class="liste_titre">
@@ -155,16 +155,44 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
                     </tr>
                 </table>
             </div>
+        </form>
 
-            <?php if ($user->hasRight('qontosync', 'reconciliation', 'link')): ?>
-            <div class="qontosync-modal-footer action-buttons">
-                <input type="submit" class="button button-save qontosync-btn-full" value="<?php print $langs->trans("Validate"); ?>">
+        <?php if ($user->hasRight('qontosync', 'reconciliation', 'link')): ?>
+        <?php
+        // Same separators as price(), so the live totals (fifo.js) read like the amounts of the table
+        $sepDecimal = $langs->transnoentitiesnoconv('SeparatorDecimal');
+        $sepThousand = $langs->transnoentitiesnoconv('SeparatorThousand');
+        $sepDecimal = ($sepDecimal !== 'SeparatorDecimal') ? $sepDecimal : ',';
+        $sepThousand = ($sepThousand !== 'SeparatorThousand') ? $sepThousand : ' ';
+        $sepThousand = ($sepThousand === 'None') ? '' : (($sepThousand === 'Space') ? ' ' : $sepThousand);
+        ?>
+        <!-- Sticky footer: live imputation summary (fifo.js) and validation. Outside the form: reconciliation.js moves it
+             to the end of the dialog content, so it can stick to the bottom whatever the height of the content above.
+             The button submits the form through its form attribute. -->
+        <div class="qontosync-modal-footer">
+            <div class="qontosync-imputation-summary" data-dec="<?php print dol_escape_htmltag($sepDecimal); ?>" data-thousand="<?php print dol_escape_htmltag($sepThousand); ?>">
+                <div class="qontosync-imputation-item">
+                    <span class="opacitymedium"><?php print $langs->trans("TransactionAmount"); ?></span>
+                    <strong class="amount imputation-total"></strong>
+                </div>
+                <div class="qontosync-imputation-item">
+                    <span class="opacitymedium"><?php print $langs->trans("TotalImputed"); ?></span>
+                    <strong class="amount imputation-imputed"></strong>
+                </div>
+                <div class="qontosync-imputation-item qontosync-imputation-remain">
+                    <span class="opacitymedium imputation-remain-label" data-label-remain="<?php print dol_escape_htmltag($langs->trans("RemainToImpute")); ?>" data-label-exceeded="<?php print dol_escape_htmltag($langs->trans("ImputationExceeded")); ?>"><?php print $langs->trans("RemainToImpute"); ?></span>
+                    <strong class="amount imputation-remain"><span class="fas imputation-status-icon"></span> <span class="imputation-remain-value"></span></strong>
+                </div>
             </div>
-            <?php endif; ?>
+
+            <div class="action-buttons">
+                <input type="submit" form="form_advanced_matching" class="button button-save qontosync-btn-full" value="<?php print $langs->trans("Validate"); ?>">
+            </div>
 
             <!-- Internal Loader during submission, filled from the Template Spinner / Loader by reconciliation.js -->
             <div id="advanced_match_loader" style="display: none;"></div>
-        </form>
+        </div>
+        <?php endif; ?>
     </div>
 </template>
 

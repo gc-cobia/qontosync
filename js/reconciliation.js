@@ -234,8 +234,10 @@ $(document).ready(function () {
     // Batch link advanced matching (batchLinkAdvanced)
     async function batchLinkAdvanced(formEl) {
         const modalForm = $(formEl);
-        modalForm.find('.action-buttons').hide();
-        const matchLoader = modalForm.find('#advanced_match_loader');
+        // The footer (button and loader) sits outside the form, at the end of the dialog content (renderAdvancedModal)
+        const footer = modalForm.closest('.ui-dialog-content').find('.qontosync-modal-footer');
+        footer.find('.action-buttons').hide();
+        const matchLoader = footer.find('#advanced_match_loader');
         displaySpinner(langProcessAdvanced, matchLoader, true);
         matchLoader.show();
 
@@ -264,8 +266,8 @@ $(document).ready(function () {
             });
 
             if (data.error) {
-                modalForm.find('#advanced_match_loader').hide();
-                modalForm.find('.action-buttons').show();
+                matchLoader.hide();
+                footer.find('.action-buttons').show();
                 showNotification(data.error, 'error');
             } else {
                 $('#qonto-advanced-dialog').dialog('close');
@@ -276,8 +278,8 @@ $(document).ready(function () {
             }
 
         } catch (error) {
-            modalForm.find('#advanced_match_loader').hide();
-            modalForm.find('.action-buttons').show();
+            matchLoader.hide();
+            footer.find('.action-buttons').show();
             showNotification(langAjaxError + ' : ' + error.message, 'error');
         }
     }
@@ -484,6 +486,8 @@ $(document).ready(function () {
         // Render Dynamic Section
         const dynamicSection = $('#advanced_dynamic_section');
         dynamicSection.empty();
+        // Footer of a previous rendering, moved out of the dynamic section (see the pending documents below)
+        dynamicSection.closest('.ui-dialog-content').children('.qontosync-modal-footer').remove();
 
         if (trx.linked.rowid > 0) {
             // Transaction already linked
@@ -531,7 +535,9 @@ $(document).ready(function () {
                 $(clonePending).find('input[name="qonto_id"]').val(trx.transaction.id || '');
                 $(clonePending).find('input[name="trx_sig"]').val(trx.transaction.sig || '');
                 $(clonePending).find('input[name="bank_rowid"]').val(bankRowid || searchForm.find('[name="bank_rowid"]').val() || '');
-                $(clonePending).find('#qonto_trx_amount').val(trx.transaction.amount_abs || 0);
+                // Signed (negative for a debit): fifo.js turns it into the total to impute with the sign of the checked documents
+                $(clonePending).find('#qonto_trx_amount').val(trx.transaction.amount_signed || 0);
+                $(clonePending).find('.qontosync-imputation-summary').attr('data-currency', trx.transaction.currency || '');
 
                 const tbody = $(clonePending).find('.pending-documents-tbody');
                 const tplPendingRow = document.getElementById('tpl-advanced-pending-row');
@@ -547,7 +553,8 @@ $(document).ready(function () {
                             chk.val(doc.key)
                                 .attr('data-doctype', doc.doctype)
                                 .attr('data-thirdparty', doc.thirdparty)
-                                .attr('data-remain', doc.remain_for_js);
+                                .attr('data-remain', doc.remain_for_js)
+                                .attr('data-sign', doc.sign);
 
                             $(cloneRow).find('.doctype-text').text(doc.doctype_label || '');
                             if (doc.is_credit_note) {
@@ -576,7 +583,16 @@ $(document).ready(function () {
                     }
                 }
 
+                // The footer goes to the end of the dialog content (the scrolling box): a sticky element cannot rise
+                // above the top of its parent, so inside the form it stayed below the visible area on short screens
+                const footer = $(clonePending).find('.qontosync-modal-footer');
                 dynamicSection.append(clonePending);
+                dynamicSection.closest('.ui-dialog-content').append(footer);
+
+                // Initial state of the live imputation summary (fifo.js): nothing imputed yet
+                if (typeof window.qontosyncUpdateImputationSummary === 'function') {
+                    window.qontosyncUpdateImputationSummary(dynamicSection.find('#form_advanced_matching'));
+                }
             }
         }
     }

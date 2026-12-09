@@ -31,29 +31,76 @@
     align-items: center;
 }
 
-/* Modal footer */
+/* Modal footer: stays at the bottom of the scrolling dialog content (advanced modal), whatever the scroll.
+   Direct child of that content (reconciliation.js), so it can stick whatever the height of the content above;
+   the side margins line it up with the padding of #qontosync_advanced_wrapper, which adds 15px above it */
 .qontosync-modal-footer {
-    position: fixed;
-    bottom: 15px;
-    left: 15px;
-    right: 15px;
-    background-color: transparent;
-    border: none;
-    padding: 0;
-    z-index: 999;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 15px 15px 0;
+    padding: 18px 24px;
     box-sizing: border-box;
+    /* No border nor shadow: only the spacing sets it apart from the table */
+    background-color: var(--colorbackbody, #fff);
 
     display: flex;
-    justify-content: center;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px 32px;
+}
+
+/* Scrolling content of the advanced modal (reconciliation.js): no bottom padding, so the sticky footer
+   sits flush with the dialog edge instead of letting the rows show below it */
+#qonto-advanced-dialog {
+    padding-bottom: 0;
+}
+
+/* Live imputation summary (fifo.js) */
+.qontosync-imputation-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+}
+
+.qontosync-imputation-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: nowrap;
+}
+
+.qontosync-imputation-item strong {
+    font-size: 1.1em;
+}
+
+.qontosync-imputation-remain.is-balanced strong {
+    color: var(--amountpaymentcomplete, #5cb85c);
+}
+
+.qontosync-imputation-remain.is-partial strong {
+    color: #c77c02;
+}
+
+.qontosync-imputation-remain.is-exceeded strong {
+    color: var(--amountremaintopaycolor, #d9534f);
+}
+
+/* Validate button (or saving loader) on the right, even when wrapped below the summary */
+.qontosync-modal-footer .action-buttons,
+.qontosync-modal-footer #advanced_match_loader {
+    margin-left: auto;
 }
 
 /* Full button */
 .qontosync-btn-full {
     width: 100% !important;
     max-width: 320px !important;
+    min-width: 200px;
 
     box-sizing: border-box;
-    padding: 12px 24px !important;
+    padding: 10px 24px !important;
     font-size: 1.15em !important;
     font-weight: bold !important;
     margin: 0 !important;
@@ -68,6 +115,15 @@
 .qontosync-btn-full:hover {
     transform: translateY(-1px);
     box-shadow: 0 6px 20px rgba(116, 93, 163, 0.5);
+}
+
+/* Disabled until the transaction is fully imputed (advanced modal, fifo.js) */
+.qontosync-btn-full:disabled,
+.qontosync-btn-full:disabled:hover {
+    cursor: not-allowed;
+    opacity: 0.45;
+    transform: none;
+    box-shadow: none;
 }
 
 /* Badges */
@@ -171,4 +227,16 @@
 
 .qonto-loading-container.qonto-loading-compact .fa-spinner {
     font-size: 2em;
+}
+
+/* Saving loader in the sticky footer of the advanced modal, in place of the Validate button */
+.qontosync-modal-footer .qonto-loading-container {
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.qontosync-modal-footer .qonto-loading-container br {
+    display: none;
 }
