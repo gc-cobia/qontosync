@@ -33,9 +33,12 @@ dev/lab/up.sh                       # démarrer (installe tout au premier lancem
 dev/lab/up.sh --reset               # réinstaller depuis zéro
 dev/lab/up.sh --real-qonto          # utiliser la vraie API Qonto au lieu de la fausse
 dev/lab/down.sh                     # arrêter (depuis n'importe quel environnement)
+dev/php/php dev/lab/seed-documents.php   # créer les documents de test (lab vide)
 ```
 
 QontoSync est copié dans le lab, pas lié : relancez `dev/lab/up.sh` après chaque modification du code.
+
+Un lab neuf n'a aucune facture. `dev/lab/seed-documents.php` crée les documents qui servent à essayer la fenêtre de rapprochement avancé : les tiers TIERS TEST ALPHA et TIERS TEST BETA, 11 factures et avoirs clients et 11 factures et avoirs fournisseurs, datés du 1er octobre 2026 et validés. Il ne fait rien si le lab contient déjà une facture.
 
 `up.sh` lance aussi un petit surveillant (`dev/lab/lib/watch.sh`, journal `dev/lab/var/log/watch.log`) qui arrête le lab quand `dev/lab/down.sh` le lui demande, ou après `LAB_IDLE_TIMEOUT` secondes sans requête web (14400 par défaut, soit 4 heures ; `0` désactive). Ainsi `down.sh` arrête le lab depuis n'importe quel environnement, par exemple un terminal normal et celui de VS Code installé en Flatpak, dont les identifiants de processus sont séparés mais qui partagent fichiers et ports. `down.sh` n'affiche « Lab arrêté » que si les ports sont réellement fermés ; sinon il échoue et donne les commandes à lancer dans un terminal de la machine hôte (`ss -ltnp | grep -E ':(8091|33306|8092|8093)'`, puis `kill <pid>`). Lancer `up.sh` sur un lab déjà actif ailleurs ne démarre rien en double.
 

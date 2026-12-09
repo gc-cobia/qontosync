@@ -72,6 +72,7 @@ A disposable Dolibarr with EInvoicing and QontoSync enabled, to check behaviour 
 dev/lab/up.sh            # start; first run installs everything (~20 s)
 dev/lab/up.sh --reset    # stop, delete dev/lab/var/ and reinstall from scratch
 dev/lab/down.sh          # stop, from any environment (data is kept in dev/lab/var/)
+dev/php/php dev/lab/seed-documents.php   # test documents of the advanced modal (empty lab only)
 ```
 
 - Prerequisites: `dev/setup/fetch-php.sh`, `dev/setup/fetch-tools.sh mariadb`, `python3 dev/setup/sync-refs.py` (the lab copies `dev/dolibarr/` and `dev/einvoicing/`). `up.sh` says which one is missing.
