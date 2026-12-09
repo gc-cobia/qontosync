@@ -7,7 +7,8 @@
 
 // Advanced modal of the reconciliation page ("Advanced search" of the row menu): loads the details of a
 // transaction and its pending documents, renders them, and links the checked documents with their amounts.
-// The rows (advanced/rows.js) and the amounts (advanced/imputation.js) are handled in their own files.
+// The rows (advanced/rows.js), the imputation summary (advanced/imputation.js) and the reading of the typed amounts
+// (advanced/amounts.js) are handled in their own files.
 $(document).ready(function () {
     const searchForm = $('#qontosync_search_form');
 
@@ -43,6 +44,8 @@ $(document).ready(function () {
         }
 
         $dialog.dialog({
+            // Replaces the default classes of the key: keep ui-corner-all, which the theme needs to put the dialog over the top menu
+            classes: { 'ui-dialog': 'ui-corner-all qontosync-advanced-dialog' },
             modal: true,
             width: $(window).width() * 0.75,
             height: Math.min($(window).height() * 0.85, 700),
@@ -52,12 +55,18 @@ $(document).ready(function () {
             }
         });
 
+        // Closed, or replaced by the modal of another transaction, while waiting for the answer: closing removes the
+        // modal from the page, and so does opening another one. The rendering below finds its elements by global ids,
+        // so a late answer would fill the modal open now with another transaction (and Validate would link that one).
+        const isStale = () => !document.contains($dialog[0]);
+
         try {
             const data = await apiCall('getAdvancedInfo', {
                 qonto_id: qontoId,
                 sig: trxSig,
                 bank_rowid: bankRowid
             });
+            if (isStale()) return;
 
             if (data.error) {
                 showError(translateError(data.error));
@@ -66,6 +75,7 @@ $(document).ready(function () {
             }
 
         } catch (error) {
+            if (isStale()) return;
             showError(langAjaxError + ' : ' + error.message);
         }
     }
@@ -233,12 +243,27 @@ $(document).ready(function () {
     // Batch link advanced matching (batchLinkAdvanced)
     async function batchLinkAdvanced(formEl) {
         const modalForm = $(formEl);
+        // Already being saved: Enter in an amount field submits the form again, the hidden button would not stop it
+        if (modalForm.data('saving')) return;
+        modalForm.data('saving', true);
+
+        // The modal of this form: the one to close once saved, not whichever modal is open by then
+        const $dialog = modalForm.closest('.ui-dialog-content');
         // The footer (button and loader) sits outside the form, at the end of the dialog content (renderAdvancedModal)
-        const footer = modalForm.closest('.ui-dialog-content').find('.qontosync-modal-footer');
-        footer.find('.action-buttons').hide();
+        const footer = $dialog.find('.qontosync-modal-footer');
+        // Disabled too: a disabled default button stops the implicit submission by Enter
+        footer.find('.action-buttons').hide().find('input[type="submit"]').prop('disabled', true);
         const matchLoader = footer.find('#advanced_match_loader');
         displaySpinner(langProcessAdvanced, matchLoader, true);
         matchLoader.show();
+
+        // On failure: the form can be saved again, Validate shown back, enabled if the imputation is still balanced
+        const restoreFooter = () => {
+            modalForm.removeData('saving');
+            matchLoader.hide();
+            footer.find('.action-buttons').show();
+            QontoSync.updateImputationSummary(modalForm);
+        };
 
         const qontoId = modalForm.find('input[name="qonto_id"]').val() || '';
         const trxSig = modalForm.find('input[name="trx_sig"]').val() || '';
@@ -246,13 +271,10 @@ $(document).ready(function () {
         const linkDocs = [];
         const amounts = {};
 
-        modalForm.find('.check_link_doc:checked').each(function () {
-            const docKey = $(this).val();
-            if (docKey) {
-                linkDocs.push(docKey);
-                const amtVal = $(this).closest('tr').find('.amount_input').val();
-                amounts[docKey] = QontoSync.parseAmount(amtVal).toFixed(2);
-            }
+        // Read like the totals of the footer (advanced/amounts.js), so the server gets the amounts shown
+        QontoSync.checkedAmounts(modalForm).forEach(function (doc) {
+            linkDocs.push(doc.key);
+            amounts[doc.key] = doc.amount.toFixed(2);
         });
 
         try {
@@ -265,11 +287,13 @@ $(document).ready(function () {
             });
 
             if (data.error) {
-                matchLoader.hide();
-                footer.find('.action-buttons').show();
+                restoreFooter();
                 showNotification(data.error, 'error');
             } else {
-                $('#qonto-advanced-dialog').dialog('close');
+                // Already closed, or replaced by the modal of another transaction, while saving: leave the open one alone
+                if (document.contains($dialog[0])) {
+                    $dialog.dialog('close');
+                }
                 const translationsElem = document.getElementById('qontosync-js-translations');
                 const msg = translationsElem?.dataset.successTransactionLinked || 'Transaction successfully linked';
                 showNotification(msg, 'success');
@@ -277,8 +301,7 @@ $(document).ready(function () {
             }
 
         } catch (error) {
-            matchLoader.hide();
-            footer.find('.action-buttons').show();
+            restoreFooter();
             showNotification(langAjaxError + ' : ' + error.message, 'error');
         }
     }

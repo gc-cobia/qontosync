@@ -57,6 +57,13 @@
     padding-bottom: 0;
 }
 
+/* Box of the advanced modal (class set by advanced/modal.js): no max-width. The theme caps .ui-dialog (70% in eldy,
+   95% in md), but resizing gives the content the width of the mouse: past the cap, the content overflowed the box and
+   its title bar. The width stays within the page: jQuery UI contains the resizing in the document. */
+.ui-dialog.qontosync-advanced-dialog {
+    max-width: none;
+}
+
 /* Live imputation summary (advanced/imputation.js) */
 .qontosync-imputation-summary {
     display: flex;

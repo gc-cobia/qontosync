@@ -13,7 +13,6 @@
 - The "hide already linked transactions" switch of the reconciliation page is now stored per user instead of globally, so concurrent users no longer overwrite each other's setting. The table only follows the switch once the setting is saved.
 - While an advanced reconciliation is saved, the dialog shows "Processing advanced matching..." next to its loading icon, in place of the **Validate** button, instead of the icon alone.
 - The **Validate** button of the advanced reconciliation dialog stays inside the dialog: it floated at the bottom of the browser window, over the page and outside the dialog.
-- When the total imputed in the advanced reconciliation dialog does not equal the transaction amount, the error now says it must be equal, instead of claiming that it exceeds the transaction even when it was lower (error code `ERROR_IMPUTED_AMOUNT_MISMATCH`, formerly `ERROR_IMPUTED_AMOUNT_EXCEEDS`).
 - The bank entry created when a Qonto transaction pays a document is labelled like the payments made from Dolibarr: the payment category, then the documents (for example `(CustomerInvoicePayment) FA2501-0005`; the label of the VAT, social contribution or salary, whose ref is only a number). Invoice payments had no category, and social contribution and expense report payments used a category Dolibarr could not translate.
 
 ## [1.5]

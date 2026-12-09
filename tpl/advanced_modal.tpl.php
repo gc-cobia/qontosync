@@ -214,7 +214,8 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
         <td class="col-thirdparty"></td>
         <td class="right amount col-remain"></td>
         <td class="right">
-            <input type="text" class="flat right maxwidth75 amount_input" name="" value="" placeholder="0.00" disabled>
+            <!-- Enabled like the checkbox: typing an amount checks the row (advanced/rows.js) -->
+            <input type="text" class="flat right maxwidth75 amount_input" name="" value="" placeholder="0.00"<?php print !$user->hasRight('qontosync', 'reconciliation', 'link') ? ' disabled' : ''; ?>>
         </td>
     </tr>
 </template>

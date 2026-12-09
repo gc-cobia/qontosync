@@ -27,6 +27,7 @@ $arrayofjs = qontosyncVersionedAssets(array(
     '/qontosync/js/reconciliation/transactions_table.js',
     '/qontosync/js/reconciliation/hamburger.js',
     '/qontosync/js/reconciliation/actions/batch_matching.js',
+    '/qontosync/js/reconciliation/advanced/amounts.js',
     '/qontosync/js/reconciliation/advanced/modal.js',
     '/qontosync/js/reconciliation/actions/various_payment.js',
     '/qontosync/js/reconciliation/actions/unlink.js',
