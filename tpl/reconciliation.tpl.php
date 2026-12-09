@@ -253,8 +253,8 @@ $has_dark_color  = colorValidateHex($badge_color_dark);
 
                     <?php if ($user->hasRight('qontosync', 'reconciliation', 'create_various')): ?>
                     <!-- New Various Payment -->
-                    <button type="button" role="menuitem" class="btn-ask-create-od qonto-dropdown-item" style="display: none;" title="<?php print dol_escape_htmltag($langs->trans("NewVariousPayment")); ?>">
-                        <span class="fas fa-plus marginrightonly"></span><?php print dol_escape_htmltag($langs->transnoentities("NewVariousPayment")); ?>
+                    <button type="button" role="menuitem" class="btn-ask-create-od qonto-dropdown-item" style="display: none;" title="<?php print dol_escape_htmltag($langs->trans("VariousPayment")); ?>">
+                        <span class="fas fa-plus marginrightonly"></span><?php print dol_escape_htmltag($langs->transnoentities("VariousPayment")); ?>
                     </button>
                     <?php endif; ?>
 
@@ -315,7 +315,7 @@ $has_dark_color  = colorValidateHex($badge_color_dark);
 <?php if ($user->hasRight('qontosync', 'reconciliation', 'create_various')): ?>
 <!-- Confirmation modal for new various payment -->
 <div id="dialog-confirm-create-od" 
-     title="<?php print dol_escape_htmltag($langs->trans("NewVariousPayment")); ?>" 
+     title="<?php print dol_escape_htmltag($langs->trans("VariousPayment")); ?>" 
      data-yes="<?php print dol_escape_htmltag($langs->transnoentities("Yes")); ?>" 
      data-no="<?php print dol_escape_htmltag($langs->transnoentities("No")); ?>" 
      style="display: none;">
