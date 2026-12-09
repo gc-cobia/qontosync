@@ -2,12 +2,17 @@
 
 ## [1.6]
 
+### Security
+- The Dolibarr log no longer receives the database and Dolibarr error messages, and the values from Qonto or from the browser that QontoSync writes in it (transaction identifiers, document types, bank entry IDs) are cleaned first: control characters, line breaks included, are removed and the length is capped, so they can no longer forge or flood log lines. The bank statement reference format is cleaned the same way and cut to 50 characters.
+- Stricter checks before paying or linking: the bank account must be given by a positive integer ID (anything else is refused without reading the database), the entities of the documents are compared strictly, only validated invoices and unpaid documents can be paid, and the bank entry to link must belong to the checked account.
+
 ### Added
 - Dolibarr can tell when a newer QontoSync release is published, with the **Check for external modules updates** button of the Modules/Applications page.
 - Advanced reconciliation dialog: a footer that stays visible at the bottom shows live the transaction amount, the total imputed on the ticked documents and what remains to impute, all with the sign of the transaction (green when balanced, red when exceeded), next to the **Validate** button, which stays disabled until the transaction is fully imputed. For a refund (customer credit notes refunded by a debit, supplier credit notes refunded by a credit), the automatic amounts on the credit notes are negative, as the server expects.
 
 ### Changed
 - Unified loading indicator: the search and batch processing of the reconciliation page, the bank statements page and the advanced reconciliation dialog (while it loads and while a reconciliation is saved) all show the same loading template, with its message under the icon (next to it in the footer of the advanced reconciliation dialog).
+- Improved handling of foreign-currency invoices (Multicurrency module): when the Qonto transaction was made in the currency of the invoices, the payment is still recorded in euros, the amount of the bank line, and each invoice gets its share of the amount in its currency, in proportion to its amount imputed in euros. An invoice paid in full in its currency is closed automatically: marked as paid when nothing is left in euros either, otherwise closed with an exchange rate difference (close code `ExchangeRate`). An invoice not paid in full in its currency stays unpaid. Invoices in the currency of the transaction and invoices in another currency cannot be paid by the same transaction.
 
 ### Fixed
 - The "hide already linked transactions" switch of the reconciliation page is now stored per user instead of globally, so concurrent users no longer overwrite each other's setting. The table only follows the switch once the setting is saved.
