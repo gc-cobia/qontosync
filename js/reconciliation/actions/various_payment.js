@@ -114,8 +114,10 @@ $(document).ready(function () {
                         filename: file.name,
                         content: base64Content
                     };
-                } catch (err) {
-                    showNotification(langAjaxError + ' : ' + err.message, 'error');
+                } catch {
+                    // The browser could not read the chosen file (moved, deleted, no longer reachable...): the dialog
+                    // stays open so that it can be chosen again
+                    showNotification('ATTACHMENT_UNREADABLE', 'error');
                     return;
                 }
             }

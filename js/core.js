@@ -20,7 +20,8 @@ window.QontoSync = window.QontoSync || {};
     const TRANSLATIONS_ID = 'qontosync-js-translations';
 
     // Call an action of a controller through ajax/router.php; returns the decoded JSON answer.
-    // Throws an Error (translated message) on a refused session, token or permission, or on an unreadable answer.
+    // Throws an Error on a refused session, token or permission or on no answer at all (translated message), or on an
+    // unreadable answer (HTTP status).
     QontoSync.apiCall = async function (controller, action, data = {}) {
         const routerUrl = document.getElementById(TRANSLATIONS_ID)?.dataset.routerUrl;
         if (!routerUrl) {
@@ -36,14 +37,21 @@ window.QontoSync = window.QontoSync || {};
             data: data
         };
 
-        const response = await fetch(routerUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify(payload)
-        });
+        let response;
+        try {
+            response = await fetch(routerUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+        } catch {
+            // No answer at all (network down, server stopped...): the browser's own message ("Failed to fetch") is
+            // technical and in English, show the translated one instead
+            throw new Error(QontoSync.translateError('SERVER_UNREACHABLE'));
+        }
 
         if (response.status === 401 || response.status === 403) {
             // The router answers SESSION_EXPIRED, INVALID_TOKEN or PERMISSION_DENIED: show its translation

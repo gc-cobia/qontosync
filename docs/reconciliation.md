@@ -60,7 +60,7 @@ Rules:
 
 ## Creating a various payment
 
-For a transaction with no document in Dolibarr (bank fees, a refund...), open the action menu (☰) of the transaction, then **New miscellaneous payment**. Check the date, label and amount, choose the **Accounting account**, and attach a file if needed (the receipt, for example). On confirmation, the various payment is created with its bank entry, linked to the transaction and reconciled. The file is stored in the documents of the various payment.
+For a transaction with no document in Dolibarr (bank fees, a refund...), open the action menu (☰) of the transaction, then **New miscellaneous payment**. Check the date, label and amount, choose the **Accounting account**, and attach a file if needed (the receipt, for example). On confirmation, the various payment is created with its bank entry, linked to the transaction and reconciled. The file is stored in the documents of the various payment. If the file can no longer be read when you confirm (moved, deleted, or on a drive that is no longer connected), a message says so and the window stays open: choose the file again.
 
 This action requires the permission *Bank reconciliation: create various payments*.
 

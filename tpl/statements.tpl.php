@@ -88,7 +88,11 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
      data-error-session-expired="<?php print dol_escape_htmltag($langs->trans('ErrorSessionExpired')); ?>"
      data-error-module-is-not-enabled="<?php print dol_escape_htmltag($langs->trans('ErrorModuleNotEnabled')); ?>"
      data-error-malformed-json="<?php print dol_escape_htmltag($langs->trans('ErrorMalformedRequest')); ?>"
-     data-error-internal-server-error="<?php print dol_escape_htmltag($langs->trans('ErrorInternalServer')); ?>">
+     data-error-internal-server-error="<?php print dol_escape_htmltag($langs->trans('ErrorInternalServer')); ?>"
+     data-error-controller-not-found="<?php print dol_escape_htmltag($langs->trans('ErrorUnknownRequest')); ?>"
+     data-error-action-not-found="<?php print dol_escape_htmltag($langs->trans('ErrorUnknownRequest')); ?>"
+     data-error-class-not-found="<?php print dol_escape_htmltag($langs->trans('ErrorUnknownRequest')); ?>"
+     data-error-server-unreachable="<?php print dol_escape_htmltag($langs->trans('ErrorServerUnreachable')); ?>">
 </div>
 
 <!-- ========================================== -->

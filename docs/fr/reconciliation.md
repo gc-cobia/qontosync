@@ -60,7 +60,7 @@ Règles :
 
 ## Créer un paiement divers
 
-Pour une transaction sans document dans Dolibarr (frais bancaires, remboursement...), ouvrez le menu d'actions (☰) de la transaction, puis **Nouvelle Opération Diverse (OD)**. Vérifiez la date, le libellé et le montant, choisissez le **Compte comptable**, et joignez un fichier si besoin (le justificatif, par exemple). À la confirmation, le paiement divers est créé avec son écriture bancaire, lié à la transaction et rapproché. Le fichier est enregistré dans les documents du paiement divers.
+Pour une transaction sans document dans Dolibarr (frais bancaires, remboursement...), ouvrez le menu d'actions (☰) de la transaction, puis **Nouvelle Opération Diverse (OD)**. Vérifiez la date, le libellé et le montant, choisissez le **Compte comptable**, et joignez un fichier si besoin (le justificatif, par exemple). À la confirmation, le paiement divers est créé avec son écriture bancaire, lié à la transaction et rapproché. Le fichier est enregistré dans les documents du paiement divers. Si le fichier ne peut plus être lu au moment de la confirmation (déplacé, supprimé, ou sur un lecteur qui n'est plus connecté), un message le signale et la fenêtre reste ouverte : choisissez le fichier à nouveau.
 
 Cette action nécessite le droit *Rapprochement bancaire : créer des paiements divers*.
 
