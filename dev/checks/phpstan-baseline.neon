@@ -313,12 +313,6 @@ parameters:
 			path: ../../class/qontoupdater.class.php
 
 		-
-			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: ../../class/qontoupdater.class.php
-
-		-
 			message: '#^Parameter \#2 \$cat of method AccountLine\:\:update_conciliation\(\) expects int, null given\.$#'
 			identifier: argument.type
 			count: 1

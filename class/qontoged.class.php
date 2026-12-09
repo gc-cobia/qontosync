@@ -12,6 +12,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 }
 
 if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/qontoaccount.trait.php');
+if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 
 
 /**
@@ -181,9 +182,6 @@ class QontoGed
             }
         }
 
-        // 3. Format definition
-        $format_setting = getDolGlobalString('QONTOSYNC_STATEMENT_FORMAT') !== '' ? getDolGlobalString('QONTOSYNC_STATEMENT_FORMAT') : '{Y}-{m}';
-
         // 4. Download loop
         for ($m = 1; $m <= 12; $m++) {
             $period_key = sprintf("%02d-%04d", $m, $year);
@@ -195,11 +193,7 @@ class QontoGed
                 // Calculating the exact file name
                 $filter_start_month = sprintf("%04d-%02d-01", $year, $m);
                 $time_month = strtotime($filter_start_month);
-                $raw_ref = preg_replace_callback('/\{([^}]+)\}/', function ($matches) use ($time_month) {
-                    return date($matches[1], $time_month);
-                }, $format_setting);
-                $clean_ref = dol_sanitizeFileName($raw_ref);
-                $ref_releve = substr($clean_ref, 0, 50);
+                $ref_releve = qontosyncStatementRef($time_month);
 
                 $dir_output = $conf->bank->dir_output . '/' . $this->account->id . '/statement/' . $ref_releve;
                 $filename = $ref_releve . '.pdf';

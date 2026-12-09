@@ -44,11 +44,11 @@ final class QontoTransaction
      * Get the Qonto ID of the transaction (`id`), a UUID.
      *
      * @param  array<string, mixed> $trx Qonto transaction
-     * @return string                    Transaction ID, '' if missing
+     * @return string                    Transaction ID without the spaces around it, '' if missing
      */
     public static function id(array $trx): string
     {
-        return self::str($trx['id'] ?? null);
+        return trim(self::str($trx['id'] ?? null));
     }
 
     /**

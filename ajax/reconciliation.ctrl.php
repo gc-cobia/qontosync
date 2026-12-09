@@ -59,7 +59,7 @@ class ReconciliationController
      */
     private function signTransaction(array $rawTrx): string
     {
-        $qontoId = trim(QontoTransaction::id($rawTrx));
+        $qontoId = QontoTransaction::id($rawTrx);
         if ($qontoId === '' || empty($this->account) || $this->account->id <= 0) {
             return '';
         }

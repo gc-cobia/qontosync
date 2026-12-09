@@ -784,7 +784,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 				return (string) $obj->flow_id;
 			}
 		} else {
-			dol_syslog(__METHOD__." ".$this->db->lasterror(), LOG_ERR);
+			dol_syslog(__METHOD__." Error reading the flow ID.", LOG_ERR);
 		}
 
 		return '';
@@ -1188,7 +1188,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 			return null;
 		}
 		if (!$resql) {
-			dol_syslog(__METHOD__." Synchronization lock not available: ".$this->db->lasterror(), LOG_WARNING);
+			dol_syslog(__METHOD__." Synchronization lock not available.", LOG_WARNING);
 			return null;
 		}
 		$obj = $this->db->fetch_object($resql);
@@ -1336,7 +1336,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 					$results_messages[] = $errormessage;
 					$error_messages[] = $errormessage;
 
-					dol_syslog(__METHOD__ . " Failed to retrieve flows already processed among the list of flows received. ".$db->lasterror(), LOG_DEBUG, 0, "_einvoicing");
+					dol_syslog(__METHOD__ . " Failed to retrieve flows already processed among the list of flows received.", LOG_DEBUG, 0, "_einvoicing");
 					return array('res' => 0, 'messages' => $results_messages, 'errors' => $error_messages);
 				}
 				while ($obj = $db->fetch_object($resql)) {

@@ -12,6 +12,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 }
 
 if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/qontoaccount.trait.php');
+if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/qontotransaction.class.php', 'QontoTransaction');
 
 /**
@@ -62,6 +63,7 @@ class QontoUpdater
 		'cinv' => array(
 			'module' => 'facture', 'table' => 'facture', 'element' => 'facture', 'sign' => 1, 'single' => false,
 			'class' => 'Facture', 'class_file' => '/compta/facture/class/facture.class.php', 'paid_field' => 'paye',
+			'payable_status' => 'STATUS_VALIDATED',
 			'payment_class' => 'Paiement', 'payment_file' => '/compta/paiement/class/paiement.class.php',
 			'payment_table' => 'paiement', 'payment_link_table' => 'paiement_facture', 'payment_link_fk_payment' => 'fk_paiement', 'payment_link_fk_doc' => 'fk_facture',
 			'payment_str' => 'payment', 'bank_label' => '(CustomerInvoicePayment)', 'link_field' => null,
@@ -69,6 +71,7 @@ class QontoUpdater
 		'sinv' => array(
 			'module' => 'fournisseur', 'table' => 'facture_fourn', 'element' => 'facture_fourn', 'sign' => -1, 'single' => false,
 			'class' => 'FactureFournisseur', 'class_file' => '/fourn/class/fournisseur.facture.class.php', 'paid_field' => 'paye',
+			'payable_status' => 'STATUS_VALIDATED',
 			'payment_class' => 'PaiementFourn', 'payment_file' => '/fourn/class/paiementfourn.class.php',
 			'payment_table' => 'paiementfourn', 'payment_link_table' => 'paiementfourn_facturefourn', 'payment_link_fk_payment' => 'fk_paiementfourn', 'payment_link_fk_doc' => 'fk_facturefourn',
 			'payment_str' => 'payment_supplier', 'bank_label' => '(SupplierInvoicePayment)', 'link_field' => null,
@@ -105,11 +108,13 @@ class QontoUpdater
 	 * Sign turning a signed Qonto amount (negative for debits) into the amount imputed on a document of the given type
 	 *
 	 * @param string $type Document type (key of DOC_TYPES)
-	 * @return int 1 or -1, 0 if the type is unknown
+	 * @return int 1 or -1, 0 if the type is unknown or has no valid sign
 	 */
 	public static function docSign(string $type): int
 	{
-		return self::DOC_TYPES[$type]['sign'] ?? 0;
+		$sign = self::DOC_TYPES[$type]['sign'] ?? 0;
+
+		return abs($sign) === 1 ? $sign : 0;
 	}
 
 	/**
@@ -124,12 +129,17 @@ class QontoUpdater
 	 */
 	public static function imputationMatches(string $type, array $amounts_array, array $qonto_trx): bool
 	{
+		$sign = self::docSign($type);
+		if ($sign === 0) {
+			return false;
+		}
+
 		$total_cents = 0;
 		foreach ($amounts_array as $amount) {
 			$total_cents += (int) round(round((float) $amount, 2) * 100);
 		}
 
-		return $total_cents * self::docSign($type) === QontoTransaction::signedAmountCents($qonto_trx);
+		return $total_cents * $sign === QontoTransaction::signedAmountCents($qonto_trx);
 	}
 
     /**
@@ -146,44 +156,36 @@ class QontoUpdater
     }
 
 	/**
-	 * Build the bank statement reference of a Qonto transaction (QONTOSYNC_STATEMENT_FORMAT, max 50 chars)
-	 *
-	 * @param int $settled_at Settlement timestamp of the transaction
-	 * @return string Statement reference
-	 */
-	private function statementRef(int $settled_at): string
-	{
-		$format = getDolGlobalString('QONTOSYNC_STATEMENT_FORMAT') ?: '{Y}-{m}';
-		$raw_ref = preg_replace_callback('/\{([^}]+)\}/', static fn(array $m): string => date($m[1], $settled_at), $format);
-
-		return dol_substr(dol_sanitizeFileName((string) $raw_ref), 0, 50);
-	}
-
-	/**
 	 * Resolve a Qonto transaction: fast track if already fetched, otherwise fetch it from the API by its ID
 	 *
 	 * @param array|string $qonto_data Qonto transaction data (array) OR Qonto transaction ID (string)
-	 * @return array|null Qonto transaction, null if the ID is empty or the transaction cannot be fetched
+	 * @return array|null Qonto transaction, null if the ID is empty, the transaction cannot be fetched or has no ID
 	 */
-	private function resolveTransaction($qonto_data): ?array
+	private function resolveTransaction(array|string $qonto_data): ?array
 	{
 		if (is_array($qonto_data)) {
-			return $qonto_data;
+			$qonto_trx = $qonto_data;
+		} else {
+			$qonto_id = trim($qonto_data);
+			if ($qonto_id === '') {
+				return null;
+			}
+
+			if ($this->api === null) {
+				if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+				$this->api = new QontoApi();
+			}
+
+			$qonto_trx = $this->api->getTransaction($qonto_id);
+			if (empty($qonto_trx)) {
+				dol_syslog(__METHOD__ . ": Cannot fetch Qonto transaction details for ID: " . qontosyncLogValue($qonto_id, 36), LOG_ERR);
+				return null;
+			}
 		}
 
-		$qonto_id = trim($qonto_data);
-		if ($qonto_id === '') {
-			return null;
-		}
-
-		if ($this->api === null) {
-			if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
-			$this->api = new QontoApi();
-		}
-
-		$qonto_trx = $this->api->getTransaction($qonto_id);
-		if (empty($qonto_trx)) {
-			dol_syslog(__METHOD__ . ": Cannot fetch Qonto transaction details for ID: " . $qonto_id, LOG_ERR);
+		// The callers link the transaction by its ID: a transaction without one cannot be recorded
+		if (QontoTransaction::id($qonto_trx) === '') {
+			dol_syslog(__METHOD__ . ": Qonto transaction without ID", LOG_ERR);
 			return null;
 		}
 
@@ -215,7 +217,9 @@ class QontoUpdater
 			return false;
 		}
 
-		return $entity == $conf->entity || in_array((string) $entity, explode(',', getEntity($element)));
+		$entity = (int) $entity;
+
+		return $entity === (int) $conf->entity || in_array($entity, array_map('intval', explode(',', getEntity($element))), true);
 	}
 
 	/**
@@ -257,19 +261,23 @@ class QontoUpdater
 	 * in an allowed entity (Multi-Company security, IDOR)
 	 *
 	 * @param 'cinv'|'sinv'|'vat'|'social'|'salary'|'expense' $type   Document type (key of DOC_TYPES, other than 'bank')
-	 * @param int|string                                      $doc_id Document ID
-	 * @return CommonObject|null Fetched document, null if it is missing or cannot be paid
+	 * @param int                                             $doc_id Document ID
+	 * @return CommonObject|null Fetched document, null if the type has no document class, or if it is missing or cannot be paid
 	 * @phpstan-return ($type is 'cinv' ? Facture : ($type is 'sinv' ? FactureFournisseur : ($type is 'vat' ? Tva
 	 *     : ($type is 'social' ? ChargeSociales : ($type is 'salary' ? Salary : ExpenseReport)))))|null
 	 */
-	private function fetchPayableDoc(string $type, int|string $doc_id): ?CommonObject
+	private function fetchPayableDoc(string $type, int $doc_id): ?CommonObject
 	{
-		$cfg = self::DOC_TYPES[$type];
+		$cfg = self::DOC_TYPES[$type] ?? [];
+		if (!isset($cfg['class'])) {
+			dol_syslog(__METHOD__ . ": Error, the document type has no document class.", LOG_ERR);
+			return null;
+		}
 		$class = $cfg['class'];
 
 		$doc = $this->newDoc($type);
-		if ($doc->fetch((int) $doc_id) <= 0) {
-			dol_syslog(__METHOD__ . ": Error, can not fetch " . $class . " " . $doc_id . ": " . $doc->error, LOG_ERR);
+		if ($doc->fetch($doc_id) <= 0) {
+			dol_syslog(__METHOD__ . ": Error, can not fetch " . $class . " " . $doc_id . ".", LOG_ERR);
 			return null;
 		}
 
@@ -278,7 +286,7 @@ class QontoUpdater
 			return null;
 		}
 
-		if ($doc->{$cfg['paid_field']} == 1) {
+		if ((int) $doc->{$cfg['paid_field']} !== 0) {
 			dol_syslog(__METHOD__ . ": Error, " . $class . " " . $doc_id . " is already marked as paid.", LOG_ERR);
 			return null;
 		}
@@ -319,7 +327,7 @@ class QontoUpdater
 	{
 		$resql = $this->db->query("SELECT qonto_id FROM " . $this->db->prefix() . "bank_extrafields WHERE fk_object = " . (int) $bank_line_id);
 		if (!$resql) {
-			dol_syslog(__METHOD__ . ": Error reading extrafield of bank line " . $bank_line_id . ": " . $this->db->lasterror(), LOG_ERR);
+			dol_syslog(__METHOD__ . ": Error reading extrafield of bank line " . $bank_line_id . ".", LOG_ERR);
 			return false;
 		}
 		$row = $this->db->fetch_object($resql);
@@ -329,13 +337,22 @@ class QontoUpdater
 	}
 
 	/**
-	 * Fetch a bank line and check that it belongs to the current bank account (isAccountAllowed() must be called first)
+	 * Fetch a bank line and check that it belongs to the current bank account, which must be allowed (isAccountAllowed())
 	 *
 	 * @param int $bank_line_id Bank line ID
-	 * @return AccountLine|null Bank line, null if it cannot be fetched or belongs to another account
+	 * @return AccountLine|null Bank line, null if the account is not allowed, or if the line cannot be fetched or belongs to another account
 	 */
 	private function fetchOwnBankLine(int $bank_line_id): ?AccountLine
 	{
+		if ($bank_line_id <= 0) {
+			dol_syslog(__METHOD__ . ": Invalid bank line ID " . $bank_line_id, LOG_ERR);
+			return null;
+		}
+
+		if (!$this->isAccountAllowed()) {
+			return null;
+		}
+
 		if (!class_exists('AccountLine')) require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/account.class.php';
 		$line = new AccountLine($this->db);
 
@@ -370,12 +387,22 @@ class QontoUpdater
 	/**
 	 * Link a Qonto transaction ID to a Dolibarr bank entry
 	 *
+	 * Must be called inside the SQL transaction of the caller (it does not begin, commit or roll back itself: on error
+	 * the caller rolls back). It refuses to run, and returns -1, when no transaction is open. It takes no lock: the "already linked" check is a plain SELECT, which is safe because
+	 * update() locks the target row (FOR UPDATE) before reaching it:
+	 * - type 'bank': the existing bank line is the locked row, so two concurrent calls cannot link it twice;
+	 * - other types: the bank line is created in the same transaction, after the payable document is locked, so
+	 *   no other transaction can reach it before the commit.
+	 * Any new caller must give the same guarantee (lock, or a line it has just created).
+	 * The same Qonto ID on two different bank lines is refused by the database: the extrafield is declared unique in
+	 * modQontosync::init() (addExtraField() with $unique = 1), so the save fails and the method returns -1.
+	 *
 	 * @param int $bank_line_id
 	 * @param string $qonto_id
 	 * @param string $ref_releve
 	 * @return int 1 on success, -1 on error
 	 */
-	private function linkTransaction($bank_line_id, $qonto_id, $ref_releve)
+	private function linkTransaction(int $bank_line_id, string $qonto_id, string $ref_releve)
 	{
 		global $user;
 
@@ -384,7 +411,17 @@ class QontoUpdater
 			return -1;
 		}
 		
-		$bank = $this->fetchOwnBankLine((int) $bank_line_id);
+		// The writes below are only undone by the rollback of the caller
+		if (empty($this->db->transaction_opened)) {
+			dol_syslog(__METHOD__ . ": Must be called inside an SQL transaction", LOG_ERR);
+			return -1;
+		}
+
+		if (!$this->isAccountAllowed()) {
+			return -1;
+		}
+
+		$bank = $this->fetchOwnBankLine($bank_line_id);
 		if ($bank === null) {
 			return -1;
 		}
@@ -396,7 +433,7 @@ class QontoUpdater
 		$bank->fetch_optionals();
 		
 		// Check whether the extrafield row already exists
-		$row = $this->readBankLineExtrafield((int) $bank_line_id);
+		$row = $this->readBankLineExtrafield($bank_line_id);
 		if ($row === false) {
 			return -1;
 		}
@@ -411,7 +448,7 @@ class QontoUpdater
 		// Update existing row or insert new row (never chain insertExtraFields() after an error < 0)
 		$res = $row ? $bank->updateExtraField('qonto_id') : $bank->insertExtraFields();
 		if ($res < 0) {
-			dol_syslog(__METHOD__ . ": Error saving the bank line extrafield (" . $this->db->lasterrno() . "): ".$bank->error, LOG_ERR);
+			dol_syslog(__METHOD__ . ": Error saving the bank line extrafield (" . $this->db->lasterrno() . ").", LOG_ERR);
 			return -1;
 		}
 		
@@ -419,7 +456,7 @@ class QontoUpdater
 		$bank->num_releve = $ref_releve;
 		$res = $bank->update_conciliation($user, null, 1);
 		if ($res < 0) {
-			dol_syslog(__METHOD__ . ": Error updating the bank line statement: ".$bank->error, LOG_ERR);
+			dol_syslog(__METHOD__ . ": Error updating the bank line statement.", LOG_ERR);
 			return -1;
 		}
 	
@@ -432,15 +469,14 @@ class QontoUpdater
 	 * @param int $bank_line_id
 	 * @return int 1 on success, -1 on error
 	 */
-	public function unlinkTransaction($bank_line_id): int
+	public function unlinkTransaction(int $bank_line_id): int
 	{
 		if (empty($bank_line_id)) {
 			dol_syslog(__METHOD__ . ": Error on input parameters", LOG_ERR);
 			return -1;
 		}
 		
-		// Multi-tenant Security (Anti-IDOR)
-		if (!$this->isAccountAllowed() || $this->fetchOwnBankLine((int) $bank_line_id) === null) {
+		if (!$this->isAccountAllowed() || $this->fetchOwnBankLine($bank_line_id) === null) {
 			return -1;
 		}
 
@@ -448,13 +484,13 @@ class QontoUpdater
 
 		// Try to update the specific extrafield
 		// Direct SQL to force NULL and bypass Dolibarr's ORM empty string conversion which breaks UNIQUE constraint
-		$sql = "UPDATE " . $this->db->prefix() . "bank_extrafields SET qonto_id = NULL WHERE fk_object = " . (int) $bank_line_id;
-		if (!$this->db->query($sql)) return $this->rollbackFail(__METHOD__ . ": Error updating the bank line extrafield: " . $this->db->lasterror());
+		$sql = "UPDATE " . $this->db->prefix() . "bank_extrafields SET qonto_id = NULL WHERE fk_object = " . $bank_line_id;
+		if (!$this->db->query($sql)) return $this->rollbackFail(__METHOD__ . ": Error updating the bank line extrafield.");
 		
 		// Direct SQL to reset reconciliation and force num_releve = NULL
 		// Bypasses AccountLine::update_conciliation() which enforces BANK_STATEMENT_REGEX_RULE even when unconciliating ($conciliated = 0)
-		$sql_bank = "UPDATE " . $this->db->prefix() . "bank SET rappro = 0, num_releve = NULL WHERE rowid = " . (int) $bank_line_id . " AND fk_account = " . (int) $this->account->id;
-		if (!$this->db->query($sql_bank)) return $this->rollbackFail(__METHOD__ . ": Error updating the bank line statement: " . $this->db->lasterror());
+		$sql_bank = "UPDATE " . $this->db->prefix() . "bank SET rappro = 0, num_releve = NULL WHERE rowid = " . $bank_line_id . " AND fk_account = " . (int) $this->account->id;
+		if (!$this->db->query($sql_bank)) return $this->rollbackFail(__METHOD__ . ": Error updating the bank line statement.");
 	
 		$this->db->commit();
 		dol_syslog(__METHOD__ . ": bank line " . $bank_line_id . " unlinked", LOG_INFO);
@@ -468,29 +504,27 @@ class QontoUpdater
 	 * @param string       $accountancy_code Accountancy code when accounting module is enabled
 	 * @return int                           Payment ID (> 0) on success, -1 on error
 	 */
-	public function createVariousPayment($qonto_data, string $accountancy_code = '')
+	public function createVariousPayment(array|string $qonto_data, string $accountancy_code = ''): int
 	{
 		global $user;
-
-		if (is_array($qonto_data)) {
-			$qonto_id = trim(QontoTransaction::id($qonto_data));
-		} elseif (is_string($qonto_data)) {
-			$qonto_id = trim($qonto_data);
-		} else {
-			$qonto_id = '';
-		}
-
-		if (empty($qonto_id)) {
-			dol_syslog(__METHOD__ . ": Error on input parameters", LOG_ERR);
-			return -1;
-		}
 
 		if (!$this->isAccountAllowed()) {
 			return -1;
 		}
 
+		$qonto_trx = $this->resolveTransaction($qonto_data);
+		if ($qonto_trx === null) {
+			dol_syslog(__METHOD__ . ": Error on input parameters", LOG_ERR);
+			return -1;
+		}
+
+		// Qonto ID as written in the log (a UUID of 36 characters in the Qonto docs)
+		$log_qonto_id = qontosyncLogValue(QontoTransaction::id($qonto_trx), 36);
+
 		// Check Accounting Module is enabled, accountancy code is required
-		if (isModEnabled('accounting') && empty($accountancy_code)) {
+		if (!isModEnabled('accounting')) {
+			$accountancy_code = '';
+		} elseif (empty($accountancy_code) || $accountancy_code === '-1') {
 			dol_syslog(__METHOD__ . ": Accountancy code is empty", LOG_ERR);
 			return -1;
 		}
@@ -498,20 +532,20 @@ class QontoUpdater
 		if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/qontomatching.class.php', 'QontoMatching');
 		$qontoMatching = new QontoMatching($this->db, $this->account);
 
-		if ($qontoMatching->isLinked($qonto_id, false) !== 0) {
-			dol_syslog(__METHOD__ . ": Transaction ID (".$qonto_id.") already linked.", LOG_WARNING);
+		if ($qontoMatching->isLinked(QontoTransaction::id($qonto_trx), false) !== 0) {
+			dol_syslog(__METHOD__ . ": Transaction ID (" . $log_qonto_id . ") already linked.", LOG_WARNING);
 			return -1;
 		}
 
-		$qonto_trx = $this->resolveTransaction($qonto_data);
-		if ($qonto_trx === null) {
+		if (empty(QontoTransaction::amount($qonto_trx))) {
+			dol_syslog(__METHOD__ . ": Error: Qonto amount is zero or empty.", LOG_ERR);
 			return -1;
 		}
 
 		// Only a settled transaction can be recorded (Qonto sends no settlement date before)
 		$settled_at = QontoTransaction::settledAt($qonto_trx);
 		if ($settled_at === null) {
-			dol_syslog(__METHOD__ . ": Missing or invalid settled_at on Qonto transaction " . QontoTransaction::id($qonto_trx), LOG_ERR);
+			dol_syslog(__METHOD__ . ": Missing or invalid settled_at on Qonto transaction " . $log_qonto_id, LOG_ERR);
 			return -1;
 		}
 
@@ -531,14 +565,14 @@ class QontoUpdater
 
 		$this->db->begin();
 
-		if ($payment->create($user) <= 0) return $this->rollbackFail(__METHOD__ . ": Error creating various payment: " . $payment->error);
+		if ($payment->create($user) <= 0) return $this->rollbackFail(__METHOD__ . ": Error creating various payment.");
 
-		if ($this->linkTransaction($payment->fk_bank, $qonto_id, $this->statementRef($settled_at)) <= 0) {
-			return $this->rollbackFail(__METHOD__ . ": Error linking various payment to Qonto ID: " . $qonto_id);
+		if ($this->linkTransaction($payment->fk_bank, QontoTransaction::id($qonto_trx), qontosyncStatementRef($settled_at)) <= 0) {
+			return $this->rollbackFail(__METHOD__ . ": Error linking various payment to Qonto ID: " . $log_qonto_id);
 		}
 
 		$this->db->commit();
-		dol_syslog(__METHOD__ . ": Various payment created and linked to Qonto ID: " . $qonto_id . " (ID: " . $payment->id . ")", LOG_INFO);
+		dol_syslog(__METHOD__ . ": Various payment created and linked to Qonto ID: " . $log_qonto_id . " (ID: " . $payment->id . ")", LOG_INFO);
 		return (int) $payment->id;
 	}
 
@@ -561,7 +595,7 @@ class QontoUpdater
 
 		$doc_cfg = self::DOC_TYPES[$type] ?? null;
 		if ($doc_cfg === null) {
-			dol_syslog(__METHOD__ . ": Unknown document type " . $type, LOG_ERR);
+			dol_syslog(__METHOD__ . ": Unknown document type " . qontosyncLogValue((string) $type, 20), LOG_ERR);
 			return -1;
 		}
 
@@ -585,6 +619,9 @@ class QontoUpdater
 			return -1;
 		}
 
+		// Qonto ID as written in the log (a UUID of 36 characters in the Qonto docs)
+		$log_qonto_id = qontosyncLogValue(QontoTransaction::id($qonto_trx), 36);
+
 		// Signed Qonto amounts (negative for a debit), the local one only with multicurrency
 		$qonto_amount = QontoTransaction::signedAmount($qonto_trx);
 		if (empty($qonto_amount)) {
@@ -603,14 +640,14 @@ class QontoUpdater
 		
 		// Check if Qonto ID already exists (REALTIME check, explicitly bypass cache)
 		if ($qontoMatching->isLinked(QontoTransaction::id($qonto_trx), false) !== 0) {
-			dol_syslog(__METHOD__ . ": Transaction ID (".QontoTransaction::id($qonto_trx).") already linked.", LOG_WARNING);
+			dol_syslog(__METHOD__ . ": Transaction ID (" . $log_qonto_id . ") already linked.", LOG_WARNING);
 			return -1;
 		}
 
 		// Only a settled transaction can be recorded (Qonto sends no settlement date before)
 		$settled_at = QontoTransaction::settledAt($qonto_trx);
 		if ($settled_at === null) {
-			dol_syslog(__METHOD__ . ": Missing or invalid settled_at on Qonto transaction " . QontoTransaction::id($qonto_trx), LOG_ERR);
+			dol_syslog(__METHOD__ . ": Missing or invalid settled_at on Qonto transaction " . $log_qonto_id, LOG_ERR);
 			return -1;
 		}
 
@@ -632,7 +669,7 @@ class QontoUpdater
 			. " ORDER BY rowid ASC FOR UPDATE";
 		$resql_lock = $this->db->query($sql_lock);
 		if (!$resql_lock || (int) $this->db->num_rows($resql_lock) !== count($lock_ids)) {
-			dol_syslog(__METHOD__ . ": Lock error or missing document on " . $type . " (" . $this->db->lasterrno() . "): " . $this->db->lasterror(), LOG_WARNING);
+			dol_syslog(__METHOD__ . ": Lock error or missing document on " . $type . " (" . $this->db->lasterrno() . ").", LOG_WARNING);
 			if ($resql_lock) $this->db->free($resql_lock);
 			return $this->rollbackFail();
 		}
@@ -661,15 +698,15 @@ class QontoUpdater
 				$row = $this->readBankLineExtrafield((int) $doc_id);
 				if ($row === false) return $this->rollbackFail();
 				if (trim((string) ($row->qonto_id ?? '')) !== '') {
-					return $this->rollbackFail(__METHOD__ . ": Bank line " . $doc_id . " is already linked to Qonto transaction.", LOG_WARNING);
+					return $this->rollbackFail(__METHOD__ . ": Bank line " . (int) $doc_id . " is already linked to Qonto transaction.", LOG_WARNING);
 				}
 
 				$line->datev = $settled_at;
 				$line->dateo = QontoTransaction::emittedAt($qonto_trx);
-				if ($line->update($user) < 0) return $this->rollbackFail(__METHOD__ . ": Error updating bank line dates: " . $line->error);
+				if ($line->update($user) < 0) return $this->rollbackFail(__METHOD__ . ": Error updating bank line dates.");
 
 				// Link directly to the existing bank line (no payment creation)
-				if ($this->linkTransaction($doc_id, QontoTransaction::id($qonto_trx), $this->statementRef($settled_at)) < 0) {
+				if ($this->linkTransaction($doc_id, QontoTransaction::id($qonto_trx), qontosyncStatementRef($settled_at)) < 0) {
 					return $this->rollbackFail(__METHOD__ . ": Error, can not link the transaction");
 				}
 				break;
@@ -718,7 +755,7 @@ class QontoUpdater
 
 				// Loop through amounts_array to validate and collect payment data
 				foreach ($amounts_array as $doc_id => $amount) {
-					$invoice = $this->fetchPayableDoc($type, $doc_id);
+					$invoice = $this->fetchPayableDoc($type, (int) $doc_id);
 					if ($invoice === null) return $this->rollbackFail();
 
 					// Retrieve thirdparty info for the first document to populate the bank line
@@ -786,7 +823,7 @@ class QontoUpdater
 			case 'social':
 			case 'salary':
 			case 'expense':
-				$doc = $this->fetchPayableDoc($type, $doc_id);
+				$doc = $this->fetchPayableDoc($type, (int) $doc_id);
 				if ($doc === null) return $this->rollbackFail();
 
 				$credit_field = $doc_cfg['credit_field'] ?? null; // A credit (e.g. VAT credit) is paid with a negative amount
@@ -833,7 +870,7 @@ class QontoUpdater
 			}
 
 			// Dolibarr payment creation (arg 1 = auto close document)
-			if ($payment->create($user, $autoclose) <= 0) return $this->rollbackFail(__METHOD__ . ": Error creating the payment: " . $payment->error);
+			if ($payment->create($user, $autoclose) <= 0) return $this->rollbackFail(__METHOD__ . ": Error creating the payment.");
 
 			// Push the newly created payment into the bank entries (AccountLine)
 			$bank_line = $payment->addPaymentToBank(
@@ -850,7 +887,7 @@ class QontoUpdater
 				$payment->fetch($payment->id);
 				$bank_line = $payment->fk_bank;
 			}
-			if ($bank_line <= 0) return $this->rollbackFail(__METHOD__ . ": Error pushing payment to the bank: " . $payment->error);
+			if ($bank_line <= 0) return $this->rollbackFail(__METHOD__ . ": Error pushing payment to the bank.");
 
 			// Update the created bank line with the Qonto information and link it
 			$line = $this->fetchOwnBankLine((int) $bank_line);
@@ -859,9 +896,9 @@ class QontoUpdater
 			// The label stays the one given to addPaymentToBank()
 			$line->datev = $settled_at;
 			$line->dateo = QontoTransaction::emittedAt($qonto_trx);
-			if ($line->update($user) <= 0) return $this->rollbackFail(__METHOD__ . ": Error updating bank line: " . $line->error);
+			if ($line->update($user) <= 0) return $this->rollbackFail(__METHOD__ . ": Error updating bank line.");
 
-			if ($this->linkTransaction($bank_line, QontoTransaction::id($qonto_trx), $this->statementRef($settled_at)) < 0) return $this->rollbackFail();
+			if ($this->linkTransaction($bank_line, QontoTransaction::id($qonto_trx), qontosyncStatementRef($settled_at)) < 0) return $this->rollbackFail();
 
 			// Expense payment: Dolibarr doesn't close it automatically, so we do it manually.
 			if ($type === 'expense') {
@@ -914,7 +951,7 @@ class QontoUpdater
 
 		// Finalize the transaction
 		$this->db->commit();
-		dol_syslog(__METHOD__ . ": Transaction Qonto ID (".QontoTransaction::id($qonto_trx).") matched successfully.", LOG_INFO);
+		dol_syslog(__METHOD__ . ": Transaction Qonto ID (" . $log_qonto_id . ") matched successfully.", LOG_INFO);
 		return 1;
 	}
 }
