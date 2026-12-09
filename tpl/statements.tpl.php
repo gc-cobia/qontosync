@@ -69,8 +69,9 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     </div>
 </div>
 
-<!-- Translation dictionary for JS template rendering -->
-<div id="qonto-statements-translations" style="display:none;" 
+<!-- Translation dictionary for JS template rendering, and router URL of the shared engine (js/core.js) -->
+<div id="qontosync-js-translations" style="display:none;"
+     data-router-url="<?php print dol_escape_htmltag(dol_buildpath('/qontosync/ajax/router.php', 1)); ?>"
      data-open="<?php print dol_escape_htmltag($langs->trans('OpenVerb')); ?>" 
      data-available="<?php print dol_escape_htmltag($langs->trans('Available')); ?>" 
      data-not-available="<?php print dol_escape_htmltag($langs->trans('NotAvailable')); ?>"

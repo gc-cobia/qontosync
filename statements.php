@@ -23,7 +23,8 @@ if (!function_exists('qontosyncVersionedAssets')) dol_include_once('/qontosync/l
 
 // Load javascript files
 $arrayofjs = qontosyncVersionedAssets(array(
-    '/qontosync/js/statements.js'
+    '/qontosync/js/core.js',
+    '/qontosync/js/statements/statements.js'
 ));
 
 llxHeader(qontosyncCssHeadTag(), $langs->trans("QontoSync").' - '.$langs->trans("AccountStatements"), '', '', 0, 0, $arrayofjs);

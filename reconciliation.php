@@ -23,11 +23,15 @@ if (!function_exists('qontosyncVersionedAssets')) dol_include_once('/qontosync/l
 
 // Load javascript files
 $arrayofjs = qontosyncVersionedAssets(array(
-    '/qontosync/js/reconciliation.js',
-    '/qontosync/js/hamburger.js',
-    '/qontosync/js/batch_matching.js',
-    '/qontosync/js/advanced_matching.js',
-    '/qontosync/js/fifo.js'
+    '/qontosync/js/core.js',
+    '/qontosync/js/reconciliation/transactions_table.js',
+    '/qontosync/js/reconciliation/hamburger.js',
+    '/qontosync/js/reconciliation/actions/batch_matching.js',
+    '/qontosync/js/reconciliation/advanced/modal.js',
+    '/qontosync/js/reconciliation/actions/various_payment.js',
+    '/qontosync/js/reconciliation/actions/unlink.js',
+    '/qontosync/js/reconciliation/advanced/rows.js',
+    '/qontosync/js/reconciliation/advanced/imputation.js'
 ));
 
 llxHeader(qontosyncCssHeadTag(), $langs->trans("QontoSync").' - '.$langs->trans("Conciliation"), '', '', 0, 0, $arrayofjs);

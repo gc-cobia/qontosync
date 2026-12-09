@@ -1,6 +1,6 @@
 /*
  * QontoSync dolibarr module 
- * @file       js/statements.js
+ * @file       js/statements/statements.js
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
@@ -10,48 +10,14 @@ $(document).ready(function () {
     const searchForm = $('#qontosync_search_form');
 
     // ==========================================
-    // CONTROLER ENGINE
+    // SHARED ENGINE (core.js)
     // ==========================================
 
-    const routerUrl = 'ajax/router.php';
-
-    async function apiCall(action, data = {}) {
-        const tokenVal = $('input[name="token"]').val() || '';
-
-        const payload = {
-            token: tokenVal,
-            controller: 'statements',
-            action: action,
-            data: data
-        };
-
-        const response = await fetch(routerUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify(payload)
-        });
-
-        if (response.status === 401 || response.status === 403) {
-            // The router answers SESSION_EXPIRED, INVALID_TOKEN or PERMISSION_DENIED: show its translation
-            const denied = await response.json().catch(() => null);
-            throw new Error(translateError(denied?.error || 'PERMISSION_DENIED'));
-        }
-
-        const result = await response.json().catch(() => null);
-
-        if (!result) {
-            throw new Error('HTTP ' + response.status + ' ' + response.statusText);
-        }
-
-        if (!response.ok && !result.error) {
-            throw new Error('HTTP ' + response.status + ' ' + response.statusText);
-        }
-
-        return result;
-    }
+    const apiCall = (action, data) => QontoSync.apiCall('statements', action, data);
+    const translateError = QontoSync.translateError;
+    const showNotification = QontoSync.showNotification;
+    const displaySpinner = (message) => QontoSync.displaySpinner(container, message);
+    const displayAlert = (type, message) => QontoSync.displayAlert(container, type, message);
 
     // ==========================================
     // ASYNC FETCH FUNCTIONS
@@ -105,7 +71,7 @@ $(document).ready(function () {
             if (data.error) {
                 showNotification(data.error, 'error');
             } else if (data.error_count > 0) {
-                const translationsElem = document.getElementById('qonto-statements-translations');
+                const translationsElem = document.getElementById('qontosync-js-translations');
                 const batchPattern = translationsElem?.dataset.successSyncBatch || 'Synchronization completed: %s statement(s) downloaded, %s failed.';
                 const successCount = (data.success_count !== undefined) ? data.success_count : 0;
                 const errorCount = (data.error_count !== undefined) ? data.error_count : 0;
@@ -118,7 +84,7 @@ $(document).ready(function () {
                 showNotification(msg, 'warning');
                 loadStatements();
             } else {
-                const translationsElem = document.getElementById('qonto-statements-translations');
+                const translationsElem = document.getElementById('qontosync-js-translations');
                 const msg = translationsElem?.dataset.successSync || 'Bank statements successfully synchronized.';
                 showNotification(msg, 'success');
                 loadStatements();
@@ -137,77 +103,13 @@ $(document).ready(function () {
     const langSearching = searchForm.data('lang-searching') || 'Searching...';
 
     // ==========================================
-    // HELPER FUNCTIONS FOR DOM RENDERING
-    // ==========================================
-
-    function displaySpinner(message) {
-        const tpl = document.getElementById('tpl-spinner');
-        if (!tpl) return;
-        const clone = tpl.content.cloneNode(true);
-        const textSpan = clone.querySelector('.qonto-spinner-text');
-        if (textSpan) {
-            textSpan.textContent = message;
-        }
-        container.empty().append(clone);
-    }
-
-    function displayAlert(type, message) {
-        const tpl = document.getElementById('tpl-alert-box');
-        if (!tpl) return;
-        const clone = tpl.content.cloneNode(true);
-        const box = clone.querySelector('.qonto-alert-box');
-        if (box) {
-            box.classList.add(type);
-        }
-        const textSpan = clone.querySelector('.qonto-alert-text');
-        if (textSpan) {
-            textSpan.textContent = translateError(message);
-        }
-        container.empty().append(clone);
-    }
-
-    function translateError(errorCode) {
-        if (!errorCode || typeof errorCode !== 'string') return errorCode || '';
-        const translationsElem = document.getElementById('qonto-statements-translations');
-        if (translationsElem) {
-            // e.g. NO_BANK_SELECTED -> errorNoBankSelected
-            const parts = errorCode.toLowerCase().split('_');
-            const camelKey = 'error' + parts.map(function (w) {
-                return w.charAt(0).toUpperCase() + w.slice(1);
-            }).join('');
-            if (translationsElem.dataset?.[camelKey]) {
-                return translationsElem.dataset[camelKey];
-            }
-        }
-        return errorCode;
-    }
-
-    function showNotification(message, type) {
-        if (!message) return;
-
-        const displayMsg = (type === 'errors' || type === 'error' || type === 'warnings' || type === 'warning') ? translateError(message) : message;
-
-        // Mapping PHP (Dolibarr) types to JS (jnotify)
-        let jnType = 'success'; // Default
-        if (type === 'warnings' || type === 'warning') jnType = 'warning';
-        if (type === 'errors' || type === 'error') jnType = 'error';
-
-        if (typeof $.jnotify === 'function') {
-            $.jnotify(displayMsg, jnType);
-        } else {
-            // Native Dolibarr notifications fallback 
-            alert(displayMsg);
-        }
-    }
-
-    // ==========================================
     // CLIENT-SIDE RENDERING ENGINE
     // ==========================================
 
     function renderStatements(data) {
         const tplTable = document.getElementById('tpl-statements-table');
         const tplRow = document.getElementById('tpl-statement-row');
-        const translationsElem = document.getElementById('qonto-statements-translations');
+        const translationsElem = document.getElementById('qontosync-js-translations');
 
         if (!tplTable || !tplRow) return;
 

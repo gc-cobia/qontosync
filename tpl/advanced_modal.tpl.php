@@ -16,7 +16,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 <template id="tpl-advanced-wrapper">
 <div id="qontosync_advanced_wrapper" class="fiche" style="padding: 15px; display: flex; flex-direction: column; gap: 15px;">
 
-    <!-- Initial Loader, filled from the Template Spinner / Loader by reconciliation.js -->
+    <!-- Initial Loader, filled from the Template Spinner / Loader by advanced/modal.js -->
     <div id="advanced_modal_loader"></div>
 
     <!-- Error Container -->
@@ -159,14 +159,14 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 
         <?php if ($user->hasRight('qontosync', 'reconciliation', 'link')): ?>
         <?php
-        // Same separators as price(), so the live totals (fifo.js) read like the amounts of the table
+        // Same separators as price(), so the live totals (advanced/imputation.js) read like the amounts of the table
         $sepDecimal = $langs->transnoentitiesnoconv('SeparatorDecimal');
         $sepThousand = $langs->transnoentitiesnoconv('SeparatorThousand');
         $sepDecimal = ($sepDecimal !== 'SeparatorDecimal') ? $sepDecimal : ',';
         $sepThousand = ($sepThousand !== 'SeparatorThousand') ? $sepThousand : ' ';
         $sepThousand = ($sepThousand === 'None') ? '' : (($sepThousand === 'Space') ? ' ' : $sepThousand);
         ?>
-        <!-- Sticky footer: live imputation summary (fifo.js) and validation. Outside the form: reconciliation.js moves it
+        <!-- Sticky footer: live imputation summary (advanced/imputation.js) and validation. Outside the form: advanced/modal.js moves it
              to the end of the dialog content, so it can stick to the bottom whatever the height of the content above.
              The button submits the form through its form attribute. -->
         <div class="qontosync-modal-footer">
@@ -189,7 +189,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
                 <input type="submit" form="form_advanced_matching" class="button button-save qontosync-btn-full" value="<?php print $langs->trans("Validate"); ?>">
             </div>
 
-            <!-- Internal Loader during submission, filled from the Template Spinner / Loader by reconciliation.js -->
+            <!-- Internal Loader during submission, filled from the Template Spinner / Loader by advanced/modal.js -->
             <div id="advanced_match_loader" style="display: none;"></div>
         </div>
         <?php endif; ?>

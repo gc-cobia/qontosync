@@ -1,19 +1,22 @@
 /*
- * QontoSync dolibarr module 
- * @file       js/fifo.js
+ * QontoSync dolibarr module
+ * @file       js/reconciliation/advanced/imputation.js
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
 
+// Amounts to impute in the advanced modal of the reconciliation page: reading of the typed amounts, auto-fill of
+// the checked documents in the order they are checked, and live imputation summary of the footer.
+
 // Reads an amount typed in the advanced modal, whatever the user's habits: "1 234,56", "1.234,56", "1,234.56", "1'234.56", "12,5 €"...
-// Also used by reconciliation.js to send the amounts as read here, so PHP gets the same numbers as the totals shown.
+// Also used by advanced/modal.js to send the amounts as read here, so PHP gets the same numbers as the totals shown.
 // - Everything but digits, ".", "," and "-" is ignored (spaces, apostrophes, currency).
 // - With both "." and ",", the last one is the decimal separator.
 // - A repeated separator ("1.234.567"), or a single one followed by exactly 3 digits after a 1 to 3 digit integer part
 //   not starting with 0 ("1.234", "12,345"), separates thousands: an amount has 2 decimals at most.
 // - Otherwise it is the decimal separator ("12,5", "0,285").
 // A number (e.g. a remaining amount read by jQuery .data()) is returned as is: these rules are for typed text only.
-window.qontosyncParseAmount = function (val) {
+QontoSync.parseAmount = function (val) {
     if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
     let str = String(val ?? '').replace(/[^\d.,-]/g, '');
     const negative = str.startsWith('-');
@@ -38,7 +41,7 @@ window.qontosyncParseAmount = function (val) {
 
 $(document).ready(function () {
 
-    const getAmount = window.qontosyncParseAmount;
+    const getAmount = QontoSync.parseAmount;
 
     // 1. AUTO-FILL WHEN CHECKING THE BOX
     $(document).on("change", ".check_link_doc", function () {
@@ -46,8 +49,8 @@ $(document).ready(function () {
         const modalForm = $(this).closest("form");
 
         if ($(this).is(":checked")) {
-            // Total to impute, signed like the amounts of the checked documents' type (see qontosyncImputationTargetCents)
-            const target = window.qontosyncImputationTargetCents(modalForm) / 100;
+            // Total to impute, signed like the amounts of the checked documents' type (see QontoSync.imputationTargetCents)
+            const target = QontoSync.imputationTargetCents(modalForm) / 100;
             // Direction of the target: +1 when the documents paid are positive (invoices), -1 for a refund (credit notes)
             const dir = target < 0 ? -1 : 1;
 
@@ -136,23 +139,23 @@ $(document).ready(function () {
     // 4. LIVE IMPUTATION SUMMARY (sticky footer of the advanced modal)
     // Bound after 1. to 3., so it reads the amounts once auto-filled or reformatted
     $(document).on("change", ".check_link_doc", function () {
-        window.qontosyncUpdateImputationSummary($(this).closest("form"));
+        QontoSync.updateImputationSummary($(this).closest("form"));
     });
     $(document).on("input change", ".amount_input", function () {
-        window.qontosyncUpdateImputationSummary($(this).closest("form"));
+        QontoSync.updateImputationSummary($(this).closest("form"));
     });
 
 });
 
 // Signed transaction amount in cents (#qonto_trx_amount, negative for a debit)
-window.qontosyncTrxSignedCents = function (form) {
+QontoSync.trxSignedCents = function (form) {
     // Machine-formatted by PHP ("-1234.5"), not typed: read as is
     return Math.round((parseFloat($(form).find("#qonto_trx_amount").val()) || 0) * 100);
 };
 
 // Sign of the checked documents' type (data-sign, QontoUpdater::docSign()), turning the signed transaction amount into
 // the total to impute on them and back: all checked documents share one type. 0 when none is checked.
-window.qontosyncCheckedDocSign = function (form) {
+QontoSync.checkedDocSign = function (form) {
     const sign = parseInt($(form).find(".check_link_doc:checked").first().attr("data-sign"), 10);
     return (sign === 1 || sign === -1) ? sign : 0;
 };
@@ -161,26 +164,26 @@ window.qontosyncCheckedDocSign = function (form) {
 // transaction amount times the sign of the documents' type. A debit of 100 pays supplier invoices for +100 (sign -1),
 // but refunds customer credit notes for -100 (sign +1); a credit of 100 pays customer invoices for +100, but a
 // supplier refund is -100. With none checked, the absolute amount (the usual case of paid invoices).
-window.qontosyncImputationTargetCents = function (form) {
-    const signedCents = window.qontosyncTrxSignedCents(form);
-    const sign = window.qontosyncCheckedDocSign(form);
+QontoSync.imputationTargetCents = function (form) {
+    const signedCents = QontoSync.trxSignedCents(form);
+    const sign = QontoSync.checkedDocSign(form);
     return sign ? signedCents * sign : Math.abs(signedCents);
 };
 
 // Format an amount with the separators of price() given by the template (data-dec, data-thousand), e.g. "1 234,50"
-function qontosyncFormatAmount(amount, dec, thousand) {
+QontoSync.formatAmount = function (amount, dec, thousand) {
     const [intPart, decPart] = Math.abs(amount).toFixed(2).split(".");
     const sign = Math.round(amount * 100) < 0 ? "-" : "";
     return sign + intPart.replace(/\B(?=(\d{3})+(?!\d))/g, thousand) + dec + decPart;
-}
+};
 
 // Refresh the imputation summary of the advanced modal form: transaction amount, total imputed on the checked
 // documents and what remains, all with the sign of the transaction. The server only accepts a total equal to the
 // transaction amount (QontoUpdater::imputationMatches()), so compared in integer cents like it, and the Validate button
 // stays disabled until then.
-// Also called by reconciliation.js once the form is rendered.
-window.qontosyncUpdateImputationSummary = function (form) {
-    // The footer (summary and button) sits outside the form, at the end of the dialog content (reconciliation.js)
+// Also called by advanced/modal.js once the form is rendered.
+QontoSync.updateImputationSummary = function (form) {
+    // The footer (summary and button) sits outside the form, at the end of the dialog content (advanced/modal.js)
     const footer = $(form).closest(".ui-dialog-content").find(".qontosync-modal-footer");
     const summary = footer.find(".qontosync-imputation-summary");
     if (!summary.length) return;
@@ -189,18 +192,18 @@ window.qontosyncUpdateImputationSummary = function (form) {
     const dec = summary.attr("data-dec") ?? ",";
     const thousand = summary.attr("data-thousand") ?? " ";
     const currency = summary.attr("data-currency") || "";
-    const format = (cents) => qontosyncFormatAmount(cents / 100, dec, thousand) + (currency ? " " + currency : "");
+    const format = (cents) => QontoSync.formatAmount(cents / 100, dec, thousand) + (currency ? " " + currency : "");
 
     // Shown with the sign of the transaction, like the header of the modal (negative for a debit): the amounts typed
     // on the documents (+ invoice, - credit note) are turned into the bank movement they stand for, e.g. 35.67 typed
     // on a supplier invoice counts -35.67 on a debit. Same check as QontoUpdater::imputationMatches(): balanced when
     // the typed total times the documents' sign equals the signed transaction amount.
-    const totalCents = window.qontosyncTrxSignedCents(form);
-    const docSign = window.qontosyncCheckedDocSign(form);
+    const totalCents = QontoSync.trxSignedCents(form);
+    const docSign = QontoSync.checkedDocSign(form);
     let typedCents = 0;
     $(form).find(".check_link_doc:checked").each(function () {
         const val = $(this).closest("tr").find(".amount_input").val();
-        typedCents += Math.round(window.qontosyncParseAmount(val) * 100);
+        typedCents += Math.round(QontoSync.parseAmount(val) * 100);
     });
     const imputedCents = typedCents * docSign;
     const remainCents = totalCents - imputedCents;

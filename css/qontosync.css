@@ -32,7 +32,7 @@
 }
 
 /* Modal footer: stays at the bottom of the scrolling dialog content (advanced modal), whatever the scroll.
-   Direct child of that content (reconciliation.js), so it can stick whatever the height of the content above;
+   Direct child of that content (advanced/modal.js), so it can stick whatever the height of the content above;
    the side margins line it up with the padding of #qontosync_advanced_wrapper, which adds 15px above it */
 .qontosync-modal-footer {
     position: sticky;
@@ -51,13 +51,13 @@
     gap: 16px 32px;
 }
 
-/* Scrolling content of the advanced modal (reconciliation.js): no bottom padding, so the sticky footer
+/* Scrolling content of the advanced modal (advanced/modal.js): no bottom padding, so the sticky footer
    sits flush with the dialog edge instead of letting the rows show below it */
 #qonto-advanced-dialog {
     padding-bottom: 0;
 }
 
-/* Live imputation summary (fifo.js) */
+/* Live imputation summary (advanced/imputation.js) */
 .qontosync-imputation-summary {
     display: flex;
     flex-wrap: wrap;
@@ -117,7 +117,7 @@
     box-shadow: 0 6px 20px rgba(116, 93, 163, 0.5);
 }
 
-/* Disabled until the transaction is fully imputed (advanced modal, fifo.js) */
+/* Disabled until the transaction is fully imputed (advanced modal, advanced/imputation.js) */
 .qontosync-btn-full:disabled,
 .qontosync-btn-full:disabled:hover {
     cursor: not-allowed;

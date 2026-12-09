@@ -738,7 +738,7 @@ class ReconciliationController
             }
 
             // Sign turning the signed transaction amount into the total to impute on each document type, as checked
-            // by QontoUpdater::imputationMatches(): the advanced modal (fifo.js) aims at the same total, e.g. -100 on
+            // by QontoUpdater::imputationMatches(): the advanced modal (advanced/imputation.js) aims at the same total, e.g. -100 on
             // customer credit notes refunded by a debit of 100, but +100 on supplier invoices paid by the same debit
             if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/qontoupdater.class.php', 'QontoUpdater');
             foreach ($suggested as $type => $docs) {

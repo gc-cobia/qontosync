@@ -1,0 +1,184 @@
+/*
+ * QontoSync dolibarr module
+ * @file       js/core.js
+ * @author     Gaëtan COURTOIS
+ * @license    GPLv3
+ */
+
+// Engine shared by the pages of the module: AJAX calls to the router, error translations, notifications,
+// spinner and alert box. Load it before the scripts of the page ($arrayofjs), which use window.QontoSync.
+//
+// Each page using it provides, in its template:
+// - <div id="qontosync-js-translations"> with data-router-url (dol_buildpath() of ajax/router.php) and one
+//   data-error-* attribute per error code the page can receive, translated (see translateError());
+// - the <template> tpl-spinner and tpl-alert-box, for displaySpinner() and displayAlert().
+window.QontoSync = window.QontoSync || {};
+
+(function (QontoSync) {
+
+    // Hidden element holding the translations of the page and the router URL
+    const TRANSLATIONS_ID = 'qontosync-js-translations';
+
+    // Call an action of a controller through ajax/router.php; returns the decoded JSON answer.
+    // Throws an Error (translated message) on a refused session, token or permission, or on an unreadable answer.
+    QontoSync.apiCall = async function (controller, action, data = {}) {
+        const routerUrl = document.getElementById(TRANSLATIONS_ID)?.dataset.routerUrl;
+        if (!routerUrl) {
+            throw new Error('#' + TRANSLATIONS_ID + ' has no data-router-url');
+        }
+
+        const tokenVal = $('input[name="token"]').val() || '';
+
+        const payload = {
+            token: tokenVal,
+            controller: controller,
+            action: action,
+            data: data
+        };
+
+        const response = await fetch(routerUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            // The router answers SESSION_EXPIRED, INVALID_TOKEN or PERMISSION_DENIED: show its translation
+            const denied = await response.json().catch(() => null);
+            throw new Error(QontoSync.translateError(denied?.error || 'PERMISSION_DENIED'));
+        }
+
+        const result = await response.json().catch(() => null);
+
+        if (!result) {
+            throw new Error('HTTP ' + response.status + ' ' + response.statusText);
+        }
+
+        if (!response.ok && !result.error) {
+            throw new Error('HTTP ' + response.status + ' ' + response.statusText);
+        }
+
+        return result;
+    };
+
+    // Translation of an error code from the data-error-* attributes of #qontosync-js-translations,
+    // e.g. FAILED_TO_CREATE_PAYMENT -> data-error-failed-to-create-payment. The code itself when not translated.
+    QontoSync.translateError = function (errorCode) {
+        if (!errorCode || typeof errorCode !== 'string') return errorCode || '';
+        const translationsElem = document.getElementById(TRANSLATIONS_ID);
+        if (translationsElem) {
+            // e.g. FAILED_TO_CREATE_PAYMENT -> errorFailedToCreatePayment
+            const parts = errorCode.toLowerCase().split('_');
+            const camelKey = 'error' + parts.map(function (w) {
+                return w.charAt(0).toUpperCase() + w.slice(1);
+            }).join('');
+            if (translationsElem.dataset?.[camelKey]) {
+                return translationsElem.dataset[camelKey];
+            }
+        }
+        return errorCode;
+    };
+
+    // Notification (jnotify) of a message; error and warning messages are taken as error codes to translate
+    QontoSync.showNotification = function (message, type) {
+        if (!message) return;
+
+        const displayMsg = (type === 'errors' || type === 'error' || type === 'warnings' || type === 'warning') ? QontoSync.translateError(message) : message;
+
+        // Mapping PHP (Dolibarr) types to JS (jnotify)
+        let jnType = 'success'; // Default
+        if (type === 'warnings' || type === 'warning') jnType = 'warning';
+        if (type === 'errors' || type === 'error') jnType = 'error';
+
+        if (typeof $.jnotify === 'function') {
+            $.jnotify(displayMsg, jnType);
+        } else {
+            // Native Dolibarr notifications fallback
+            alert(displayMsg);
+        }
+    };
+
+    // Show the Template Spinner / Loader with its message in target, replacing its content.
+    // compact: smaller icon and padding, for a loader inside a form (see .qonto-loading-compact in qontosync.css)
+    QontoSync.displaySpinner = function (target, message, compact = false) {
+        const tpl = document.getElementById('tpl-spinner');
+        if (!tpl) return;
+        const clone = tpl.content.cloneNode(true);
+        const textSpan = clone.querySelector('.qonto-spinner-text');
+        if (textSpan) {
+            textSpan.textContent = message;
+        }
+        const loadingBox = clone.querySelector('.qonto-loading-container');
+        if (compact && loadingBox) {
+            loadingBox.classList.add('qonto-loading-compact');
+        }
+        $(target).empty().append(clone);
+    };
+
+    // Show the Template Alert Box (type: CSS class of the box, e.g. 'error') with its message in target,
+    // replacing its content. The message is shown as is: translate error codes before.
+    QontoSync.displayAlert = function (target, type, message) {
+        const tpl = document.getElementById('tpl-alert-box');
+        if (!tpl) return;
+        const clone = tpl.content.cloneNode(true);
+        const box = clone.querySelector('.qonto-alert-box');
+        if (box) {
+            box.classList.add(type);
+        }
+        const textSpan = clone.querySelector('.qonto-alert-text');
+        if (textSpan) {
+            textSpan.textContent = message;
+        }
+        $(target).empty().append(clone);
+    };
+
+    // Width of the action dialogs, the same for all of them (95% of the window on a small screen)
+    const ACTION_DIALOG_MAX_WIDTH = 550;
+
+    // Open the action dialog $dialog (a hidden element of the template, with its title and its Yes/No labels in
+    // data-yes and data-no). No closes it; Yes runs onConfirm(close), which closes the dialog by calling close()
+    // when it is ready, e.g. not if a check fails and the user must correct the form.
+    QontoSync.confirmDialog = function ($dialog, onConfirm) {
+        const textYes = $dialog.data('yes') || 'Yes';
+        const textNo = $dialog.data('no') || 'No';
+
+        $dialog.dialog({
+            resizable: false,
+            height: 'auto',
+            width: Math.min($(window).width() * 0.95, ACTION_DIALOG_MAX_WIDTH),
+            modal: true,
+            buttons: [
+                {
+                    text: textYes,
+                    click: function () {
+                        const $thisDialog = $(this);
+                        return onConfirm(function () {
+                            $thisDialog.dialog('close');
+                        });
+                    }
+                },
+                {
+                    text: textNo,
+                    click: function () {
+                        $(this).dialog('close');
+                    }
+                }
+            ]
+        });
+    };
+
+    // Escape a text to insert it into HTML
+    QontoSync.escapeHtml = function (str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    };
+
+})(window.QontoSync);

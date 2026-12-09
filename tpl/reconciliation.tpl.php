@@ -118,8 +118,9 @@ $has_dark_color  = colorValidateHex($badge_color_dark);
 </style>
 <?php endif; ?>
 
-<!-- Translation dictionary for JS template rendering -->
-<div id="qonto-js-translations" style="display: none;"
+<!-- Translation dictionary for JS template rendering, and router URL of the shared engine (js/core.js) -->
+<div id="qontosync-js-translations" style="display: none;"
+     data-router-url="<?php print dol_escape_htmltag(dol_buildpath('/qontosync/ajax/router.php', 1)); ?>"
      data-optgroup-bank="<?php print dol_escape_htmltag($langs->trans('BankTransactions')); ?>"
      data-optgroup-cinv="<?php print dol_escape_htmltag($langs->trans('CustomersInvoices')); ?>"
      data-optgroup-sinv="<?php print dol_escape_htmltag($langs->trans('SupplierInvoices')); ?>"

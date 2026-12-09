@@ -1,10 +1,13 @@
 /*
- * QontoSync dolibarr module 
- * @file       js/advanced_matching.js
+ * QontoSync dolibarr module
+ * @file       js/reconciliation/advanced/rows.js
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
 
+// Document rows of the advanced modal: enables the amount of a checked row, locks the rows that cannot be paid
+// with it (another type or third party, or any other row for a one-to-one type), checks a row on a click anywhere
+// on it, and filters the rows with the search field.
 $(document).ready(function () {
     // Event delegation is required because the modal content is loaded via AJAX
     $(document).on("change", ".check_link_doc", function () {

@@ -6,8 +6,9 @@
   "formatter": { "enabled": false },
   "assist": { "enabled": false },
   "javascript": {
-    // jQuery est chargé par Dolibarr sur toutes les pages, avant les scripts du module
-    "globals": ["$", "jQuery"]
+    // jQuery est chargé par Dolibarr sur toutes les pages, avant les scripts du module ;
+    // QontoSync est le moteur commun du module (js/core.js), chargé avant les scripts de la page
+    "globals": ["$", "jQuery", "QontoSync"]
   },
   "linter": {
     "enabled": true,
