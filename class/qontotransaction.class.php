@@ -102,16 +102,15 @@ final class QontoTransaction
      */
     public static function amount(array $trx): float
     {
-        return self::unsignedAmount($trx, 'amount');
+        return (float) self::str($trx['amount'] ?? null);
     }
 
     /**
      * Get the amount in cents, without sign (`amount_cents`).
      *
      * For a 12.50 debit, returns 1250. Exact, unlike a float amount: use it to
-     * add up or compare amounts. When `amount_cents` is missing (e.g. in the
-     * minimal payload signed for the reconciliation page), it is computed from
-     * `amount`, rounded to the cent.
+     * add up or compare amounts. When `amount_cents` is missing, it is computed
+     * from `amount`, rounded to the cent.
      *
      * @param  array<string, mixed> $trx Qonto transaction
      * @return int                       Amount in cents of the account currency, always >= 0
@@ -138,7 +137,7 @@ final class QontoTransaction
      */
     public static function signedAmount(array $trx): float
     {
-        $amount = self::unsignedAmount($trx, 'amount');
+        $amount = self::amount($trx);
         return self::isDebit($trx) ? -$amount : $amount;
     }
 
@@ -158,6 +157,43 @@ final class QontoTransaction
     }
 
     /**
+     * Get the amount in the currency of the operation, without sign, as Qonto sends it (`local_amount`).
+     *
+     * The "local" amount is in the currency the payment was made in
+     * (`local_currency`): for a 100 USD card payment on a EUR account,
+     * amount() gives the EUR amount and this one 100. When the operation
+     * is in the account currency, both are equal. Used for multicurrency.
+     *
+     * @param  array<string, mixed> $trx Qonto transaction
+     * @return float                     Amount in the currency of the operation, always >= 0
+     */
+    public static function localAmount(array $trx): float
+    {
+        return (float) self::str($trx['local_amount'] ?? null);
+    }
+
+    /**
+     * Get the amount in the currency of the operation in cents, without sign (`local_amount_cents`).
+     *
+     * For a 100 USD card payment on a EUR account, returns 10000. Exact, unlike
+     * a float amount: use it to add up or compare amounts. When `local_amount_cents`
+     * is missing, it is computed from `local_amount`, rounded to the cent.
+     *
+     * @param  array<string, mixed> $trx Qonto transaction
+     * @return int                       Amount in cents of the currency of the operation, always >= 0
+     */
+    public static function localAmountCents(array $trx): int
+    {
+        $cents = $trx['local_amount_cents'] ?? null;
+        if (is_numeric($cents)) {
+            return abs((int) $cents);
+        }
+
+        $value = $trx['local_amount'] ?? null;
+        return is_numeric($value) ? (int) round(abs((float) $value) * 100) : 0;
+    }
+
+    /**
      * Get the amount in the currency of the operation, with the sign of the movement.
      *
      * The "local" amount is in the currency the payment was made in
@@ -170,8 +206,24 @@ final class QontoTransaction
      */
     public static function signedLocalAmount(array $trx): float
     {
-        $amount = self::unsignedAmount($trx, 'local_amount');
+        $amount = self::localAmount($trx);
         return self::isDebit($trx) ? -$amount : $amount;
+    }
+
+    /**
+     * Get the amount in the currency of the operation in cents, with the sign of the movement.
+     *
+     * For a 100 USD card payment on a EUR account, returns -10000. Exact
+     * counterpart of signedLocalAmount(), to add up or compare amounts. Same
+     * source as localAmountCents().
+     *
+     * @param  array<string, mixed> $trx Qonto transaction
+     * @return int                       Amount in cents of the currency of the operation, negative for a debit
+     */
+    public static function signedLocalAmountCents(array $trx): int
+    {
+        $cents = self::localAmountCents($trx);
+        return self::isDebit($trx) ? -$cents : $cents;
     }
 
     /**
@@ -271,14 +323,11 @@ final class QontoTransaction
      * Get the currency of the bank account (`currency`), e.g. 'EUR'.
      *
      * @param  array<string, mixed> $trx Qonto transaction
-     * @return string                    ISO 4217 code; the main currency of Dolibarr if missing
+     * @return string                    ISO 4217 code in upper case, '' if missing
      */
     public static function currency(array $trx): string
     {
-        global $conf;
-
-        $currency = self::str($trx['currency'] ?? null);
-        return $currency !== '' ? $currency : (string) $conf->currency;
+        return dol_strtoupper(self::str($trx['currency'] ?? null));
     }
 
     /**
@@ -433,6 +482,19 @@ final class QontoTransaction
         return price(self::signedAmount($trx));
     }
 
+    /**
+     * Get the signed amount in the currency of the operation formatted for display, e.g. '-123,45'.
+     *
+     * Uses the number format of the user's language (price()), without currency.
+     *
+     * @param  array<string, mixed> $trx Qonto transaction
+     * @return string                    Formatted amount, negative for a debit
+     */
+    public static function formattedLocalAmount(array $trx): string
+    {
+        return price(self::signedLocalAmount($trx));
+    }
+
     // ---- Payload signed for the reconciliation page -------------------------
 
     /**
@@ -450,17 +512,19 @@ final class QontoTransaction
         $opType = self::operationType($trx);
 
         $minimal = [
-            'id'             => self::id($trx),
-            'amount'         => self::amount($trx),
-            'side'           => self::side($trx),
-            'currency'       => self::str($trx['currency'] ?? null),
-            'local_amount'   => self::unsignedAmount($trx, 'local_amount'),
-            'local_currency' => self::str($trx['local_currency'] ?? null),
-            'settled_at'     => self::str($trx['settled_at'] ?? null),
-            'emitted_at'     => self::str($trx['emitted_at'] ?? null),
-            'operation_type' => $opType,
-            'label'          => self::label($trx),
-            'reference'      => self::reference($trx),
+            'id'                 => self::id($trx),
+            'amount'             => self::amount($trx),
+            'amount_cents'       => self::amountCents($trx),
+            'side'               => self::side($trx),
+            'currency'           => self::currency($trx),
+            'local_amount'       => self::localAmount($trx),
+            'local_amount_cents' => self::localAmountCents($trx),
+            'local_currency'     => self::localCurrency($trx),
+            'settled_at'         => self::str($trx['settled_at'] ?? null),
+            'emitted_at'         => self::str($trx['emitted_at'] ?? null),
+            'operation_type'     => $opType,
+            'label'              => self::label($trx),
+            'reference'          => self::reference($trx),
         ];
 
         // Sub-objects: only the fields read by counterpartyBank() and paymentNumber()
@@ -484,27 +548,6 @@ final class QontoTransaction
     }
 
     // ---- Internal helpers --------------------------------------------------
-
-    /**
-     * Read an amount field without its sign.
-     *
-     * Qonto sends each amount twice: in euros (`amount`: 12.5) and in cents
-     * (`amount_cents`: 1250). The cents are exact integers, so they win when present.
-     *
-     * @param  array<string, mixed> $trx Qonto transaction
-     * @param  string               $key 'amount' or 'local_amount'
-     * @return float                     Unsigned amount, 0 if missing or not numeric
-     */
-    private static function unsignedAmount(array $trx, string $key): float
-    {
-        $cents = $trx[$key . '_cents'] ?? null;
-        if (is_numeric($cents)) {
-            return abs((int) $cents) / 100;
-        }
-
-        $value = $trx[$key] ?? null;
-        return is_numeric($value) ? abs((float) $value) : 0.0;
-    }
 
     /**
      * Convert a Qonto date into a Unix timestamp.

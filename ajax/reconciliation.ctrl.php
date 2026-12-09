@@ -14,6 +14,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/qontoaccount.trait.php');
 if (!class_exists('QontoToken')) dol_include_once('/qontosync/class/qontotoken.class.php', 'QontoToken');
 if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/qontotransaction.class.php', 'QontoTransaction');
+if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
  
 /**
  * Controller for bank reconciliation AJAX actions.
@@ -94,7 +95,7 @@ class ReconciliationController
         );
 
         if ($verified === null) {
-            dol_syslog(__METHOD__ . ": Invalid HMAC signature for Qonto transaction " . $qontoId . " on bank account " . $this->account->id, LOG_WARNING);
+            dol_syslog(__METHOD__ . ": Invalid HMAC signature for Qonto transaction " . qontosyncLogValue($qontoId, 36) . " on bank account " . $this->account->id, LOG_WARNING);
         }
 
         return $verified;
@@ -129,7 +130,39 @@ class ReconciliationController
     }
     
     /**
+     * Read back the transactions of the displayed page from the signed tokens it sends,
+     * so that it can be refreshed without calling Qonto.
+     *
+     * @param  array $rows Rows of the page: list of ['id' => Qonto ID, 'sig' => signed token]
+     * @return array|null  ['transactions' => array, 'sigs' => array (token by Qonto ID), 'expired' => bool],
+     *                     or null if a token is not authentic
+     */
+    private function readPageTransactions(array $rows): ?array
+    {
+        $page = ['transactions' => [], 'sigs' => [], 'expired' => false];
+
+        foreach ($rows as $row) {
+            $qontoId = is_string($row['id'] ?? null) ? trim((string) sanitizeVal($row['id'], 'alphanohtml')) : '';
+            $sig = is_string($row['sig'] ?? null) ? $row['sig'] : '';
+
+            $verified = $this->verifyTransactionToken($qontoId, $sig);
+            if ($verified === null) {
+                return null;
+            }
+
+            $page['transactions'][] = $verified['payload'];
+            $page['sigs'][$qontoId] = $sig;
+            $page['expired'] = $page['expired'] || $verified['expired'];
+        }
+
+        return $page;
+    }
+
+    /**
      * Get transactions for a specific month and year
+     *
+     * When the page sends its rows back (refresh after an action), their signed payloads
+     * are used instead of calling Qonto, unless one of them has expired.
      * 
      * @return array Array containing http_code and transactions or error code
      */
@@ -145,8 +178,8 @@ class ReconciliationController
             return $this->accountError;
         }
 
-        $month = (int) ($this->data['month'] ?? 0);
-        $year = (int) ($this->data['year'] ?? 0);
+        $month  = (int) ($this->data['month'] ?? 0);
+        $year   = (int) ($this->data['year'] ?? 0);
 
         if ($month <= 0 || $month > 12 || $year <= 0 || $year > (int) date('Y')) {
             return ['http_code' => 400, 'error' => 'INVALID_PARAMETERS'];
@@ -155,14 +188,31 @@ class ReconciliationController
         $dateStart = sprintf("%04d-%02d-01", $year, $month);
         $dateEnd = date("Y-m-t", strtotime($dateStart));
 
-        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
-        $api = new QontoApi();
+        $transactions = null;
+        $sigs = [];
 
-        $transactions = $api->getTransactions([
-            'iban' => $this->account->iban,
-            'settled_at_from' => $dateStart . "T00:00:00.000Z",
-            'settled_at_to' => $dateEnd . "T23:59:59.999Z"
-        ]);
+        if (!empty($this->data['rows']) && is_array($this->data['rows'])) {
+            $page = $this->readPageTransactions($this->data['rows']);
+            if ($page === null) {
+                return ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
+            }
+            if (!$page['expired']) {
+                $transactions = $page['transactions'];
+                // The tokens are kept as received: signing them again would postpone their expiry forever
+                $sigs = $page['sigs'];
+            }
+        }
+
+        if ($transactions === null) {
+            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+            $api = new QontoApi();
+
+            $transactions = $api->getTransactions([
+                'iban'              => $this->account->iban,
+                'settled_at_from'   => $dateStart . "T00:00:00.000Z",
+                'settled_at_to'     => $dateEnd . "T23:59:59.999Z"
+            ]);
+        }
 
         if ($transactions === false) {
             return ['http_code' => 500, 'error' => 'ERROR_FETCHING_TRANSACTIONS'];
@@ -181,30 +231,33 @@ class ReconciliationController
         $formatted_transactions = [];
 
         foreach ($transactions as $t) {
-            $q_id = QontoTransaction::id($t);
 
             $trx_item = [
-                'id' => $q_id,
-                'sig' => $this->signTransaction($t),
-                'label' => QontoTransaction::label($t),
-                'reference' => QontoTransaction::reference($t),
-                'date_formatted' => QontoTransaction::formattedSettledDate($t),
-                'amount' => QontoTransaction::signedAmount($t),
-                'amount_formatted' => QontoTransaction::formattedAmount($t),
-                'currency' => QontoTransaction::currency($t),
-                'is_negative' => QontoTransaction::signedAmount($t) < 0,
-                'trx_status' => !empty($t['trx_status']) ? $t['trx_status'] : 'unlinked',
-                'linked_rowid' => !empty($t['linked_rowid']) ? (int) $t['linked_rowid'] : 0,
-                'linked_url' => !empty($t['linked_rowid']) ? (DOL_URL_ROOT . '/compta/bank/line.php?rowid=' . (int) $t['linked_rowid']) : '',
-                'has_matches' => false,
-                'matches' => [
-                    'bank' => [],
-                    'cinv' => [],
-                    'sinv' => [],
-                    'vat' => [],
-                    'social' => [],
-                    'salary' => [],
-                    'expense' => []
+                'transaction'       => [
+                    'id'                => QontoTransaction::id($t),
+                    'sig'               => $sigs[QontoTransaction::id($t)] ?? $this->signTransaction($t),
+                    'label'             => QontoTransaction::label($t),
+                    'reference'         => QontoTransaction::reference($t),
+                    'date_formatted'    => QontoTransaction::formattedSettledDate($t),
+                    'amount'            => QontoTransaction::formattedAmount($t),
+                    'currency'          => QontoTransaction::currency($t),
+                    'local_amount'      => QontoTransaction::formattedLocalAmount($t),
+                    'local_currency'    => QontoTransaction::localCurrency($t),
+                    'side'              => QontoTransaction::side($t)
+                ],
+                'trx_status'        => !empty($t['trx_status']) ? $t['trx_status'] : 'unlinked',
+                'linked'            => [
+                    'rowid'     => !empty($t['linked_rowid']) ? (int) $t['linked_rowid'] : 0,
+                    'url'       => !empty($t['linked_rowid']) ? (DOL_URL_ROOT . '/compta/bank/line.php?rowid=' . (int) $t['linked_rowid']) : ''
+                ],
+                'suggested'         => [
+                    'bank'      => [],
+                    'cinv'      => [],
+                    'sinv'      => [],
+                    'vat'       => [],
+                    'social'    => [],
+                    'salary'    => [],
+                    'expense'   => []
                 ]
             ];
 
@@ -219,7 +272,7 @@ class ReconciliationController
                         } else {
                             $trans_label = $langs->transnoentities($trans_label);
                         }
-                        $trx_item['matches']['bank'][] = [
+                        $trx_item['suggested']['bank'][] = [
                             'type' => 'bank',
                             'doc_id' => (int) $de->rowid,
                             'label' => dol_print_date($this->db->jdate($de->datev), 'day') . ' - ' . $trans_label . ' (' . price($de->amount) . ')'
@@ -234,7 +287,7 @@ class ReconciliationController
                         if (!empty($cinv->mc_code) && $cinv->mc_code != $conf->currency) {
                             $amt_display = price($cinv->mc_amount) . ' ' . $cinv->mc_code . ' (' . $amt_display . ')';
                         }
-                        $trx_item['matches']['cinv'][] = [
+                        $trx_item['suggested']['cinv'][] = [
                             'type' => 'cinv',
                             'doc_id' => (int) $cinv->rowid,
                             'label' => dol_print_date($cinv->datev, 'day') . ' - ' . $cinv->label . ' (' . $amt_display . ') - ' . $cinv->thirdparty
@@ -250,7 +303,7 @@ class ReconciliationController
                             $amt_display = price($sinv->mc_amount) . ' ' . $sinv->mc_code . ' (' . $amt_display . ')';
                         }
                         $ref_sup = !empty($sinv->ref_supplier) ? ' (' . $sinv->ref_supplier . ')' : '';
-                        $trx_item['matches']['sinv'][] = [
+                        $trx_item['suggested']['sinv'][] = [
                             'type' => 'sinv',
                             'doc_id' => (int) $sinv->rowid,
                             'label' => dol_print_date($sinv->datev, 'day') . ' - ' . $sinv->label . ' (' . $amt_display . ') - ' . $sinv->thirdparty . $ref_sup
@@ -261,7 +314,7 @@ class ReconciliationController
                 // 4. VAT
                 if (!empty($t['vat']) && is_array($t['vat'])) {
                     foreach ($t['vat'] as $vat) {
-                        $trx_item['matches']['vat'][] = [
+                        $trx_item['suggested']['vat'][] = [
                             'type' => 'vat',
                             'doc_id' => (int) $vat->rowid,
                             'label' => dol_print_date($vat->datev, 'day') . ' - ' . $vat->label . ' (' . price($vat->amount) . ')'
@@ -272,7 +325,7 @@ class ReconciliationController
                 // 5. Social contributions
                 if (!empty($t['social']) && is_array($t['social'])) {
                     foreach ($t['social'] as $soc) {
-                        $trx_item['matches']['social'][] = [
+                        $trx_item['suggested']['social'][] = [
                             'type' => 'social',
                             'doc_id' => (int) $soc->rowid,
                             'label' => dol_print_date($soc->datev, 'day') . ' - ' . $soc->label . ' (' . price($soc->amount) . ')'
@@ -283,7 +336,7 @@ class ReconciliationController
                 // 6. Salaries
                 if (!empty($t['salary']) && is_array($t['salary'])) {
                     foreach ($t['salary'] as $sal) {
-                        $trx_item['matches']['salary'][] = [
+                        $trx_item['suggested']['salary'][] = [
                             'type' => 'salary',
                             'doc_id' => (int) $sal->rowid,
                             'label' => $sal->label . ' (' . price($sal->amount) . ')'
@@ -294,33 +347,23 @@ class ReconciliationController
                 // 7. Expense reports
                 if (!empty($t['expense']) && is_array($t['expense'])) {
                     foreach ($t['expense'] as $exp) {
-                        $trx_item['matches']['expense'][] = [
+                        $trx_item['suggested']['expense'][] = [
                             'type' => 'expense',
                             'doc_id' => (int) $exp->rowid,
                             'label' => dol_print_date($exp->datev, 'day') . ' - ' . $exp->label . ' (' . price($exp->amount) . ')'
                         ];
                     }
                 }
-
-                $trx_item['has_matches'] = (
-                    !empty($trx_item['matches']['bank']) ||
-                    !empty($trx_item['matches']['cinv']) ||
-                    !empty($trx_item['matches']['sinv']) ||
-                    !empty($trx_item['matches']['vat']) ||
-                    !empty($trx_item['matches']['social']) ||
-                    !empty($trx_item['matches']['salary']) ||
-                    !empty($trx_item['matches']['expense'])
-                );
             }
 
             $formatted_transactions[] = $trx_item;
         }
 
         return [
-            'http_code' => 200,
-            'bank_rowid' => (int) $this->account->id,
-            'hide_linked' => (bool) getDolUserInt('QONTOSYNC_HIDE_LINKED', 0, $user),
-            'transactions' => (array) $formatted_transactions
+            'http_code'     => 200,
+            'bank_rowid'    => (int) $this->account->id,
+            'hide_linked'   => (bool) getDolUserInt('QONTOSYNC_HIDE_LINKED', 0, $user),
+            'transactions'  => (array) $formatted_transactions
         ];
     }
 
@@ -509,7 +552,14 @@ class ReconciliationController
         }
 
         $linked_details = [];
-        $pending_documents = [];
+        $suggested = [
+            'cinv'      => [],
+            'sinv'      => [],
+            'vat'       => [],
+            'social'    => [],
+            'salary'    => [],
+            'expense'   => []
+        ];
 
         if ($linked > 0) {
             // If the transaction is already linked, retrieve the details (Payments -> Invoices)
@@ -554,7 +604,7 @@ class ReconciliationController
                         $amt_display = price($d->mc_amount) . ' ' . $d->mc_code . '<br><span class="opacitymedium small">' . price($d->amount) . ' ' . $conf->currency . '</span>';
                     }
 
-                    $pending_documents[] = [
+                    $suggested['cinv'][] = [
                         'key' => 'cinv_' . $d->rowid,
                         'doctype' => 'cinv',
                         'doctype_label' => $langs->transnoentities("CustomersInvoices"),
@@ -585,7 +635,7 @@ class ReconciliationController
                         $amt_display = price($d->mc_amount) . ' ' . $d->mc_code . '<br><span class="opacitymedium small">' . price($d->amount) . ' ' . $conf->currency . '</span>';
                     }
 
-                    $pending_documents[] = [
+                    $suggested['sinv'][] = [
                         'key' => 'sinv_' . $d->rowid,
                         'doctype' => 'sinv',
                         'doctype_label' => $langs->transnoentities("SupplierInvoices"),
@@ -606,7 +656,7 @@ class ReconciliationController
             // VAT
             if (!empty($filtered_documents['vat'])) {
                 foreach ($filtered_documents['vat'] as $d) {
-                    $pending_documents[] = [
+                    $suggested['vat'][] = [
                         'key' => 'vat_' . $d->rowid,
                         'doctype' => 'vat',
                         'doctype_label' => $langs->transnoentities("VAT"),
@@ -627,7 +677,7 @@ class ReconciliationController
             // Social Charges
             if (!empty($filtered_documents['social'])) {
                 foreach ($filtered_documents['social'] as $d) {
-                    $pending_documents[] = [
+                    $suggested['social'][] = [
                         'key' => 'social_' . $d->rowid,
                         'doctype' => 'social',
                         'doctype_label' => $langs->transnoentities("SocialContributions"),
@@ -648,7 +698,7 @@ class ReconciliationController
             // Salary Payments
             if (!empty($filtered_documents['salary'])) {
                 foreach ($filtered_documents['salary'] as $d) {
-                    $pending_documents[] = [
+                    $suggested['salary'][] = [
                         'key' => 'salary_' . $d->rowid,
                         'doctype' => 'salary',
                         'doctype_label' => $langs->transnoentities("SalaryPayment"),
@@ -669,7 +719,7 @@ class ReconciliationController
             // Expense Reports
             if (!empty($filtered_documents['expense'])) {
                 foreach ($filtered_documents['expense'] as $d) {
-                    $pending_documents[] = [
+                    $suggested['expense'][] = [
                         'key' => 'expense_' . $d->rowid,
                         'doctype' => 'expense',
                         'doctype_label' => $langs->transnoentities("ExpenseReports"),
@@ -691,25 +741,31 @@ class ReconciliationController
         }
 
         $transaction_data = [
-            'id' => QontoTransaction::id($raw_trx),
-            'sig' => $this->signTransaction($raw_trx),
-            'label' => QontoTransaction::label($raw_trx),
-            'date_formatted' => QontoTransaction::formattedSettledDate($raw_trx),
-            'amount' => QontoTransaction::signedAmount($raw_trx),
-            'amount_formatted' => QontoTransaction::formattedAmount($raw_trx),
-            'amount_abs' => QontoTransaction::amount($raw_trx),
-            'currency' => QontoTransaction::currency($raw_trx),
-            'type_label' => $payment_label,
-            'reference' => QontoTransaction::reference($raw_trx),
+            'transaction'       => [
+                'id'                => QontoTransaction::id($raw_trx),
+                'sig'               => $this->signTransaction($raw_trx),
+                'label'             => QontoTransaction::label($raw_trx),
+                'date_formatted'    => QontoTransaction::formattedSettledDate($raw_trx),
+                'amount'            => QontoTransaction::formattedAmount($raw_trx),
+                'amount_abs'        => QontoTransaction::amount($raw_trx),
+                'currency'          => QontoTransaction::currency($raw_trx),
+                'local_amount'      => QontoTransaction::formattedLocalAmount($raw_trx),
+                'local_currency'    => QontoTransaction::localCurrency($raw_trx),
+                'side'              => QontoTransaction::side($raw_trx),
+                'type_label'        => $payment_label,
+                'reference'         => QontoTransaction::reference($raw_trx)
+            ],
+            'linked'            => [
+                'rowid'     => $linked,
+                'message'   => ($linked > 0) ? $langs->transnoentities("TransactionAlreadyLinked", "<strong>" . $langs->transnoentities("AlreadyLinked") . "</strong>", $linked) : ($linked < 0 ? $langs->transnoentities("ErrorMultipleLinks", "<strong>" . $langs->transnoentities("MultipleLinks") . "</strong>") : ''),
+                'details'   => $linked_details
+            ],
+            'suggested'         => $suggested
         ];
 
         return [
-            'http_code' => 200,
-            'transaction' => $transaction_data,
-            'linked' => $linked,
-            'linked_message' => ($linked > 0) ? $langs->transnoentities("TransactionAlreadyLinked", "<strong>" . $langs->transnoentities("AlreadyLinked") . "</strong>", $linked) : ($linked < 0 ? $langs->transnoentities("ErrorMultipleLinks", "<strong>" . $langs->transnoentities("MultipleLinks") . "</strong>") : ''),
-            'linked_details' => $linked_details,
-            'pending_documents' => $pending_documents
+            'http_code'         => 200,
+            'transaction'       => $transaction_data
         ];
     }
 
@@ -731,9 +787,9 @@ class ReconciliationController
             return $this->accountError;
         }
 
-        $qonto_id = trim((string) ($this->data['qonto_id'] ?? ''));
-        $sig = is_string($this->data['sig'] ?? null) ? $this->data['sig'] : '';
-        $link_docs = $this->data['link_doc'] ?? [];
+        $qonto_id   = trim((string) ($this->data['qonto_id'] ?? ''));
+        $sig        = is_string($this->data['sig'] ?? null) ? $this->data['sig'] : '';
+        $link_docs  = $this->data['link_doc'] ?? [];
 
         if (empty($qonto_id) || empty($link_docs) || !is_array($link_docs)) {
             return ['http_code' => 400, 'error' => 'INVALID_PARAMETERS'];

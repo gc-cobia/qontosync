@@ -57,11 +57,18 @@ $(document).ready(function () {
     // ASYNC FETCH FUNCTIONS
     // ==========================================
 
-    // Load transactions (getTransactions)
-    async function loadTransactions() {
+    // Search and signed rows of the displayed table, to refresh it without calling Qonto
+    let displayedPage = null;
+
+    // Load transactions (getTransactions).
+    // refresh: reload the displayed page from its signed rows, instead of searching with the form values
+    async function loadTransactions(refresh = false) {
+        // A new search drops the previous page, even if it fails
+        if (!refresh) displayedPage = null;
+
         displaySpinner(langSearching);
 
-        const payloadData = {
+        const payloadData = (refresh && displayedPage) || {
             month: parseInt(searchForm.find('[name="month"]').val(), 10) || 0,
             year: parseInt(searchForm.find('[name="year"]').val(), 10) || 0,
             bank_rowid: parseInt(searchForm.find('[name="bank_rowid"]').val(), 10) || 0
@@ -73,6 +80,12 @@ $(document).ready(function () {
             if (data.error) {
                 displayAlert('error', translateError(data.error));
             } else {
+                displayedPage = {
+                    month: payloadData.month,
+                    year: payloadData.year,
+                    bank_rowid: payloadData.bank_rowid,
+                    rows: data.transactions.map(t => ({ id: t.transaction.id, sig: t.transaction.sig }))
+                };
                 renderTransactions(data);
             }
 
@@ -170,7 +183,7 @@ $(document).ready(function () {
             msg = msg + ' (' + successCount + ' OK, ' + errorCount + ' KO)';
         }
         showNotification(msg, (errorCount > 0 ? 'warning' : 'success'));
-        loadTransactions();
+        loadTransactions(true);
     }
 
     // Load advanced info (getAdvancedInfo)
@@ -259,7 +272,7 @@ $(document).ready(function () {
                 const translationsElem = document.getElementById('qonto-js-translations');
                 const msg = translationsElem?.dataset.successTransactionLinked || 'Transaction successfully linked';
                 showNotification(msg, 'success');
-                loadTransactions();
+                loadTransactions(true);
             }
 
         } catch (error) {
@@ -303,17 +316,17 @@ $(document).ready(function () {
 
             if (data.error) {
                 showNotification(data.error, 'error');
-                loadTransactions();
+                loadTransactions(true);
             } else {
                 const translationsElem = document.getElementById('qonto-js-translations');
                 const msg = translationsElem?.dataset.successVariousPaymentCreated || 'Various payment created successfully';
                 showNotification(msg, 'success');
-                loadTransactions();
+                loadTransactions(true);
             }
 
         } catch (error) {
             showNotification(langAjaxError + ' : ' + error.message, 'error');
-            loadTransactions();
+            loadTransactions(true);
         }
     }
 
@@ -329,17 +342,17 @@ $(document).ready(function () {
 
             if (data.error) {
                 showNotification(data.error, 'error');
-                loadTransactions();
+                loadTransactions(true);
             } else {
                 const translationsElem = document.getElementById('qonto-js-translations');
                 const msg = translationsElem?.dataset.successTransactionUnlinked || 'Transaction successfully unlinked';
                 showNotification(msg, 'success');
-                loadTransactions();
+                loadTransactions(true);
             }
 
         } catch (error) {
             showNotification(langAjaxError + ' : ' + error.message, 'error');
-            loadTransactions();
+            loadTransactions(true);
         }
     }
 
@@ -446,23 +459,23 @@ $(document).ready(function () {
         const tplInfo = document.getElementById('tpl-advanced-info');
         if (tplInfo) {
             const cloneInfo = tplInfo.content.cloneNode(true);
-            $(cloneInfo).find('.info-label').text(trx.label || '');
-            $(cloneInfo).find('.info-date').text(trx.date_formatted || '');
+            $(cloneInfo).find('.info-label').text(trx.transaction.label || '');
+            $(cloneInfo).find('.info-date').text(trx.transaction.date_formatted || '');
 
             const amountEl = $(cloneInfo).find('.info-amount');
-            amountEl.text((trx.amount_formatted || '0.00') + ' ' + (trx.currency || ''));
-            if (trx.amount < 0) {
+            amountEl.text((trx.transaction.amount || '0.00') + ' ' + (trx.transaction.currency || ''));
+            if (trx.transaction.side === 'debit') {
                 amountEl.css('color', 'var(--amountremaintopaycolor, #d9534f)');
             } else {
                 amountEl.css('color', 'var(--amountpaymentcomplete, #5cb85c)');
             }
 
-            $(cloneInfo).find('.info-type').text(trx.type_label || '');
-            $(cloneInfo).find('.info-id').text(trx.id || '');
+            $(cloneInfo).find('.info-type').text(trx.transaction.type_label || '');
+            $(cloneInfo).find('.info-id').text(trx.transaction.id || '');
 
-            if (trx.reference) {
+            if (trx.transaction.reference) {
                 $(cloneInfo).find('.info-ref-title').show();
-                $(cloneInfo).find('.info-ref-val').text(trx.reference).show();
+                $(cloneInfo).find('.info-ref-val').text(trx.transaction.reference).show();
             }
 
             $('#advanced_transaction_info').empty().append(cloneInfo);
@@ -472,19 +485,19 @@ $(document).ready(function () {
         const dynamicSection = $('#advanced_dynamic_section');
         dynamicSection.empty();
 
-        if (data.linked > 0) {
+        if (trx.linked.rowid > 0) {
             // Transaction already linked
             const tplLinked = document.getElementById('tpl-advanced-linked');
             if (tplLinked) {
                 const cloneLinked = tplLinked.content.cloneNode(true);
-                $(cloneLinked).find('.linked-message-text').html(data.linked_message || '');
+                $(cloneLinked).find('.linked-message-text').html(trx.linked.message || '');
 
-                if (data.linked_details && data.linked_details.length > 0) {
+                if (trx.linked.details.length > 0) {
                     $(cloneLinked).find('.linked-details-container').show();
                     const tbody = $(cloneLinked).find('.linked-details-tbody');
                     const tplLinkedRow = document.getElementById('tpl-advanced-linked-row');
 
-                    data.linked_details.forEach(function (detail) {
+                    trx.linked.details.forEach(function (detail) {
                         if (tplLinkedRow) {
                             const cloneRow = tplLinkedRow.content.cloneNode(true);
                             $(cloneRow).find('.col-type').text(detail.doc_type_label || '');
@@ -501,7 +514,7 @@ $(document).ready(function () {
 
                 dynamicSection.append(cloneLinked);
             }
-        } else if (data.linked < 0) {
+        } else if (trx.linked.rowid < 0) {
             // Multiple links error
             const tplMultiple = document.getElementById('tpl-advanced-multiple-links');
             if (tplMultiple) {
@@ -515,16 +528,19 @@ $(document).ready(function () {
                 const clonePending = tplPending.content.cloneNode(true);
 
                 // Populate hidden inputs
-                $(clonePending).find('input[name="qonto_id"]').val(trx.id || '');
-                $(clonePending).find('input[name="trx_sig"]').val(trx.sig || '');
+                $(clonePending).find('input[name="qonto_id"]').val(trx.transaction.id || '');
+                $(clonePending).find('input[name="trx_sig"]').val(trx.transaction.sig || '');
                 $(clonePending).find('input[name="bank_rowid"]').val(bankRowid || searchForm.find('[name="bank_rowid"]').val() || '');
-                $(clonePending).find('#qonto_trx_amount').val(trx.amount_abs || 0);
+                $(clonePending).find('#qonto_trx_amount').val(trx.transaction.amount_abs || 0);
 
                 const tbody = $(clonePending).find('.pending-documents-tbody');
                 const tplPendingRow = document.getElementById('tpl-advanced-pending-row');
 
-                if (data.pending_documents && data.pending_documents.length > 0) {
-                    data.pending_documents.forEach(function (doc) {
+                // One list per document type, in the display order set by the server
+                const documents = Object.values(trx.suggested).flat();
+
+                if (documents.length > 0) {
+                    documents.forEach(function (doc) {
                         if (tplPendingRow) {
                             const cloneRow = tplPendingRow.content.cloneNode(true);
                             const chk = $(cloneRow).find('.check_link_doc');
@@ -606,7 +622,7 @@ $(document).ready(function () {
             const row = tplRow.content.cloneNode(true);
             const tr = row.querySelector('tr');
 
-            const isLinked = (t.trx_status === 'linked' && t.linked_rowid > 0);
+            const isLinked = (t.trx_status === 'linked' && t.linked.rowid > 0);
             tr.classList.add(isLinked ? 'trx-linked' : 'trx-unlinked');
 
             if (data.hide_linked && isLinked) {
@@ -615,28 +631,28 @@ $(document).ready(function () {
 
             // 1. Date
             const dateCell = tr.querySelector('.trx-date');
-            if (dateCell) dateCell.textContent = t.date_formatted || '';
+            if (dateCell) dateCell.textContent = t.transaction.date_formatted || '';
 
             // 2. Label & Reference & ID
             const labelElem = tr.querySelector('.trx-label');
-            if (labelElem) labelElem.textContent = t.label || '';
+            if (labelElem) labelElem.textContent = t.transaction.label || '';
 
-            if (t.reference) {
+            if (t.transaction.reference) {
                 const refBadge = tr.querySelector('.trx-reference');
                 if (refBadge) {
-                    refBadge.textContent = t.reference;
+                    refBadge.textContent = t.transaction.reference;
                     refBadge.style.display = 'inline-block';
                 }
             }
 
             const idElem = tr.querySelector('.trx-id-display');
-            if (idElem) idElem.textContent = 'ID: ' + t.id;
+            if (idElem) idElem.textContent = 'ID: ' + t.transaction.id;
 
             // 3. Amount
             const amountElem = tr.querySelector('.trx-amount');
             if (amountElem) {
-                amountElem.textContent = (t.amount_formatted || '') + ' ' + (t.currency || '');
-                amountElem.style.color = t.is_negative ? 'var(--amountremaintopaycolor)' : 'var(--amountpaymentcomplete)';
+                amountElem.textContent = (t.transaction.amount || '') + ' ' + (t.transaction.currency || '');
+                amountElem.style.color = t.transaction.side === 'debit' ? 'var(--amountremaintopaycolor)' : 'var(--amountpaymentcomplete)';
             }
 
             // 4. Correspondence Column
@@ -650,23 +666,24 @@ $(document).ready(function () {
                     if (tplLinked) {
                         const linkedBadge = tplLinked.content.cloneNode(true);
                         const linkA = linkedBadge.querySelector('.trx-link-url');
-                        if (linkA) linkA.href = t.linked_url;
+                        if (linkA) linkA.href = t.linked.url;
                         const linkedIdSpan = linkedBadge.querySelector('.trx-linked-id');
-                        if (linkedIdSpan) linkedIdSpan.textContent = t.linked_rowid;
+                        if (linkedIdSpan) linkedIdSpan.textContent = t.linked.rowid;
                         correspCell.appendChild(linkedBadge);
                     }
                 } else {
-                    if (t.has_matches && tplSelect) {
+                    const hasSuggestions = groupKeys.some(grp => t.suggested[grp.key]?.length > 0);
+                    if (hasSuggestions && tplSelect) {
                         const selectNode = tplSelect.content.cloneNode(true);
                         const select = selectNode.querySelector('select');
-                        const sanitizedId = t.id.replace(/[^a-zA-Z0-9_-]/g, '_');
-                        select.name = 'target_val[' + t.id + ']';
+                        const sanitizedId = t.transaction.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+                        select.name = 'target_val[' + t.transaction.id + ']';
                         select.id = 'form_select_' + sanitizedId;
-                        select.setAttribute('data-qonto-id', t.id);
-                        select.setAttribute('data-trx-sig', t.sig || '');
+                        select.setAttribute('data-qonto-id', t.transaction.id);
+                        select.setAttribute('data-trx-sig', t.transaction.sig || '');
 
                         groupKeys.forEach(function (grp) {
-                            const items = t.matches?.[grp.key] || [];
+                            const items = t.suggested[grp.key] || [];
                             if (items.length > 0 && tplOptgroup) {
                                 const optgroupNode = tplOptgroup.content.cloneNode(true);
                                 const optgroup = optgroupNode.querySelector('optgroup');
@@ -700,23 +717,23 @@ $(document).ready(function () {
             // 5. Actions Dropdown
             const advMatchBtn = tr.querySelector('.btn-open-advanced-match');
             if (advMatchBtn) {
-                advMatchBtn.setAttribute('data-qonto-id', t.id);
-                advMatchBtn.setAttribute('data-trx-sig', t.sig || '');
+                advMatchBtn.setAttribute('data-qonto-id', t.transaction.id);
+                advMatchBtn.setAttribute('data-trx-sig', t.transaction.sig || '');
                 advMatchBtn.setAttribute('data-bank-rowid', data.bank_rowid || '');
             }
 
             if (isLinked) {
                 const unlinkBtn = tr.querySelector('.btn-ask-unlink');
                 if (unlinkBtn) {
-                    unlinkBtn.setAttribute('data-bank-line-id', t.linked_rowid);
+                    unlinkBtn.setAttribute('data-bank-line-id', t.linked.rowid);
                     unlinkBtn.setAttribute('data-bank-rowid', data.bank_rowid || '');
                     unlinkBtn.style.display = 'block';
                 }
             } else if (t.trx_status === 'unlinked') {
                 const odBtn = tr.querySelector('.btn-ask-create-od');
                 if (odBtn) {
-                    odBtn.setAttribute('data-qonto-id', t.id);
-                    odBtn.setAttribute('data-trx-sig', t.sig || '');
+                    odBtn.setAttribute('data-qonto-id', t.transaction.id);
+                    odBtn.setAttribute('data-trx-sig', t.transaction.sig || '');
                     odBtn.setAttribute('data-bank-rowid', data.bank_rowid || '');
                     odBtn.style.display = 'block';
                 }

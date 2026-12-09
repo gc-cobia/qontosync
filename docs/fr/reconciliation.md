@@ -11,6 +11,8 @@ Menu **Banques/Caisses > QontoSync > Rapprochement**. Nécessite le droit *Rappr
 
 Les transactions Qonto réglées dans le mois sont lues en direct sur Qonto et listées avec leur date, leur libellé, leur référence Qonto et leur montant. Rien n'est copié depuis Qonto tant que vous ne liez pas une transaction.
 
+Après une action (liaison, déliaison, création d'un paiement divers), la liste est mise à jour avec les transactions déjà chargées, sans relire Qonto. Cliquez sur **Rechercher** pour voir les dernières transactions de Qonto. Deux heures après la dernière lecture, l'action suivante relit Qonto.
+
 Le commutateur en forme d'œil, à côté du bouton de recherche, masque les transactions déjà rapprochées. Il est mémorisé pour chaque utilisateur.
 
 ## Lire la liste

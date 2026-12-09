@@ -11,6 +11,8 @@ Menu **Bank > QontoSync > Reconciliation**. Requires the permission *Bank reconc
 
 The Qonto transactions settled during the month are read live from Qonto and listed with their date, label, Qonto reference and amount. Nothing is copied from Qonto until you link a transaction.
 
+After an action (linking, unlinking, creating a various payment), the list is updated with the transactions already loaded, without reading Qonto again. Click **Search** to see the latest Qonto transactions. Two hours after the last reading, the next action reads Qonto again.
+
 The eye switch next to the search button hides the transactions that are already linked. It is remembered for each user.
 
 ## Reading the list
