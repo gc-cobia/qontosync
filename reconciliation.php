@@ -17,7 +17,7 @@ if ($user->socid > 0 || !$user->hasRight('qontosync', 'reconciliation', 'read'))
     accessforbidden();
 }
 
-$langs->loadLangs(array("qontosync@qontosync", "banks", "bills", "trips", "compta", "other", "accountancy"));
+$langs->loadLangs(array("qontosync@qontosync", "banks", "bills", "trips", "compta", "other", "accountancy", "errors"));
 
 if (!function_exists('qontosyncVersionedAssets')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 
@@ -30,6 +30,7 @@ $arrayofjs = qontosyncVersionedAssets(array(
     '/qontosync/js/reconciliation/advanced/amounts.js',
     '/qontosync/js/reconciliation/advanced/modal.js',
     '/qontosync/js/reconciliation/actions/various_payment.js',
+    '/qontosync/js/reconciliation/actions/transfer.js',
     '/qontosync/js/reconciliation/actions/unlink.js',
     '/qontosync/js/reconciliation/advanced/rows.js',
     '/qontosync/js/reconciliation/advanced/imputation.js'

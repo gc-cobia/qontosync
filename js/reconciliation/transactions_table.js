@@ -221,6 +221,14 @@ $(document).ready(function () {
                     odBtn.setAttribute('data-bank-rowid', data.bank_rowid || '');
                     odBtn.style.display = 'block';
                 }
+                const transferBtn = tr.querySelector('.btn-ask-create-transfer');
+                if (transferBtn) {
+                    transferBtn.setAttribute('data-qonto-id', t.transaction.id);
+                    transferBtn.setAttribute('data-trx-sig', t.transaction.sig || '');
+                    transferBtn.setAttribute('data-bank-rowid', data.bank_rowid || '');
+                    transferBtn.setAttribute('data-side', t.transaction.side || '');
+                    transferBtn.style.display = 'block';
+                }
             }
 
             tbody.appendChild(tr);

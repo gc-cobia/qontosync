@@ -11,7 +11,7 @@ Menu **Banques/Caisses > QontoSync > Rapprochement**. Nécessite le droit *Rappr
 
 Les transactions Qonto réglées dans le mois sont lues en direct sur Qonto et listées avec leur date, leur libellé, leur référence Qonto et leur montant. Rien n'est copié depuis Qonto tant que vous ne liez pas une transaction.
 
-Après une action (liaison, déliaison, création d'un paiement divers), la liste est mise à jour avec les transactions déjà chargées, sans relire Qonto. Cliquez sur **Rechercher** pour voir les dernières transactions de Qonto. Deux heures après la dernière lecture, l'action suivante relit Qonto.
+Après une action (liaison, déliaison, création d'un paiement divers ou d'un virement interne), la liste est mise à jour avec les transactions déjà chargées, sans relire Qonto. Cliquez sur **Rechercher** pour voir les dernières transactions de Qonto. Deux heures après la dernière lecture, l'action suivante relit Qonto.
 
 Le commutateur en forme d'œil, à côté du bouton de recherche, masque les transactions déjà rapprochées. Il est mémorisé pour chaque utilisateur.
 
@@ -63,6 +63,19 @@ Règles :
 Pour une transaction sans document dans Dolibarr (frais bancaires, remboursement...), ouvrez le menu d'actions (☰) de la transaction, puis **Nouvelle Opération Diverse (OD)**. Vérifiez la date, le libellé et le montant, choisissez le **Compte comptable**, et joignez un fichier si besoin (le justificatif, par exemple). À la confirmation, le paiement divers est créé avec son écriture bancaire, lié à la transaction et rapproché. Le fichier est enregistré dans les documents du paiement divers. Si le fichier ne peut plus être lu au moment de la confirmation (déplacé, supprimé, ou sur un lecteur qui n'est plus connecté), un message le signale et la fenêtre reste ouverte : choisissez le fichier à nouveau.
 
 Cette action nécessite le droit *Rapprochement bancaire : créer des paiements divers*.
+
+## Créer un virement interne
+
+Pour une transaction qui déplace de l'argent entre deux de vos comptes bancaires (vers un compte épargne, vers la caisse, depuis une autre banque...), ouvrez le menu d'actions (☰) de la transaction, puis **Virement interne**. Vérifiez la date, le libellé et le montant, puis choisissez :
+
+- l'autre compte bancaire : **Vers** pour un débit (l'argent quitte le compte de la transaction), **De** pour un crédit (l'argent arrive sur ce compte). Les comptes clos ne sont pas proposés ;
+- le **Type** de paiement (virement par défaut ; un virement avec un compte de caisse est toujours enregistré en espèces, comme dans Dolibarr) ;
+- le **Libellé** des deux écritures bancaires, pré-rempli avec celui de la transaction ;
+- le **Montant sur l'autre compte**, demandé seulement quand l'autre compte est dans une autre devise.
+
+À la confirmation, le virement est créé comme le virement interne de Dolibarr (**Banques/Caisses > Virement interne**) : une écriture bancaire dans chaque compte, reliées entre elles. L'écriture du compte de la transaction est liée à la transaction et rapprochée. **L'écriture de l'autre compte n'est pas rapprochée** : rapprochez-la depuis son propre compte (depuis la page de rapprochement s'il s'agit d'un compte Qonto).
+
+Cette action nécessite le droit *Rapprochement bancaire : créer des virements internes*.
 
 ## Délier une transaction
 

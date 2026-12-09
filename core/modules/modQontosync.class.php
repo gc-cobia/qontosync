@@ -149,6 +149,14 @@ class modQontosync extends DolibarrModules
 		$this->rights[$r][4] = 'reconciliation';
 		$this->rights[$r][5] = 'create_various';
 
+		$r++;
+		$this->rights[$r][0] = ($this->numero * 100) + 7;
+		$this->rights[$r][1] = 'PermissionQontoSyncReconciliationCreateTransfer';
+		$this->rights[$r][2] = 'w';
+		$this->rights[$r][3] = 0;
+		$this->rights[$r][4] = 'reconciliation';
+		$this->rights[$r][5] = 'create_transfer';
+
 		// Statements page & functions
 		$r++;
 		$this->rights[$r][0] = ($this->numero * 100) + 5;

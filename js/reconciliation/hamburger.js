@@ -6,7 +6,7 @@
  */
 
 // Row menu of the transaction table (hamburger button): opens and closes the menu. The actions of its items are
-// handled in their own files (advanced/modal.js, actions/various_payment.js, actions/unlink.js).
+// handled in their own files (advanced/modal.js, actions/various_payment.js, actions/transfer.js, actions/unlink.js).
 $(document).ready(function () {
 
     function closeAllMenus() {

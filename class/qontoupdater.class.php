@@ -558,6 +558,131 @@ class QontoUpdater
 		return (int) $payment->id;
 	}
 
+	/**
+	 * Create an internal transfer between the account of the transaction and another bank account, and link the
+	 * bank line of the account of the transaction to the Qonto transaction
+	 *
+	 * Writes the two bank lines like Dolibarr's own internal transfer (compta/bank/transfer.php): a debit line in the
+	 * source account, a credit line in the target account, linked to each other as 'banktransfert'. A debit
+	 * transaction goes from this account to the other one, a credit transaction comes from the other one. The bank
+	 * line of the other account is not reconciled.
+	 *
+	 * @param array|string $qonto_data    Qonto transaction data (array) OR Qonto transaction ID (string)
+	 * @param Account      $other_account The other bank account of the transfer (fetched)
+	 * @param string       $label         Label of the two bank lines
+	 * @param int          $payment_type  Payment mode ID (llx_c_paiement.id); ignored when one account is a cash account
+	 * @param float        $other_amount  Amount on the other account, in its currency; only used when its currency
+	 *                                    differs from the currency of this account (the amount of the transaction otherwise)
+	 * @return int                        ID of the bank line of this account (> 0) on success, -1 on error
+	 */
+	public function createTransfer(array|string $qonto_data, Account $other_account, string $label, int $payment_type, float $other_amount = 0.0): int
+	{
+		global $user, $conf;
+
+		if (!$this->isAccountAllowed()) {
+			return -1;
+		}
+
+		$qonto_trx = $this->resolveTransaction($qonto_data);
+		if ($qonto_trx === null) {
+			dol_syslog(__METHOD__ . ": Error on input parameters", LOG_ERR);
+			return -1;
+		}
+
+		// Qonto ID as written in the log (a UUID of 36 characters in the Qonto docs)
+		$log_qonto_id = qontosyncLogValue(QontoTransaction::id($qonto_trx), 36);
+
+		if ((int) $other_account->id <= 0 || (int) $other_account->id === (int) $this->account->id) {
+			dol_syslog(__METHOD__ . ": The other bank account must exist and differ from bank account " . $this->account->id, LOG_ERR);
+			return -1;
+		}
+		if (!in_array((string) (int) $other_account->entity, explode(',', getEntity('bank_account')), true)) {
+			dol_syslog(__METHOD__ . ": Bank account " . (int) $other_account->id . " (entity " . (int) $other_account->entity . ") NOT allowed for current entity scope", LOG_ERR);
+			return -1;
+		}
+		if ((int) $other_account->clos !== Account::STATUS_OPEN) {
+			dol_syslog(__METHOD__ . ": Bank account " . (int) $other_account->id . " is closed", LOG_ERR);
+			return -1;
+		}
+
+		$label = trim($label);
+		if ($label === '' || $payment_type <= 0) {
+			dol_syslog(__METHOD__ . ": Missing label or payment mode", LOG_ERR);
+			return -1;
+		}
+
+		if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/qontomatching.class.php', 'QontoMatching');
+		$qontoMatching = new QontoMatching($this->db, $this->account);
+
+		if ($qontoMatching->isLinked(QontoTransaction::id($qonto_trx), false) !== 0) {
+			dol_syslog(__METHOD__ . ": Transaction ID (" . $log_qonto_id . ") already linked.", LOG_WARNING);
+			return -1;
+		}
+
+		$amount = QontoTransaction::amount($qonto_trx);
+		if (empty($amount)) {
+			dol_syslog(__METHOD__ . ": Error: Qonto amount is zero or empty.", LOG_ERR);
+			return -1;
+		}
+
+		// Only a settled transaction can be recorded (Qonto sends no settlement date before)
+		$settled_at = QontoTransaction::settledAt($qonto_trx);
+		if ($settled_at === null) {
+			dol_syslog(__METHOD__ . ": Missing or invalid settled_at on Qonto transaction " . $log_qonto_id, LOG_ERR);
+			return -1;
+		}
+		$emitted_at = QontoTransaction::emittedAt($qonto_trx) ?? $settled_at;
+
+		// Amount on the other account: the same when both accounts have the same currency, else the one given
+		if ((string) $other_account->currency_code === (string) $this->account->currency_code) {
+			$other_amount = $amount;
+		} elseif (!($other_amount > 0)) {
+			dol_syslog(__METHOD__ . ": Missing amount in the currency of bank account " . (int) $other_account->id, LOG_ERR);
+			return -1;
+		}
+
+		$is_debit = QontoTransaction::isDebit($qonto_trx);
+		$account_from = $is_debit ? $this->account : $other_account;
+		$account_to = $is_debit ? $other_account : $this->account;
+		$amount_from = $is_debit ? $amount : $other_amount;
+		$amount_to = $is_debit ? $other_amount : $amount;
+
+		// Amount in the main currency of the line of an account in another currency, as Dolibarr's own internal transfer
+		$amount_main_currency_from = null;
+		$amount_main_currency_to = null;
+		if ($account_from->currency_code != $conf->currency && $account_to->currency_code == $conf->currency) {
+			$amount_main_currency_from = (float) price2num(-1 * $amount_to);
+		}
+		if ($account_to->currency_code != $conf->currency && $account_from->currency_code == $conf->currency) {
+			$amount_main_currency_to = (float) price2num($amount_from);
+		}
+
+		// A transfer with a cash account is a transfer of cash, as Dolibarr's own internal transfer
+		$type = ((int) $account_from->type === Account::TYPE_CASH || (int) $account_to->type === Account::TYPE_CASH) ? 'LIQ' : $payment_type;
+
+		$this->db->begin();
+
+		$line_from = $account_from->addline($emitted_at, $type, $label, (float) price2num(-1 * $amount_from), '', 0, $user, '', '', '', $settled_at, '', $amount_main_currency_from);
+		if (!($line_from > 0)) return $this->rollbackFail(__METHOD__ . ": Error creating the bank line of the source account.");
+
+		$line_to = $account_to->addline($emitted_at, $type, $label, (float) price2num($amount_to), '', 0, $user, '', '', '', $settled_at, '', $amount_main_currency_to);
+		if (!($line_to > 0)) return $this->rollbackFail(__METHOD__ . ": Error creating the bank line of the target account.");
+
+		if ($account_from->add_url_line($line_from, $line_to, DOL_URL_ROOT.'/compta/bank/line.php?rowid=', '(banktransfert)', 'banktransfert') <= 0
+			|| $account_to->add_url_line($line_to, $line_from, DOL_URL_ROOT.'/compta/bank/line.php?rowid=', '(banktransfert)', 'banktransfert') <= 0) {
+			return $this->rollbackFail(__METHOD__ . ": Error linking the two bank lines of the transfer.");
+		}
+
+		$own_line = (int) ($is_debit ? $line_from : $line_to);
+		if ($this->linkTransaction($own_line, QontoTransaction::id($qonto_trx), qontosyncStatementRef($settled_at)) <= 0) {
+			return $this->rollbackFail(__METHOD__ . ": Error linking internal transfer to Qonto ID: " . $log_qonto_id);
+		}
+
+		$this->db->commit();
+		dol_syslog(__METHOD__ . ": Internal transfer created and linked to Qonto ID: " . $log_qonto_id . " (bank lines " . (int) $line_from . " and " . (int) $line_to . ")", LOG_INFO);
+		return $own_line;
+	}
+
     /**
 	 * Unified method: Update selected entries with the Qonto transaction (Single or Multiple)
 	 *

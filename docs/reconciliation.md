@@ -11,7 +11,7 @@ Menu **Bank > QontoSync > Reconciliation**. Requires the permission *Bank reconc
 
 The Qonto transactions settled during the month are read live from Qonto and listed with their date, label, Qonto reference and amount. Nothing is copied from Qonto until you link a transaction.
 
-After an action (linking, unlinking, creating a various payment), the list is updated with the transactions already loaded, without reading Qonto again. Click **Search** to see the latest Qonto transactions. Two hours after the last reading, the next action reads Qonto again.
+After an action (linking, unlinking, creating a various payment or an internal transfer), the list is updated with the transactions already loaded, without reading Qonto again. Click **Search** to see the latest Qonto transactions. Two hours after the last reading, the next action reads Qonto again.
 
 The eye switch next to the search button hides the transactions that are already linked. It is remembered for each user.
 
@@ -63,6 +63,19 @@ Rules:
 For a transaction with no document in Dolibarr (bank fees, a refund...), open the action menu (☰) of the transaction, then **New miscellaneous payment**. Check the date, label and amount, choose the **Accounting account**, and attach a file if needed (the receipt, for example). On confirmation, the various payment is created with its bank entry, linked to the transaction and reconciled. The file is stored in the documents of the various payment. If the file can no longer be read when you confirm (moved, deleted, or on a drive that is no longer connected), a message says so and the window stays open: choose the file again.
 
 This action requires the permission *Bank reconciliation: create various payments*.
+
+## Creating an internal transfer
+
+For a transaction that moves money between two of your bank accounts (to a savings account, to the cash box, from another bank...), open the action menu (☰) of the transaction, then **Internal transfer**. Check the date, label and amount, then choose:
+
+- the other bank account: **To** for a debit (the money leaves the account of the transaction), **From** for a credit (the money arrives on it). Closed accounts are not listed;
+- the **Type** of payment (credit transfer by default; a transfer with a cash account is always recorded as cash, like in Dolibarr);
+- the **Label** of the two bank entries, prefilled with the label of the transaction;
+- the **Amount on the other account**, asked only when the other account has another currency.
+
+On confirmation, the transfer is created like Dolibarr's own internal transfer (**Bank > Internal transfer**): one bank entry in each account, linked to each other. The entry of the account of the transaction is linked to the transaction and reconciled. **The entry of the other account is not reconciled**: reconcile it from its own account (from the reconciliation page if it is a Qonto account).
+
+This action requires the permission *Bank reconciliation: create internal transfers*.
 
 ## Unlinking a transaction
 

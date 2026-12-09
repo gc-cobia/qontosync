@@ -5,6 +5,7 @@ PermissionQontoSyncReconciliationRead=Bankabgleich: Transaktionen und Zuordnunge
 PermissionQontoSyncReconciliationLink=Bankabgleich: Transaktionen verknüpfen und abgleichen (erstellt die Zahlungen von Rechnungen, Steuern, Gehältern und Spesenabrechnungen sowie deren Bankbuchungen, ohne die entsprechenden Dolibarr-Berechtigungen)
 PermissionQontoSyncReconciliationUnlink=Bankabgleich: verknüpfte Transaktionen entkoppeln (entfernt den Abgleich der Bankbuchung, ohne die entsprechenden Dolibarr-Berechtigungen)
 PermissionQontoSyncReconciliationCreateVarious=Bankabgleich: sonstige Zahlungen erstellen (erstellt die Bankbuchung, ohne die entsprechenden Dolibarr-Berechtigungen)
+PermissionQontoSyncReconciliationCreateTransfer=Bankabgleich: interne Überweisungen erstellen (erstellt die Bankbuchungen beider Konten, ohne die entsprechenden Dolibarr-Berechtigungen)
 PermissionQontoSyncStatementsRead=Kontoauszüge: monatlichen Auszugsvergleich anzeigen (Salden des Bankkontos, ohne die entsprechenden Dolibarr-Berechtigungen)
 PermissionQontoSyncStatementsImport=Kontoauszüge: PDF-Auszüge ins DMS importieren und synchronisieren (schreibt in die Dokumente der Auszüge, ohne die entsprechenden Dolibarr-Berechtigungen)
 
@@ -67,6 +68,8 @@ MultipleLinks=mehrere Verknüpfungen
 
 # Confirm Modal
 ConfirmNewVariousPaymentQuestion=Sind Sie sicher, dass Sie für diese Transaktion eine neue sonstige Zahlung erstellen möchten?
+ConfirmNewInternalTransferQuestion=Sind Sie sicher, dass Sie für diese Transaktion eine interne Überweisung erstellen möchten?
+TransferOtherAmount=Betrag auf dem anderen Konto (in dessen Währung)
 UnlinkTransaction=Transaktion entkoppeln
 ConfirmUnlinkTransaction=Sind Sie sicher, dass Sie die Verknüpfung dieser Qonto-Transaktion mit der Bankbuchung in Dolibarr aufheben möchten?
 TransactionSuccessfullyUnlinked=Verknüpfung der Transaktion erfolgreich aufgehoben.
@@ -77,11 +80,13 @@ BankAccountNotFound=Bankkonto nicht gefunden
 ErrorFetchingStatements=Fehler beim Abrufen der Kontoauszüge von Qonto
 ErrorUnlinkingTransaction=Fehler beim Aufheben der Verknüpfung der Transaktion
 FailedToCreatePayment=Die sonstige Zahlung konnte nicht erstellt werden
+FailedToCreateTransfer=Die interne Überweisung konnte nicht erstellt werden
 FailedToSaveAttachment=Der Anhang konnte nicht gespeichert werden
 ErrorAttachmentUnreadable=Die angehängte Datei konnte nicht gelesen werden. Prüfen Sie, ob sie sich noch am selben Ort befindet, und wählen Sie sie erneut aus.
 StatementsSuccessfullySynchronized=Kontoauszüge erfolgreich synchronisiert.
 StatementsSyncBatchCompleted=Synchronisierung abgeschlossen: %s Auszug/Auszüge heruntergeladen, %s fehlgeschlagen.
 VariousPaymentCreatedSuccessfully=Sonstige Zahlung erfolgreich erstellt
+InternalTransferCreatedSuccessfully=Interne Überweisung erfolgreich erstellt
 ErrorSessionExpired=Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu und melden Sie sich erneut an.
 ErrorModuleNotEnabled=Das Modul QontoSync ist nicht aktiviert.
 ErrorMalformedRequest=Die an den Server gesendete Anfrage ist ungültig. Laden Sie die Seite neu und versuchen Sie es erneut.

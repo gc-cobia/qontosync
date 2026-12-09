@@ -129,6 +129,12 @@ $has_dark_color  = colorValidateHex($badge_color_dark);
      data-optgroup-salary="<?php print dol_escape_htmltag($langs->trans('Salaries')); ?>"
      data-optgroup-expense="<?php print dol_escape_htmltag($langs->trans('ExpenseReports')); ?>"
      data-error-failed-to-create-payment="<?php print dol_escape_htmltag($langs->trans('FailedToCreatePayment')); ?>"
+     data-error-failed-to-create-transfer="<?php print dol_escape_htmltag($langs->trans('FailedToCreateTransfer')); ?>"
+     data-error-transfer-account-required="<?php print dol_escape_htmltag($langs->trans('ErrorFieldRequired', $langs->transnoentitiesnoconv('BankAccount'))); ?>"
+     data-error-transfer-same-account="<?php print dol_escape_htmltag($langs->trans('ErrorFromToAccountsMustDiffers')); ?>"
+     data-error-transfer-type-required="<?php print dol_escape_htmltag($langs->trans('ErrorFieldRequired', $langs->transnoentitiesnoconv('Type'))); ?>"
+     data-error-transfer-label-required="<?php print dol_escape_htmltag($langs->trans('ErrorFieldRequired', $langs->transnoentitiesnoconv('Label'))); ?>"
+     data-error-transfer-other-amount-required="<?php print dol_escape_htmltag($langs->trans('ErrorFieldRequired', $langs->transnoentitiesnoconv('TransferOtherAmount'))); ?>"
      data-error-failed-to-save-attachment="<?php print dol_escape_htmltag($langs->trans('FailedToSaveAttachment')); ?>"
      data-error-attachment-unreadable="<?php print dol_escape_htmltag($langs->trans('ErrorAttachmentUnreadable')); ?>"
      data-error-failed-to-link-transaction="<?php print dol_escape_htmltag($langs->trans('FailedToLinkTransaction')); ?>"
@@ -158,6 +164,7 @@ $has_dark_color  = colorValidateHex($badge_color_dark);
      data-success-transaction-linked="<?php print dol_escape_htmltag($langs->trans('TransactionSuccessfullyLinked')); ?>"
      data-success-transaction-unlinked="<?php print dol_escape_htmltag($langs->trans('TransactionSuccessfullyUnlinked')); ?>"
      data-success-various-payment-created="<?php print dol_escape_htmltag($langs->trans('VariousPaymentCreatedSuccessfully')); ?>"
+     data-success-transfer-created="<?php print dol_escape_htmltag($langs->trans('InternalTransferCreatedSuccessfully')); ?>"
      data-success-batch-completed="<?php print dol_escape_htmltag($langs->transnoentities('BatchProcessingCompleted', '%s', '%s')); ?>">
 </div>
 
@@ -250,6 +257,13 @@ $has_dark_color  = colorValidateHex($badge_color_dark);
                         <span class="fas fa-plus marginrightonly"></span><?php print dol_escape_htmltag($langs->transnoentities("NewVariousPayment")); ?>
                     </button>
                     <?php endif; ?>
+
+                    <?php if ($user->hasRight('qontosync', 'reconciliation', 'create_transfer')): ?>
+                    <!-- New Internal Transfer -->
+                    <button type="button" role="menuitem" class="btn-ask-create-transfer qonto-dropdown-item" style="display: none;" title="<?php print dol_escape_htmltag($langs->trans("MenuBankInternalTransfer")); ?>">
+                        <span class="fas fa-exchange-alt marginrightonly"></span><?php print dol_escape_htmltag($langs->transnoentities("MenuBankInternalTransfer")); ?>
+                    </button>
+                    <?php endif; ?>
                 </div>
             </div>
         </td>
@@ -326,6 +340,40 @@ $has_dark_color  = colorValidateHex($badge_color_dark);
     <div style="margin-top: 15px;">
         <label for="od_attached_file" style="font-weight: bold; margin-bottom: 5px; display: inline-block;"><?php print dol_escape_htmltag($langs->trans("AttachANewFile")); ?></label><br>
         <input type="file" id="od_attached_file" name="od_attached_file" class="flat minwidth200" style="width: 100%; max-width: 100%; box-sizing: border-box;" />
+    </div>
+</div>
+<?php endif; ?>
+
+<?php if ($user->hasRight('qontosync', 'reconciliation', 'create_transfer')): ?>
+<!-- Confirmation modal for new internal transfer -->
+<div id="dialog-confirm-create-transfer"
+     title="<?php print dol_escape_htmltag($langs->trans("MenuBankInternalTransfer")); ?>"
+     data-yes="<?php print dol_escape_htmltag($langs->transnoentities("Yes")); ?>"
+     data-no="<?php print dol_escape_htmltag($langs->transnoentities("No")); ?>"
+     data-lang-to="<?php print dol_escape_htmltag($langs->transnoentities("TransferTo")); ?>"
+     data-lang-from="<?php print dol_escape_htmltag($langs->transnoentities("TransferFrom")); ?>"
+     style="display: none;">
+    <p><span class="fas fa-exclamation-circle" style="float:left; margin:12px 12px 20px 0;"></span><?php print $langs->trans("ConfirmNewInternalTransferQuestion"); ?></p>
+    <div class="info" style="margin-bottom: 15px; padding: 10px;">
+        <div style="margin-bottom: 5px;"><strong><?php print $langs->trans("Date"); ?> :</strong> <span id="transfer_dialog_date"></span></div>
+        <div style="margin-bottom: 5px;"><strong><?php print $langs->trans("Label"); ?> :</strong> <span id="transfer_dialog_label"></span></div>
+        <div><strong><?php print $langs->trans("Amount"); ?> :</strong> <span id="transfer_dialog_amount" style="font-weight: bold;"></span></div>
+    </div>
+    <div style="margin-top: 15px;">
+        <label for="selecttransfer_other_account" id="transfer_other_account_label" style="font-weight: bold; margin-bottom: 5px; display: inline-block;"></label><br>
+        <?php print $form->select_comptes('', 'transfer_other_account', 0, '', 1, '', isModEnabled('multicurrency') ? 1 : 0, 'centpercent', 1); ?>
+    </div>
+    <div style="margin-top: 15px;">
+        <label for="selecttransfer_payment_type" style="font-weight: bold; margin-bottom: 5px; display: inline-block;"><?php print $langs->trans("Type"); ?></label><br>
+        <?php print $form->select_types_paiements(dol_getIdFromCode($db, 'VIR', 'c_paiement'), 'transfer_payment_type', '', 0, 1, 1, 0, 1, 'centpercent', 1); ?>
+    </div>
+    <div style="margin-top: 15px;">
+        <label for="transfer_label" style="font-weight: bold; margin-bottom: 5px; display: inline-block;"><?php print $langs->trans("Label"); ?></label><br>
+        <input type="text" id="transfer_label" class="flat" maxlength="255" style="width: 100%; box-sizing: border-box;" />
+    </div>
+    <div id="transfer_other_amount_row" style="margin-top: 15px; display: none;">
+        <label for="transfer_other_amount" style="font-weight: bold; margin-bottom: 5px; display: inline-block;"><?php print $langs->trans("TransferOtherAmount"); ?></label><br>
+        <input type="text" id="transfer_other_amount" class="flat right" style="width: 100%; box-sizing: border-box;" />
     </div>
 </div>
 <?php endif; ?>

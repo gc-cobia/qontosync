@@ -5,6 +5,7 @@ PermissionQontoSyncReconciliationRead=Rapprochement bancaire : consulter les tra
 PermissionQontoSyncReconciliationLink=Rapprochement bancaire : lier et rapprocher des transactions (crée les paiements des factures, taxes, salaires et notes de frais et leurs écritures bancaires, sans les droits Dolibarr correspondants)
 PermissionQontoSyncReconciliationUnlink=Rapprochement bancaire : délier des transactions rapprochées (retire le rapprochement de l'écriture bancaire, sans les droits Dolibarr correspondants)
 PermissionQontoSyncReconciliationCreateVarious=Rapprochement bancaire : créer des paiements divers (crée l'écriture bancaire, sans les droits Dolibarr correspondants)
+PermissionQontoSyncReconciliationCreateTransfer=Rapprochement bancaire : créer des virements internes (crée les écritures bancaires des deux comptes, sans les droits Dolibarr correspondants)
 PermissionQontoSyncStatementsRead=Relevés bancaires : consulter le comparatif des relevés (soldes du compte bancaire, sans les droits Dolibarr correspondants)
 PermissionQontoSyncStatementsImport=Relevés bancaires : importer et synchroniser les relevés PDF en GED (écrit dans les documents des relevés, sans les droits Dolibarr correspondants)
 
@@ -25,9 +26,11 @@ QontoSyncAllReconciled=Toutes les transactions de cette période sont déjà rap
 InvalidToken=Jeton de sécurité invalide
 TransactionSuccessfullyLinked=Transaction liée avec succès
 VariousPaymentCreatedSuccessfully=Paiement divers créé avec succès
+InternalTransferCreatedSuccessfully=Virement interne créé avec succès
 TransactionSuccessfullyUnlinked=Transaction déliée avec succès
 FailedToLinkTransaction=Échec lors de la liaison de la transaction
 FailedToCreatePayment=Échec de la création du paiement divers
+FailedToCreateTransfer=Échec de la création du virement interne
 FailedToSaveAttachment=Échec de l'enregistrement de la pièce jointe
 ErrorAttachmentUnreadable=Impossible de lire le fichier joint. Vérifiez qu'il est toujours à son emplacement, puis choisissez-le à nouveau.
 ErrorUnlinkingTransaction=Erreur lors de la dissociation de la transaction
@@ -79,6 +82,8 @@ MultipleLinks=plusieurs rapprochements
 
 # Confirm Modal
 ConfirmNewVariousPaymentQuestion=Êtes-vous sûr de vouloir créer un nouveau paiement divers pour cette transaction ?
+ConfirmNewInternalTransferQuestion=Êtes-vous sûr de vouloir créer un virement interne pour cette transaction ?
+TransferOtherAmount=Montant sur l'autre compte (dans sa devise)
 UnlinkTransaction=Délier la transaction
 ConfirmUnlinkTransaction=Êtes-vous sûr de vouloir délier cette transaction Qonto de son écriture bancaire dans Dolibarr ?
 

@@ -5,6 +5,7 @@ PermissionQontoSyncReconciliationRead=Bank reconciliation: view transactions and
 PermissionQontoSyncReconciliationLink=Bank reconciliation: link and reconcile transactions (creates the payments of invoices, taxes, salaries and expense reports and their bank entries, without the matching Dolibarr permissions)
 PermissionQontoSyncReconciliationUnlink=Bank reconciliation: unlink reconciled transactions (removes the reconciliation of the bank entry, without the matching Dolibarr permissions)
 PermissionQontoSyncReconciliationCreateVarious=Bank reconciliation: create various payments (creates the bank entry, without the matching Dolibarr permissions)
+PermissionQontoSyncReconciliationCreateTransfer=Bank reconciliation: create internal transfers (creates the bank entries of both accounts, without the matching Dolibarr permissions)
 PermissionQontoSyncStatementsRead=Bank statements: view monthly statements comparison (balances of the bank account, without the matching Dolibarr permissions)
 PermissionQontoSyncStatementsImport=Bank statements: import and synchronize PDF statements into EDM (writes in the documents of the statements, without the matching Dolibarr permissions)
 
@@ -23,9 +24,11 @@ QontoSyncAllReconciled=All transactions for this period are already reconciled.
 InvalidToken=Invalid security token
 TransactionSuccessfullyLinked=Transaction successfully linked
 VariousPaymentCreatedSuccessfully=Various payment created successfully
+InternalTransferCreatedSuccessfully=Internal transfer created successfully
 TransactionSuccessfullyUnlinked=Transaction successfully unlinked
 FailedToLinkTransaction=Failed to link the transaction
 FailedToCreatePayment=Failed to create various payment
+FailedToCreateTransfer=Failed to create the internal transfer
 FailedToSaveAttachment=Failed to save attached file
 ErrorAttachmentUnreadable=The attached file could not be read. Check that it is still where it was, then choose it again.
 ErrorUnlinkingTransaction=Error unlinking transaction
@@ -77,6 +80,8 @@ MultipleLinks=multiple links
 
 # Confirm Modal
 ConfirmNewVariousPaymentQuestion=Are you sure you want to create a new various payment for this transaction?
+ConfirmNewInternalTransferQuestion=Are you sure you want to create an internal transfer for this transaction?
+TransferOtherAmount=Amount on the other account (in its currency)
 UnlinkTransaction=Unlink transaction
 ConfirmUnlinkTransaction=Are you sure you want to unlink this Qonto transaction from its Dolibarr bank entry?
 

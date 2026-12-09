@@ -142,8 +142,9 @@
     padding: 3px 7px !important;
 }
 
-/* Dialog for creating OD */
-#dialog-confirm-create-od .select2-container {
+/* Dialogs for creating OD and internal transfers */
+#dialog-confirm-create-od .select2-container,
+#dialog-confirm-create-transfer .select2-container {
     width: 100% !important;
     min-width: 100% !important;
 }

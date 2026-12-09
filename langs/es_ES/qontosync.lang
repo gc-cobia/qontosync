@@ -5,6 +5,7 @@ PermissionQontoSyncReconciliationRead=Conciliación bancaria: consultar transacc
 PermissionQontoSyncReconciliationLink=Conciliación bancaria: vincular y conciliar transacciones (crea los pagos de facturas, impuestos, salarios e informes de gastos y sus asientos bancarios, sin los permisos de Dolibarr correspondientes)
 PermissionQontoSyncReconciliationUnlink=Conciliación bancaria: desvincular transacciones conciliadas (retira la conciliación del asiento bancario, sin los permisos de Dolibarr correspondientes)
 PermissionQontoSyncReconciliationCreateVarious=Conciliación bancaria: crear pagos varios (crea el asiento bancario, sin los permisos de Dolibarr correspondientes)
+PermissionQontoSyncReconciliationCreateTransfer=Conciliación bancaria: crear transferencias internas (crea los asientos bancarios de ambas cuentas, sin los permisos de Dolibarr correspondientes)
 PermissionQontoSyncStatementsRead=Extractos bancarios: consultar la comparativa de extractos (saldos de la cuenta bancaria, sin los permisos de Dolibarr correspondientes)
 PermissionQontoSyncStatementsImport=Extractos bancarios: importar y sincronizar extractos PDF en GED (escribe en los documentos de los extractos, sin los permisos de Dolibarr correspondientes)
 
@@ -67,6 +68,8 @@ MultipleLinks=múltiples enlaces
 
 # Confirm Modal
 ConfirmNewVariousPaymentQuestion=¿Está seguro de que desea crear un nuevo pago vario para esta transacción?
+ConfirmNewInternalTransferQuestion=¿Está seguro de que desea crear una transferencia interna para esta transacción?
+TransferOtherAmount=Importe en la otra cuenta (en su moneda)
 UnlinkTransaction=Desvincular transacción
 ConfirmUnlinkTransaction=¿Está seguro de que desea desvincular esta transacción de Qonto de su asiento bancario en Dolibarr?
 TransactionSuccessfullyUnlinked=Transacción desvinculada con éxito.
@@ -77,11 +80,13 @@ BankAccountNotFound=Cuenta bancaria no encontrada
 ErrorFetchingStatements=Error al obtener los extractos de Qonto
 ErrorUnlinkingTransaction=Error al desvincular la transacción
 FailedToCreatePayment=No se pudo crear el pago vario
+FailedToCreateTransfer=No se pudo crear la transferencia interna
 FailedToSaveAttachment=No se pudo guardar el archivo adjunto
 ErrorAttachmentUnreadable=No se pudo leer el archivo adjunto. Compruebe que sigue en su ubicación y vuelva a seleccionarlo.
 StatementsSuccessfullySynchronized=Extractos bancarios sincronizados con éxito.
 StatementsSyncBatchCompleted=Sincronización terminada: %s extracto(s) descargado(s), %s fallido(s).
 VariousPaymentCreatedSuccessfully=Pago vario creado con éxito
+InternalTransferCreatedSuccessfully=Transferencia interna creada con éxito
 ErrorSessionExpired=Su sesión ha caducado. Recargue la página e inicie sesión de nuevo.
 ErrorModuleNotEnabled=El módulo QontoSync no está activado.
 ErrorMalformedRequest=La solicitud enviada al servidor no es válida. Recargue la página e inténtelo de nuevo.

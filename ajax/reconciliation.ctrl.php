@@ -949,4 +949,85 @@ class ReconciliationController
             'bank_rowid' => (int) $this->account->id
         ];
     }
+
+    /**
+     * Create an internal transfer between the bank account of a transaction and another bank account.
+     *
+     * Request data: bank_rowid, qonto_id, sig, other_account (bank account ID), label, payment_type (payment mode ID)
+     * and other_amount (amount on the other account, only when its currency differs).
+     *
+     * @return array Associative array with http_code for result or error
+     */
+    public function createTransfer(): array
+    {
+        global $user;
+
+        if (!$user->hasRight('qontosync', 'reconciliation', 'create_transfer')) {
+            return ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
+        }
+
+        if ($this->accountError !== null) {
+            return $this->accountError;
+        }
+
+        $qonto_id = trim((string) ($this->data['qonto_id'] ?? ''));
+        $sig = is_string($this->data['sig'] ?? null) ? $this->data['sig'] : '';
+        $other_account_id = (int) ($this->data['other_account'] ?? 0);
+        $label = is_string($this->data['label'] ?? null) ? dol_substr(trim((string) sanitizeVal($this->data['label'], 'alphanohtml')), 0, 255) : '';
+        $payment_type = (int) ($this->data['payment_type'] ?? 0);
+        $other_amount = is_scalar($this->data['other_amount'] ?? null) ? (float) price2num((string) $this->data['other_amount'], 'MT', 2) : 0.0;
+
+        if (empty($qonto_id)) {
+            return ['http_code' => 400, 'error' => 'INVALID_PARAMETERS'];
+        }
+
+        $verified = $this->verifyTransactionToken($qonto_id, $sig);
+        if ($verified === null) {
+            return ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
+        }
+
+        if ($other_account_id <= 0) {
+            return ['http_code' => 400, 'error' => 'TRANSFER_ACCOUNT_REQUIRED'];
+        }
+        if ($other_account_id === (int) $this->account->id) {
+            return ['http_code' => 400, 'error' => 'TRANSFER_SAME_ACCOUNT'];
+        }
+        if ($payment_type <= 0) {
+            return ['http_code' => 400, 'error' => 'TRANSFER_TYPE_REQUIRED'];
+        }
+        if ($label === '') {
+            return ['http_code' => 400, 'error' => 'TRANSFER_LABEL_REQUIRED'];
+        }
+
+        if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/class/account.class.php';
+        $other_account = new Account($this->db);
+        if ($other_account->fetch($other_account_id) <= 0) {
+            return ['http_code' => 400, 'error' => 'BANK_ACCOUNT_NOT_FOUND'];
+        }
+        if (!in_array((string) (int) $other_account->entity, explode(',', getEntity('bank_account')), true)) {
+            dol_syslog(__METHOD__ . ": Bank account " . $other_account_id . " (entity " . (int) $other_account->entity . ") NOT allowed for current entity scope", LOG_ERR);
+            return ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
+        }
+        if ((string) $other_account->currency_code !== (string) $this->account->currency_code && !($other_amount > 0)) {
+            return ['http_code' => 400, 'error' => 'TRANSFER_OTHER_AMOUNT_REQUIRED'];
+        }
+
+        $api = null;
+        $selected_trx = $this->resolveVerifiedTransaction($verified, $api);
+        if (empty($selected_trx)) {
+            return ['http_code' => 400, 'error' => 'NO_TRANSACTION_FOUND'];
+        }
+
+        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/qontoupdater.class.php', 'QontoUpdater');
+        $qontoUpdater = new QontoUpdater($this->db, $this->account, $api);
+
+        if ($qontoUpdater->createTransfer($selected_trx, $other_account, $label, $payment_type, $other_amount) <= 0) {
+            return ['http_code' => 400, 'error' => 'FAILED_TO_CREATE_TRANSFER'];
+        }
+
+        return [
+            'http_code' => 200,
+            'bank_rowid' => (int) $this->account->id
+        ];
+    }
 }

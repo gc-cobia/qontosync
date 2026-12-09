@@ -8,6 +8,7 @@
 
 ### Added
 - Dolibarr can tell when a newer QontoSync release is published, with the **Check for external modules updates** button of the Modules/Applications page.
+- Internal transfer from the action menu (☰) of a transaction not yet reconciled: creates the transfer between the account of the transaction and another bank account, like Dolibarr's own internal transfer (one bank entry in each account, linked to each other; amount asked on the other account when its currency differs), then links and reconciles the entry of the account of the transaction. Requires the new permission *Bank reconciliation: create internal transfers*.
 - Advanced reconciliation dialog: a footer that stays visible at the bottom shows live the transaction amount, the total imputed on the ticked documents and what remains to impute, all with the sign of the transaction (green when balanced, red when exceeded), next to the **Validate** button, which stays disabled until the transaction is fully imputed. For a refund (customer credit notes refunded by a debit, supplier credit notes refunded by a credit), the automatic amounts on the credit notes are negative, as the server expects.
 
 ### Changed
