@@ -41,7 +41,7 @@ trait QontoAccountTrait
         $this->account = null;
 
         if ($accountOrId instanceof Account) {
-            if ($accountOrId->id > 0) {
+            if ((int) $accountOrId->id > 0) {
                 $this->account = $accountOrId;
                 return true;
             }
@@ -49,17 +49,16 @@ trait QontoAccountTrait
             return false;
         }
 
-        $bankId = (int) $accountOrId;
-        if ($bankId > 0) {
+        if (is_int($accountOrId) && $accountOrId > 0) {
             if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/class/account.class.php';
             $acc = new Account($this->db);
-            if ($acc->fetch($bankId) > 0) {
+            if ($acc->fetch($accountOrId) > 0) {
                 $this->account = $acc;
                 return true;
             }
         }
 
-        dol_syslog(__METHOD__ . ": Bank account " . $bankId . " not found", LOG_WARNING);
+        dol_syslog(__METHOD__ . ": Bank account " . (is_int($accountOrId) ? $accountOrId : '(not an integer ID)') . " not found", LOG_WARNING);
         return false;
     }
 
@@ -73,8 +72,9 @@ trait QontoAccountTrait
      */
     protected function isAccountAllowed(): bool
     {
-        if (empty($this->account) || $this->account->id <= 0) {
+        if (empty($this->account) || (int) $this->account->id <= 0) {
             dol_syslog(__METHOD__ . ": No valid bank account loaded", LOG_ERR);
+            $this->account = null;
             return false;
         }
 
