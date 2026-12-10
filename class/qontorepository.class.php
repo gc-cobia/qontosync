@@ -75,8 +75,7 @@ class QontoRepository
 
             // If multicurrency is enabled
             if (isModEnabled('multicurrency')) {
-                $sql_c_inv .= ", f.multicurrency_code, f.multicurrency_tx, f.multicurrency_total_ttc, ";
-                $sql_c_inv .= "(SELECT SUM(multicurrency_amount) FROM " . $this->db->prefix() . "paiement_facture WHERE fk_facture = f.rowid) as already_paid_mc ";
+                $sql_c_inv .= ", f.multicurrency_code, f.multicurrency_tx, f.multicurrency_total_ttc ";
             }
 
 			$sql_c_inv .= "FROM " . $this->db->prefix() . "facture as f ";
@@ -103,9 +102,8 @@ class QontoRepository
                         $mc_code = (isModEnabled('multicurrency')) ? $obj_c_inv->multicurrency_code : '';
                         $mc_tx = ((isModEnabled('multicurrency')) && $obj_c_inv->multicurrency_tx > 0) ? (float) $obj_c_inv->multicurrency_tx : 1;
                         if ($mc_code && $mc_code != $conf->currency) {
-                            $mc_total = (float) $obj_c_inv->multicurrency_total_ttc;
-                            $mc_paid = (float) $obj_c_inv->already_paid_mc;
-                            $mc_remain = $mc_total - $mc_paid;
+                            $fact->multicurrency_total_ttc = $obj_c_inv->multicurrency_total_ttc;
+                            $mc_remain = (float) $fact->getRemainToPay(1);
                         } else {
                             $mc_remain = $remain;
                         }
@@ -133,8 +131,7 @@ class QontoRepository
             
             // If multicurrency is enabled
             if (isModEnabled('multicurrency')) {
-                $sql_s_inv .= ", f.multicurrency_code, f.multicurrency_tx, f.multicurrency_total_ttc, ";
-                $sql_s_inv .= "(SELECT SUM(multicurrency_amount) FROM " . $this->db->prefix() . "paiementfourn_facturefourn WHERE fk_facturefourn = f.rowid) as already_paid_mc ";
+                $sql_s_inv .= ", f.multicurrency_code, f.multicurrency_tx, f.multicurrency_total_ttc ";
             }
 
 			$sql_s_inv .= "FROM " . $this->db->prefix() . "facture_fourn as f ";
@@ -160,9 +157,8 @@ class QontoRepository
                         $mc_code = (isModEnabled('multicurrency')) ? $obj_s_inv->multicurrency_code : '';
                         $mc_tx = ((isModEnabled('multicurrency')) && $obj_s_inv->multicurrency_tx > 0) ? (float) $obj_s_inv->multicurrency_tx : 1;
                         if ($mc_code && $mc_code != $conf->currency) {
-                            $mc_total = (float) $obj_s_inv->multicurrency_total_ttc;
-                            $mc_paid = (float) $obj_s_inv->already_paid_mc;
-                            $mc_remain = $mc_total - $mc_paid;
+                            $fact_fourn->multicurrency_total_ttc = $obj_s_inv->multicurrency_total_ttc;
+                            $mc_remain = (float) $fact_fourn->getRemainToPay(1);
                         } else {
                             $mc_remain = $remain;
                         }
