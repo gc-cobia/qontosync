@@ -6,7 +6,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 // The class under test, from the working tree
-require_once __DIR__ . '/../../../../class/qontotoken.class.php';
+require_once __DIR__ . '/../../../../class/reconciliation/qontotoken.class.php';
 
 /**
  * QontoToken::verifyPayload(): checks a "<base64url(json)>.<hmac>" token and gives back its payload and its expiry state.

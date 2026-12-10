@@ -11,7 +11,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/qontoaccount.trait.php');
+if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/qontoaccount.trait.php');
 
 /**
  * Controller for bank statements AJAX actions.
@@ -93,7 +93,7 @@ class StatementsController
             return ['http_code' => 404, 'error' => 'NO_TRANSACTIONS_FOUND'];
         }
 
-        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/qontomatching.class.php', 'QontoMatching');
+        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/qontomatching.class.php', 'QontoMatching');
         $qontoMatching = new QontoMatching($this->db, $this->account);
 
         $months_data = $qontoMatching->matchStatements($year, $transactions, $qonto_statements_raw);

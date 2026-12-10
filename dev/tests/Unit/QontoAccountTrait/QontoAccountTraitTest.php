@@ -6,7 +6,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 // The trait under test, from the working tree
-require_once __DIR__ . '/../../../../class/qontoaccount.trait.php';
+require_once __DIR__ . '/../../../../class/bankaccount/qontoaccount.trait.php';
 
 if (!class_exists('Account')) {
     /**

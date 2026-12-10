@@ -5,9 +5,9 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 // The class loads it with dol_include_once() when it is missing, which does not exist here
-require_once __DIR__ . '/../../../../class/qontotransaction.class.php';
+require_once __DIR__ . '/../../../../class/reconciliation/qontotransaction.class.php';
 // The class under test, from the working tree
-require_once __DIR__ . '/../../../../class/qontomulticurrency.class.php';
+require_once __DIR__ . '/../../../../class/reconciliation/qontomulticurrency.class.php';
 
 // Dolibarr function called by QontoTransaction::localCurrency() and QontoMulticurrency::isInLocalCurrency(), copied
 // as is from dev/dolibarr/htdocs/core/lib/functions.lib.php (the whole file cannot be loaded: it redefines

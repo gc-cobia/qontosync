@@ -274,31 +274,31 @@ parameters:
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 2
-			path: ../../class/qontomatching.class.php
+			path: ../../class/reconciliation/qontomatching.class.php
 
 		-
 			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
-			path: ../../class/qontomatching.class.php
+			path: ../../class/reconciliation/qontomatching.class.php
 
 		-
 			message: '#^PHPDoc tag @param for parameter \$db with type DoliDB\|null is not subtype of native type DoliDB\.$#'
 			identifier: parameter.phpDocType
 			count: 1
-			path: ../../class/qontomatching.class.php
+			path: ../../class/reconciliation/qontomatching.class.php
 
 		-
 			message: '#^Parameter \#1 \$string of function urlencode expects string, int given\.$#'
 			identifier: argument.type
 			count: 1
-			path: ../../class/qontomatching.class.php
+			path: ../../class/reconciliation/qontomatching.class.php
 
 		-
 			message: '#^Unary operation "\-" on string results in an error\.$#'
 			identifier: unaryOp.invalid
 			count: 6
-			path: ../../class/qontomatching.class.php
+			path: ../../class/reconciliation/qontomatching.class.php
 
 		-
 			message: '#^PHPDoc tag @param for parameter \$db with type DoliDB\|null is not subtype of native type DoliDB\.$#'
@@ -310,19 +310,19 @@ parameters:
 			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
-			path: ../../class/qontoupdater.class.php
+			path: ../../class/reconciliation/qontoupdater.class.php
 
 		-
 			message: '#^Parameter \#2 \$cat of method AccountLine\:\:update_conciliation\(\) expects int, null given\.$#'
 			identifier: argument.type
 			count: 1
-			path: ../../class/qontoupdater.class.php
+			path: ../../class/reconciliation/qontoupdater.class.php
 
 		-
 			message: '#^Variable \$lock_ids in empty\(\) always exists and is not falsy\.$#'
 			identifier: empty.variable
 			count: 1
-			path: ../../class/qontoupdater.class.php
+			path: ../../class/reconciliation/qontoupdater.class.php
 
 		-
 			message: '#^Parameter \#16 \$entity of method ExtraFields\:\:addExtraField\(\) expects string, int given\.$#'

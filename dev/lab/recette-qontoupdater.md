@@ -1,7 +1,7 @@
 # Recette de `QontoUpdater` dans le lab
 
 Procédure manuelle couvrant `update()`, `createVariousPayment()` et `unlinkTransaction()` de
-`class/qontoupdater.class.php`, à travers l'écran **Rapprochement** (`reconciliation.php` →
+`class/reconciliation/qontoupdater.class.php`, à travers l'écran **Rapprochement** (`reconciliation.php` →
 `ajax/router.php` → `ajax/reconciliation.ctrl.php`). Toutes les transactions viennent de l'API Qonto
 factice (`dev/qonto-mock/data/transactions.json`), compte principal `QONTO-MAIN`.
 

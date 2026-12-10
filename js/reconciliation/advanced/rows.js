@@ -29,7 +29,7 @@ $(document).ready(function () {
         const thirdParty = firstChecked.data("thirdparty");
 
         // Definition of strictly "1 to 1" document types: the types with 'single' => true in QontoUpdater::DOC_TYPES
-        // (class/qontoupdater.class.php), whose update() refuses more than one document. Keep both in sync.
+        // (class/reconciliation/qontoupdater.class.php), whose update() refuses more than one document. Keep both in sync.
         const isStrictlyOneToOne = ['vat', 'social', 'salary', 'expense'].includes(docType);
 
         modalForm.find(".check_link_doc").not(":checked").each(function () {

@@ -6,9 +6,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 // The class loads it with dol_include_once() when it is missing, which does not exist here
-require_once __DIR__ . '/../../../../class/qontotransaction.class.php';
+require_once __DIR__ . '/../../../../class/reconciliation/qontotransaction.class.php';
 // The class under test, from the working tree
-require_once __DIR__ . '/../../../../class/qontomulticurrency.class.php';
+require_once __DIR__ . '/../../../../class/reconciliation/qontomulticurrency.class.php';
 
 /**
  * QontoMulticurrency::closeCode(): how to close an invoice in currency from what is left to pay on it, in its

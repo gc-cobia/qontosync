@@ -7,10 +7,10 @@ use PHPUnit\Framework\TestCase;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
-require_once __DIR__ . '/../../../../class/qontoaccount.trait.php';
-require_once __DIR__ . '/../../../../class/qontotransaction.class.php';
+require_once __DIR__ . '/../../../../class/bankaccount/qontoaccount.trait.php';
+require_once __DIR__ . '/../../../../class/reconciliation/qontotransaction.class.php';
 // The class under test, from the working tree
-require_once __DIR__ . '/../../../../class/qontoupdater.class.php';
+require_once __DIR__ . '/../../../../class/reconciliation/qontoupdater.class.php';
 
 /**
  * QontoUpdater::docSign(): sign turning a signed Qonto amount into the amount imputed on a document of a type.
