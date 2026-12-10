@@ -41,11 +41,11 @@ class QontoRepository
 	}
 
 	/**
-	 * Retrieve unpaid documents (Customers/Suppliers invoices/credit notes, VAT)
+	 * Retrieve unpaid documents (Customers/Suppliers invoices/credit notes, VAT, social contributions, salaries, expense reports)
 	 * Array will not return the total amount but the remain amount to pay
 	 *
-	 * @param string $type Document type ('all', 'cinv', 'sinv', 'vat')
-	 * @return array Multidimensional array with unpaid documents
+	 * @param string $type Document type ('all', 'cinv', 'sinv', 'vat', 'social', 'salary', 'expense')
+	 * @return array Multidimensional array with unpaid documents, by type (keys 'c_invoices', 's_invoices', 'vat', 'social', 'salary', 'expense')
 	 */
 	public function getUnpaidDocuments($type = 'all'): array
 	{
@@ -191,11 +191,19 @@ class QontoRepository
 
 			$resql_vat = $this->db->query($sql_vat);
 			if ($resql_vat) {
+				if (!class_exists('Tva')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/tva.class.php';
+				$vat = new Tva($this->db);
+
 				while ($obj_vat = $this->db->fetch_object($resql_vat)) {
+					$vat->id = (int) $obj_vat->rowid;
+					$remain = self::remainToPay((float) $obj_vat->amount, $vat->getSommePaiement());
+					if ($remain == 0) {
+						continue;
+					}
 					$documents['vat'][] = (object) array(
 						'rowid'    => $obj_vat->rowid,
 						'label'    => $obj_vat->label ? $obj_vat->label : 'VAT',
-						'amount'   => (float) $obj_vat->amount,
+						'amount'   => $remain,
 						'datev'    => $this->db->jdate($obj_vat->datev),
 						'inv_type' => 0
 					);
@@ -209,11 +217,19 @@ class QontoRepository
             $sql_soc = "SELECT rowid, libelle as label, amount, date_ech FROM " . $this->db->prefix() . "chargesociales WHERE entity IN (" . getEntity('tax') . ") AND paye = 0 AND date_ech >= '" . $date_limit . "'";
             $resql_soc = $this->db->query($sql_soc);
             if ($resql_soc) {
+                if (!class_exists('ChargeSociales')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/chargesociales.class.php';
+                $charge = new ChargeSociales($this->db);
+
                 while ($obj_soc = $this->db->fetch_object($resql_soc)) {
+                    $charge->id = (int) $obj_soc->rowid;
+                    $remain = self::remainToPay((float) $obj_soc->amount, $charge->getSommePaiement());
+                    if ($remain == 0) {
+                        continue;
+                    }
                     $documents['social'][] = (object) array(
                         'rowid' => $obj_soc->rowid,
                         'label' => $obj_soc->label,
-                        'amount' => (float) $obj_soc->amount,
+                        'amount' => $remain,
                         'datev' => $this->db->jdate($obj_soc->date_ech),
                         'inv_type' => 0);
                 }
@@ -231,8 +247,16 @@ class QontoRepository
             
             $resql_sal = $this->db->query($sql_sal);
             if ($resql_sal) {
+                if (!class_exists('Salary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/salary.class.php';
+                $salary = new Salary($this->db);
+
                 while ($obj_sal = $this->db->fetch_object($resql_sal)) {
-                    
+                    $salary->id = (int) $obj_sal->rowid;
+                    $remain = self::remainToPay((float) $obj_sal->amount, $salary->getSommePaiement());
+                    if ($remain == 0) {
+                        continue;
+                    }
+
                     // date formatting
                     $start = dol_print_date($this->db->jdate($obj_sal->datesp), 'day');
                     $end = dol_print_date($this->db->jdate($obj_sal->dateep), 'day');
@@ -252,7 +276,7 @@ class QontoRepository
                     $documents['salary'][] = (object) array(
                         'rowid' => $obj_sal->rowid, 
                         'label' => $display_label, 
-                        'amount' => (float) $obj_sal->amount, 
+                        'amount' => $remain, 
                         'datev' => $this->db->jdate($obj_sal->dateep), 
                         'inv_type' => 0
                     );
@@ -269,8 +293,16 @@ class QontoRepository
             
             $resql_exp = $this->db->query($sql_exp);
             if ($resql_exp) {
+                if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
+                $expense = new ExpenseReport($this->db);
+
                 while ($obj_exp = $this->db->fetch_object($resql_exp)) {
-                    $documents['expense'][] = (object) array('rowid' => $obj_exp->rowid, 'label' => $obj_exp->label, 'amount' => (float) $obj_exp->amount, 'datev' => $this->db->jdate($obj_exp->date_debut), 'inv_type' => 0);
+                    $expense->id = (int) $obj_exp->rowid;
+                    $remain = self::remainToPay((float) $obj_exp->amount, $expense->getSumPayments());
+                    if ($remain == 0) {
+                        continue;
+                    }
+                    $documents['expense'][] = (object) array('rowid' => $obj_exp->rowid, 'label' => $obj_exp->label, 'amount' => $remain, 'datev' => $this->db->jdate($obj_exp->date_debut), 'inv_type' => 0);
                 }
                 $this->db->free($resql_exp);
             }
@@ -278,7 +310,27 @@ class QontoRepository
 
 		return $documents;
 	}
-	
+
+	/**
+	 * What is left to pay on a VAT declaration, a social contribution, a salary or an expense report
+	 *
+	 * @param float            $amount       Amount of the document (negative for a VAT credit)
+	 * @param float|int|string $already_paid Total of its payments, as returned by getSommePaiement() or getSumPayments():
+	 *                                       the integer -1 is an error (a total of -1 is a string or a float)
+	 * @return float                         Remain to pay, with the sign of the document; 0 if it is fully paid or
+	 *                                       overpaid, or if its payments could not be read
+	 */
+	private static function remainToPay(float $amount, $already_paid): float
+	{
+		if ($already_paid === -1) {
+			return 0.0;
+		}
+
+		$remain = (float) price2num($amount - (float) $already_paid, 'MT');
+
+		return $remain * $amount > 0 ? $remain : 0.0;
+	}
+
 	/**
      * Retrieve unlinked bank lines for a specific bank account
      *
