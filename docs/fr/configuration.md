@@ -45,6 +45,9 @@ Le mode de paiement Dolibarr donné aux paiements créés depuis une transaction
 | `{Y}-{m}` (par défaut) | `2026-03` |
 | `QONTO-{Y}-{m}` | `QONTO-2026-03` |
 | `{Ym}` | `202603` |
+| `RELEVE-{Y}` | `RELEVE-2026` |
+
+Quand le masque donne la même référence à plusieurs mois (il ne contient pas le mois ou l'année), leurs relevés PDF sont enregistrés dans le même relevé du compte bancaire, et le mois ou l'année qui manque est ajouté au nom du fichier, par exemple `RELEVE-2026/RELEVE-2026-03.pdf`.
 
 Si une règle de nommage des relevés est définie dans Dolibarr (`BANK_STATEMENT_REGEX_RULE`), un avertissement s'affiche quand le masque ne la respecte pas.
 

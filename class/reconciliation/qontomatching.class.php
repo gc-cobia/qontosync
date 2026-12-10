@@ -363,7 +363,7 @@ class QontoMatching
 			$time_month = strtotime($filter_start_month);
 			$ref_releve = qontosyncStatementRef($time_month);
 			
-			$expected_filename = $ref_releve . '.pdf';
+			$expected_filename = qontosyncStatementFileName($year, $m);
 			
 			// Path compliant with the Dolibarr standard
 			$file_path = $conf->bank->dir_output . '/' . $this->account->id . '/statement/' . $ref_releve . '/' . $expected_filename;

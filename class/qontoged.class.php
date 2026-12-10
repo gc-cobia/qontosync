@@ -196,7 +196,7 @@ class QontoGed
                 $ref_releve = qontosyncStatementRef($time_month);
 
                 $dir_output = $conf->bank->dir_output . '/' . $this->account->id . '/statement/' . $ref_releve;
-                $filename = $ref_releve . '.pdf';
+                $filename = qontosyncStatementFileName($year, $m);
                 $dest_file_path = $dir_output . '/' . $filename;
 
                 // If the file already exists locally, it is ignored.

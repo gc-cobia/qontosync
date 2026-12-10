@@ -45,6 +45,9 @@ The Dolibarr payment mode given to the payments created from a Qonto transaction
 | `{Y}-{m}` (default) | `2026-03` |
 | `QONTO-{Y}-{m}` | `QONTO-2026-03` |
 | `{Ym}` | `202603` |
+| `STATEMENT-{Y}` | `STATEMENT-2026` |
+
+When the mask gives the same reference to several months (no month or no year in it), their PDF statements are stored in the same bank account statement, and the missing month or year is added to their file name, e.g. `STATEMENT-2026/STATEMENT-2026-03.pdf`.
 
 If a statement name rule is set in Dolibarr (`BANK_STATEMENT_REGEX_RULE`), a warning is displayed when the mask does not follow it.
 

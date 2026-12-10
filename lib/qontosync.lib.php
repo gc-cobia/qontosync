@@ -70,6 +70,38 @@ function qontosyncStatementRef(int $timestamp, ?string $format = null): string
 }
 
 /**
+ * File name of the imported PDF statement of a month: its bank statement reference, see qontosyncStatementRef().
+ *
+ * The statement format may give the same reference to several months (no month in 'RELEVE-{Y}', no year in '{m}'):
+ * their PDF statements are then in the same directory, so the missing year and month are added to the file name. If not,
+ * only the first one would be imported, and the others taken for it.
+ *
+ * @param  int    $year  Year of the statement
+ * @param  int    $month Month of the statement (1 to 12)
+ * @return string        File name, with its extension
+ */
+function qontosyncStatementFileName(int $year, int $month): string
+{
+    $monthRef = static fn(int $y, int $m): string => qontosyncStatementRef(strtotime(sprintf('%04d-%02d-01', $y, $m)));
+
+    $ref = $monthRef($year, $month);
+    $name = $ref;
+
+    if ($monthRef($year - 1, $month) === $ref) {
+        $name .= sprintf('-%04d', $year);
+    }
+
+    for ($m = 1; $m <= 12; $m++) {
+        if ($m !== $month && $monthRef($year, $m) === $ref) {
+            $name .= sprintf('-%02d', $month);
+            break;
+        }
+    }
+
+    return $name . '.pdf';
+}
+
+/**
  * Clean a value that a user or an external source controls, to write it with dol_syslog()
  *
  * dol_syslog() writes the message as is: the control characters (newlines included) are removed so that the value
