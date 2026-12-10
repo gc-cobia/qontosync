@@ -316,7 +316,7 @@ class QontoRepository
 	 * @return float                         Remain to pay, with the sign of the document; 0 if it is fully paid or
 	 *                                       overpaid, or if its payments could not be read
 	 */
-	private static function remainToPay(float $amount, $already_paid): float
+	public static function remainToPay(float $amount, $already_paid): float
 	{
 		if ($already_paid === -1) {
 			return 0.0;

@@ -443,7 +443,8 @@ class ReconciliationController
             
             $amounts_array = [$doc_id => $amount];
 
-            $res = $qontoUpdater->update($type, $amounts_array, $selected_trx);
+            // The page may be out of date: refused if the entry is no longer for the amount of the transaction
+            $res = $qontoUpdater->update($type, $amounts_array, $selected_trx, true);
             if ($res <= 0) {
                 $error_count++;
                 continue;

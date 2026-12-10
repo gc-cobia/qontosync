@@ -681,15 +681,29 @@ class QontoUpdater
 		return $own_line;
 	}
 
+	/**
+	 * Whether two amounts are the same, compared as QontoMatching::matchTransactions() does to suggest the entries
+	 *
+	 * @param float|string $amount1 Amount
+	 * @param float|string $amount2 Amount
+	 * @return bool
+	 */
+	private static function isSameAmount(float|string $amount1, float|string $amount2): bool
+	{
+		return price2num((float) $amount1, 'MT') == price2num((float) $amount2, 'MT');
+	}
+
     /**
 	 * Unified method: Update selected entries with the Qonto transaction (Single or Multiple)
 	 *
 	 * @param string $type            Document type (key of DOC_TYPES)
 	 * @param array  $amounts_array   Array of document ID => imputed amount
 	 * @param mixed  $qonto_data      Qonto transaction data (array) OR Qonto transaction ID (string)
+	 * @param bool   $exact           True to refuse a bank line whose amount, or a document whose remain to pay, is not
+	 *                                the imputed amount (false in the advanced search, where the amounts are free)
 	 * @return int 1 on success, -1 on error
 	 */
-	public function update($type, $amounts_array, $qonto_data)
+	public function update($type, $amounts_array, $qonto_data, bool $exact = false)
 	{
 		global $user;
 
@@ -806,6 +820,10 @@ class QontoUpdater
 					return $this->rollbackFail(__METHOD__ . ": Bank line " . (int) $doc_id . " is already linked to Qonto transaction.", LOG_WARNING);
 				}
 
+				if ($exact && !self::isSameAmount($line->amount, $amount)) {
+					return $this->rollbackFail(__METHOD__ . ": Bank line " . (int) $doc_id . " no longer has the amount of the transaction.", LOG_WARNING);
+				}
+
 				$line->datev = $settled_at;
 				$line->dateo = QontoTransaction::emittedAt($qonto_trx);
 				if ($line->update($user) < 0) return $this->rollbackFail(__METHOD__ . ": Error updating bank line dates.");
@@ -850,6 +868,17 @@ class QontoUpdater
 				if ($mc_check === QontoMulticurrency::ALL) {
 					$multicurrency = $mc;
 				}
+
+				if ($exact) {
+					// In the currency of the invoice too, as when it is suggested
+					$local_amount = $doc_cfg['sign'] * QontoTransaction::signedLocalAmount($qonto_trx);
+					foreach ($invoices as $doc_id => $invoice) {
+						if (!self::isSameAmount($invoice->getRemainToPay(), $valid_amounts[$doc_id])
+							&& ($multicurrency === null || !self::isSameAmount($invoice->getRemainToPay(1), $local_amount))) {
+							return $this->rollbackFail(__METHOD__ . ": The remain to pay of invoice " . (int) $doc_id . " is no longer the amount of the transaction.", LOG_WARNING);
+						}
+					}
+				}
 				break;
 
 			case 'vat':
@@ -858,6 +887,16 @@ class QontoUpdater
 			case 'expense':
 				$doc = $this->fetchPayableDoc($type, (int) $doc_id);
 				if ($doc === null) return $this->rollbackFail();
+
+				if ($exact) {
+					if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+					$remain = $doc instanceof ExpenseReport
+						? QontoRepository::remainToPay((float) $doc->total_ttc, $doc->getSumPayments())
+						: QontoRepository::remainToPay((float) $doc->amount, $doc->getSommePaiement());
+					if (!self::isSameAmount($remain, $amount)) {
+						return $this->rollbackFail(__METHOD__ . ": The remain to pay of document " . (int) $doc_id . " (" . $type . ") is no longer the amount of the transaction.", LOG_WARNING);
+					}
+				}
 
 				// The sign is kept: money received (a VAT credit, a refund) is a negative payment
 				$valid_amounts = [$doc_id => $amount];

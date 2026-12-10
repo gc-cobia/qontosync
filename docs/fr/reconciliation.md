@@ -36,7 +36,7 @@ Selon l'élément choisi :
 - **Écriture bancaire existante** : l'écriture est liée à la transaction Qonto, ses dates sont mises à jour avec celles de Qonto, et elle est rapprochée avec la [référence de relevé](configuration.md#format-des-relevés-bancaires).
 - **Document** (facture, TVA, charge sociale, salaire, note de frais) : le paiement du document est créé avec son écriture bancaire, avec le [mode de paiement](configuration.md#correspondances-types-de-paiements) du type de transaction. L'écriture bancaire est libellée comme un paiement saisi dans Dolibarr, avec la seule catégorie du paiement (par exemple `(CustomerInvoicePayment)`, affiché *Paiement de facture client*), et ses liens mènent au paiement et au tiers ; elle est liée et rapprochée, et le document est classé payé s'il ne reste rien à payer.
 
-Un message indique le nombre de transactions liées et d'échecs.
+Un message indique le nombre de transactions liées et d'échecs. Un élément qui ne correspond plus à sa transaction, parce qu'il a été payé ou que son montant a changé dans Dolibarr depuis l'affichage de la page, n'est pas lié et compte comme un échec : la page est actualisée avec les correspondances trouvées à ce moment-là.
 
 ## Recherche avancée
 
