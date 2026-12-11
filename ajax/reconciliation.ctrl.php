@@ -880,7 +880,7 @@ class ReconciliationController
      */
     public function createVariousPayment(): array
     {
-        global $user, $langs;
+        global $user;
 
         if (!$user->hasRight('qontosync', 'reconciliation', 'create_various')) {
             return ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
@@ -941,7 +941,7 @@ class ReconciliationController
         }
 
         // Step 2: Handle GED file attachment if provided
-        if ($has_attachment && $qontoGed !== null) {
+        if ($has_attachment) {
             $saved = $qontoGed->saveVariousPaymentAttachment((int) $payment_id, $attached_file);
             if ($saved <= 0) {
                 $this->db->rollback();

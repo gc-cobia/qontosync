@@ -1677,7 +1677,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 	 */
 	private function importFlow($flowId, $call_id = null)
 	{
-		global $db, $conf, $user, $langs;
+		global $conf, $user, $langs;
 
 		$langs->loadLangs(array('qontosync@qontosync', 'qontoeinvoicing@qontosync', 'einvoicing@einvoicing'));
 

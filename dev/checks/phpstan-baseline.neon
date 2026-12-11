@@ -25,12 +25,6 @@ parameters:
 			path: ../../ajax/reconciliation.ctrl.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between QontoGed and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: ../../ajax/reconciliation.ctrl.php
-
-		-
 			message: '#^Negated boolean expression is always true\.$#'
 			identifier: booleanNot.alwaysTrue
 			count: 2
@@ -255,18 +249,6 @@ parameters:
 		-
 			message: '#^PHPDoc tag @param for parameter \$db with type DoliDB\|null is not subtype of native type DoliDB\.$#'
 			identifier: parameter.phpDocType
-			count: 1
-			path: ../../class/qontoged.class.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: ../../class/qontoged.class.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between int\<min, \-1\>\|int\<1, 62\>\|int\<64, max\> and 63 will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
 			count: 1
 			path: ../../class/qontoged.class.php
 

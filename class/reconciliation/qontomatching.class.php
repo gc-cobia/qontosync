@@ -38,16 +38,15 @@ class QontoMatching
 	/**
 	 * Load existing links into the PHP cache for a given bank account.
 	 *
-	 * @param bool $force_reload
 	 * @return int 1 on success, -1 on error
 	 */
-	public function loadLinksCache(bool $force_reload = false)
+	public function loadLinksCache()
 	{
 		if (!$this->isAccountAllowed()) {
 			return -1;
 		}
 
-		if ($force_reload || !isset($this->links_cache[$this->account->id])) {
+		if (!isset($this->links_cache[$this->account->id])) {
 			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
             $qontoRepo = new QontoRepository($this->db, $this->account);
 			$links = $qontoRepo->getLinkedQontoIds();

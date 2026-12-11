@@ -456,28 +456,4 @@ class QontoApi
 
 		return $all_statements;
 	}
-
-	/**
-	 * Retrieve a specific statement from Qonto API by its ID.
-	 *
-	 * @param string       $statement_id ID of the statement
-	 * @return array|false               Statement data array, or false on error
-	 */
-	public function getStatementById(string $statement_id)
-	{
-		$endpoint = "/v2/statements/" . urlencode(trim($statement_id));
-		$response = $this->sendRequest($endpoint);
-		
-		if ($response === false) {
-			return false;
-		}
-
-		$data = json_decode($response, true);
-		
-		if (isset($data['statement'])) {
-			return $data['statement'];
-		}
-
-		return false;
-	}
 }

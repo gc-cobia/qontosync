@@ -75,7 +75,7 @@ class QontoRepository
 
             // If multicurrency is enabled
             if (isModEnabled('multicurrency')) {
-                $sql_c_inv .= ", f.multicurrency_code, f.multicurrency_tx, f.multicurrency_total_ttc ";
+                $sql_c_inv .= ", f.multicurrency_code, f.multicurrency_total_ttc ";
             }
 
 			$sql_c_inv .= "FROM " . $this->db->prefix() . "facture as f ";
@@ -100,7 +100,6 @@ class QontoRepository
 					if ($remain != 0) {
                         // If multicurrency is enabled
                         $mc_code = (isModEnabled('multicurrency')) ? $obj_c_inv->multicurrency_code : '';
-                        $mc_tx = ((isModEnabled('multicurrency')) && $obj_c_inv->multicurrency_tx > 0) ? (float) $obj_c_inv->multicurrency_tx : 1;
                         if ($mc_code && $mc_code != $conf->currency) {
                             $fact->multicurrency_total_ttc = $obj_c_inv->multicurrency_total_ttc;
                             $mc_remain = (float) $fact->getRemainToPay(1);
@@ -114,7 +113,6 @@ class QontoRepository
                             'amount'        => $remain,
                             'mc_amount'     => $mc_remain,
                             'mc_code'       => $mc_code,
-                            'mc_tx'         => $mc_tx,
                             'datev'         => $fact->date,
                             'thirdparty'    => $obj_c_inv->thirdparty_name,
                             'inv_type'      => (int) $obj_c_inv->type
@@ -131,7 +129,7 @@ class QontoRepository
             
             // If multicurrency is enabled
             if (isModEnabled('multicurrency')) {
-                $sql_s_inv .= ", f.multicurrency_code, f.multicurrency_tx, f.multicurrency_total_ttc ";
+                $sql_s_inv .= ", f.multicurrency_code, f.multicurrency_total_ttc ";
             }
 
 			$sql_s_inv .= "FROM " . $this->db->prefix() . "facture_fourn as f ";
@@ -155,7 +153,6 @@ class QontoRepository
 					if ($remain != 0) {
                         // If multicurrency is enabled
                         $mc_code = (isModEnabled('multicurrency')) ? $obj_s_inv->multicurrency_code : '';
-                        $mc_tx = ((isModEnabled('multicurrency')) && $obj_s_inv->multicurrency_tx > 0) ? (float) $obj_s_inv->multicurrency_tx : 1;
                         if ($mc_code && $mc_code != $conf->currency) {
                             $fact_fourn->multicurrency_total_ttc = $obj_s_inv->multicurrency_total_ttc;
                             $mc_remain = (float) $fact_fourn->getRemainToPay(1);
@@ -169,7 +166,6 @@ class QontoRepository
 							'amount'       => $remain,
                             'mc_amount'     => $mc_remain,
                             'mc_code'       => $mc_code,
-                            'mc_tx'         => $mc_tx,
 							'datev'        => $fact_fourn->date,
 							'thirdparty'   => $obj_s_inv->thirdparty_name,
 							'ref_supplier' => $obj_s_inv->ref_supplier,
@@ -556,32 +552,5 @@ class QontoRepository
         }
 
         return $balances;
-    }
-
-    /**
-     * Returns the total already paid in the invoice currency (multi-currency)
-     *
-     * @param int    $doc_id Invoice ID
-     * @param string $type   'cinv' (customer) or 'sinv' (supplier)
-     * @return float         Total amount paid in foreign currency
-     */
-    public function getMulticurrencyPaidAmount(int $doc_id, string $type = 'cinv')
-    {
-        $table = ($type === 'cinv') ? 'paiement_facture' : 'paiementfourn_facturefourn';
-        $field = ($type === 'cinv') ? 'fk_facture' : 'fk_facturefourn';
-
-        $sql = "SELECT SUM(multicurrency_amount) as amount_paid_devise ";
-        $sql .= "FROM " . $this->db->prefix() . $table . " ";
-        $sql .= "WHERE " . $field . " = " . (int)$doc_id;
-
-        $resql = $this->db->query($sql);
-        
-        if ($resql && $obj = $this->db->fetch_object($resql)) {
-            $amount = (float) $obj->amount_paid_devise;
-            $this->db->free($resql);
-            return $amount;
-        }
-        
-        return 0.0;
     }
 }

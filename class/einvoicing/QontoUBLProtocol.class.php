@@ -139,39 +139,6 @@ class QontoUBLProtocol extends CIIProtocol
 	}
 
 	/**
-	 * Extracts key => value pairs from repeating elements having an attribute (e.g. schemeID).
-	 *
-	 * @param  \DOMXPath     $xpath       XPath instance
-	 * @param  string        $expr        XPath expression pointing to elements
-	 * @param  string        $attrName    Attribute name used as key (defaults to 'schemeID')
-	 * @param  \DOMNode|null $contextNode Context node
-	 * @return array<string|int,string>
-	 */
-	protected function getUblAttrPairs(\DOMXPath $xpath, string $expr, string $attrName = 'schemeID', ?\DOMNode $contextNode = null): array
-	{
-		if ($expr === '' || $expr === 'NA') {
-			return array();
-		}
-
-		$nodes = $xpath->query($expr, $contextNode);
-		$result = array();
-		if ($nodes) {
-			foreach ($nodes as $node) {
-				if (!($node instanceof \DOMElement)) {
-					continue;
-				}
-				$key = trim($node->getAttribute($attrName));
-				$value = trim((string) $node->nodeValue);
-				if ($value !== '') {
-					$result[$key !== '' ? $key : count($result)] = $value;
-				}
-			}
-		}
-
-		return $result;
-	}
-
-	/**
 	 * Normalizes an UBL date string (YYYY-MM-DD or YYYYMMDD) to YYYY-MM-DD format.
 	 *
 	 * @param  string|null $raw Raw date string

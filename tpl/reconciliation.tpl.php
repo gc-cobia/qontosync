@@ -198,7 +198,7 @@ $has_dark_color  = colorValidateHex($badge_color_dark);
 <!-- Template Table Container & Batch Form -->
 <template id="tpl-results-table">
     <div id="qonto-table-wrapper" style="background: var(--colorbackbody, #fff); padding-bottom: 120px;">
-        <form id="form_batch_link" method="post" action="<?php print dol_escape_htmltag($_SERVER["PHP_SELF"]); ?>" style="margin: 0;">
+        <form method="post" action="<?php print dol_escape_htmltag($_SERVER["PHP_SELF"]); ?>" style="margin: 0;">
             <input type="hidden" name="token" value="">
             <input type="hidden" name="action" value="batch_link">
             <input type="hidden" name="bank_rowid" value="">

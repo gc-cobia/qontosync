@@ -99,7 +99,7 @@ class QontoGed
             $curlErrNo = is_array($result) ? (int) ($result['curl_error_no'] ?? 0) : 0;
             $curlErrMsg = is_array($result) ? (string) ($result['curl_error_msg'] ?? '') : 'Invalid getURLContent response';
 
-            if ($sizeLimitExceeded || $curlErrNo === 63 || (defined('CURLE_FILESIZE_EXCEEDED') && $curlErrNo === CURLE_FILESIZE_EXCEEDED)) {
+            if ($sizeLimitExceeded || $curlErrNo === CURLE_FILESIZE_EXCEEDED) {
                 $this->error = 'ErrorFileSizeTooLarge';
                 dol_syslog(__METHOD__ . ': Download aborted because file exceeded max allowed size', LOG_ERR);
             } else {
@@ -147,8 +147,7 @@ class QontoGed
             'success_count'  => 0,
             'error_count'    => 0,
             'already_exists' => 0,
-            'api_error'      => false,
-            'valid_refs'     => []
+            'api_error'      => false
         ];
 
         if (!$this->isAccountAllowed()) {
@@ -202,7 +201,6 @@ class QontoGed
                 // If the file already exists locally, it is ignored.
                 if (file_exists($dest_file_path)) {
                     $result['already_exists']++;
-                    $result['valid_refs'][] = $ref_releve;
                     continue;
                 }
 
@@ -243,13 +241,12 @@ class QontoGed
                         continue;
                     }
 
-                    $umask = function_exists('getDolGlobalString') ? getDolGlobalString('MAIN_UMASK') : (!empty($conf->global->MAIN_UMASK) ? (string) $conf->global->MAIN_UMASK : '');
+                    $umask = getDolGlobalString('MAIN_UMASK');
                     if ($umask !== '') {
                         @chmod($dest_file_path, octdec($umask));
                     }
 
                     $result['success_count']++;
-                    $result['valid_refs'][] = $ref_releve;
                     dol_syslog(__METHOD__ . ': Statement downloaded successfully for period ' . $period_key . ' to ' . $dest_file_path, LOG_INFO);
                 }
             }
@@ -271,18 +268,10 @@ class QontoGed
             return -1;
         }
 
-        if (!function_exists('dol_sanitizeFileName')) {
-            require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
-        }
-
         $clean_filename = dol_sanitizeFileName(trim($attached_file['filename']));
         if (empty($clean_filename)) {
             dol_syslog(__METHOD__ . ': Sanitized filename is empty', LOG_ERR);
             return -1;
-        }
-
-        if (!function_exists('isAFileWithExecutableContent')) {
-            require_once DOL_DOCUMENT_ROOT . '/core/lib/functions.lib.php';
         }
 
         if (isAFileWithExecutableContent($clean_filename) && !getDolGlobalString('MAIN_DOCUMENT_IS_OUTSIDE_WEBROOT_SO_NOEXE_NOT_REQUIRED')) {
@@ -317,10 +306,6 @@ class QontoGed
 
         if ($this->validateAttachment($attached_file) <= 0) {
             return -1;
-        }
-
-        if (!function_exists('dol_sanitizeFileName')) {
-            require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
         }
 
         $clean_filename = dol_sanitizeFileName(trim($attached_file['filename']));
