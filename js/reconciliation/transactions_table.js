@@ -11,11 +11,15 @@ $(document).ready(function () {
     const container = $('#qontosync_results_container');
     const searchForm = $('#qontosync_search_form');
 
+    // Message inviting to search, shown again when a search finds nothing
+    const initialContent = container.html();
+
     const langAjaxError = searchForm.data('lang-ajax-error') || 'Error';
     const langSearching = searchForm.data('lang-searching') || 'Searching...';
 
     const apiCall = (action, data) => QontoSync.apiCall('reconciliation', action, data);
     const translateError = QontoSync.translateError;
+    const showNotification = QontoSync.showNotification;
     const displaySpinner = (message) => QontoSync.displaySpinner(container, message);
     const displayAlert = (type, message) => QontoSync.displayAlert(container, type, message);
 
@@ -29,21 +33,29 @@ $(document).ready(function () {
     // Load transactions (getTransactions).
     // refresh: reload the displayed page from its signed rows, instead of searching with the form values
     async function loadTransactions(refresh = false) {
-        // A new search drops the previous page, even if it fails
-        if (!refresh) displayedPage = null;
-
-        displaySpinner(langSearching);
-
         const payloadData = (refresh && displayedPage) || {
             month: parseInt(searchForm.find('[name="month"]').val(), 10) || 0,
             year: parseInt(searchForm.find('[name="year"]').val(), 10) || 0,
             bank_rowid: parseInt(searchForm.find('[name="bank_rowid"]').val(), 10) || 0
         };
 
+        if (payloadData.bank_rowid <= 0) {
+            showNotification('NO_BANK_SELECTED', 'warning');
+            return;
+        }
+
+        // A new search drops the previous page, even if it fails
+        if (!refresh) displayedPage = null;
+
+        displaySpinner(langSearching);
+
         try {
             const data = await apiCall('getTransactions', payloadData);
 
-            if (data.error) {
+            if (data.error === 'NO_TRANSACTIONS_FOUND') {
+                container.html(initialContent);
+                showNotification(data.error, 'warning');
+            } else if (data.error) {
                 displayAlert('error', translateError(data.error));
             } else {
                 displayedPage = {

@@ -9,6 +9,9 @@ $(document).ready(function () {
     const container = $('#qontosync_results_container');
     const searchForm = $('#qontosync_search_form');
 
+    // Message inviting to search, shown again when a search finds nothing
+    const initialContent = container.html();
+
     // ==========================================
     // SHARED ENGINE (core.js)
     // ==========================================
@@ -25,17 +28,25 @@ $(document).ready(function () {
 
     // Load statements (getStatements)
     async function loadStatements() {
-        displaySpinner(langSearching);
-
         const payloadData = {
             year: parseInt(searchForm.find('[name="year"]').val(), 10) || 0,
             bank_rowid: parseInt(searchForm.find('[name="bank_rowid"]').val(), 10) || 0
         };
 
+        if (payloadData.bank_rowid <= 0) {
+            showNotification('NO_BANK_SELECTED', 'warning');
+            return;
+        }
+
+        displaySpinner(langSearching);
+
         try {
             const data = await apiCall('getStatements', payloadData);
 
-            if (data.error) {
+            if (data.error === 'NO_TRANSACTIONS_FOUND') {
+                container.html(initialContent);
+                showNotification(data.error, 'warning');
+            } else if (data.error) {
                 displayAlert('error', translateError(data.error));
             } else {
                 renderStatements(data);
@@ -51,6 +62,11 @@ $(document).ready(function () {
         const statementsWrapper = container.find('#qonto-statements-wrapper');
         const bankRowid = parseInt(statementsWrapper.attr('data-bank-rowid') || searchForm.find('[name="bank_rowid"]').val(), 10) || 0;
         const year = parseInt(statementsWrapper.attr('data-year') || searchForm.find('[name="year"]').val(), 10) || 0;
+
+        if (bankRowid <= 0) {
+            showNotification('NO_BANK_SELECTED', 'warning');
+            return;
+        }
 
         const btn = $('#btn_import_statements');
         const originalHtml = btn.html();
