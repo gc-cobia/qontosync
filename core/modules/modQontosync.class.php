@@ -245,6 +245,10 @@ class modQontosync extends DolibarrModules
 
 		// Extrafield bank
 		$result = $extrafields->addExtraField('qonto_id', 'Qonto Transaction ID', 'varchar', 100, 255, 'bank', 1, 0, '', '', 1, '', '5', 'Qonto Transaction ID to avoid duplicates', '', 0, 'qontosync', "isModEnabled('qontosync')");
+		if ($result <= 0) {
+			$this->error = $extrafields->error;
+			return 0;
+		}
 
 		$sql = array();
 		return $this->_init($sql, $options);
