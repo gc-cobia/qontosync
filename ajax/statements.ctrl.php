@@ -45,6 +45,9 @@ class StatementsController
             $this->accountError = ['http_code' => 400, 'error' => 'BANK_ACCOUNT_NOT_FOUND'];
         } elseif (!$this->isAccountAllowed()) {
             $this->accountError = ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
+        } elseif (!$this->isAccountLinkedToQonto()) {
+            // Only the bank accounts linked in the Bank accounts tab of the setup are offered by the pages
+            $this->accountError = ['http_code' => 403, 'error' => 'BANK_ACCOUNT_NOT_LINKED'];
         }
     }
 
@@ -79,11 +82,11 @@ class StatementsController
         $dateEnd   = sprintf("%04d-12-31", $year);
 
         $transactions = $api->getTransactions([
-            'iban' => $this->account->iban,
+            'bank_account_id' => $this->qontoAccountId(),
             'settled_at_from' => $dateStart . "T00:00:00.000Z",
             'settled_at_to' => $dateEnd . "T23:59:59.999Z"
         ]);
-        $qonto_statements_raw = $api->getStatements($this->account->iban, $year);
+        $qonto_statements_raw = $api->getStatements($this->qontoAccountId(), $year);
 
         if ($transactions === false) {
             return ['http_code' => 500, 'error' => 'ERROR_FETCHING_TRANSACTIONS'];

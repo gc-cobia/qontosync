@@ -21,6 +21,9 @@ QontoSyncProcessingAdvanced=Traitement du rapprochement complexe en cours...
 QontoSyncInitialMessage=Veuillez sélectionner une période et un compte bancaire, puis lancer la recherche.
 QontoSyncSearching=Recherche des transactions en cours...
 QontoSyncAllReconciled=Toutes les transactions de cette période sont déjà rapprochées.
+QontoNoLinkedBankAccount=Aucun compte bancaire n'est lié à Qonto.
+QontoNoLinkedBankAccountAdmin=Liez vos comptes bancaires dans la %sconfiguration de QontoSync%s, onglet Comptes bancaires.
+QontoNoLinkedBankAccountUser=Demandez à un administrateur de les lier dans la configuration de QontoSync.
 
 # Actions & Results
 InvalidToken=Jeton de sécurité invalide

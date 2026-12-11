@@ -19,6 +19,9 @@ QontoSyncProcessingAdvanced=Processing advanced matching...
 QontoSyncInitialMessage=Please select a period and a bank account, then start the search.
 QontoSyncSearching=Searching for transactions...
 QontoSyncAllReconciled=All transactions for this period are already reconciled.
+QontoNoLinkedBankAccount=No bank account is linked to Qonto.
+QontoNoLinkedBankAccountAdmin=Link your bank accounts in the %sQontoSync setup%s, Bank accounts tab.
+QontoNoLinkedBankAccountUser=Ask an administrator to link them in the QontoSync setup.
 
 # Actions & Results
 InvalidToken=Invalid security token

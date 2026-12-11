@@ -48,6 +48,8 @@ class ReconciliationController
             $this->accountError = ['http_code' => 400, 'error' => 'BANK_ACCOUNT_NOT_FOUND'];
         } elseif (!$this->isAccountAllowed()) {
             $this->accountError = ['http_code' => 403, 'error' => 'PERMISSION_DENIED'];
+        } elseif (!$this->isAccountLinkedToQonto()) {
+            $this->accountError = ['http_code' => 403, 'error' => 'BANK_ACCOUNT_NOT_LINKED'];
         }
     }
 
@@ -208,7 +210,7 @@ class ReconciliationController
             $api = new QontoApi();
 
             $transactions = $api->getTransactions([
-                'iban'              => $this->account->iban,
+                'bank_account_id'   => $this->qontoAccountId(),
                 'settled_at_from'   => $dateStart . "T00:00:00.000Z",
                 'settled_at_to'     => $dateEnd . "T23:59:59.999Z"
             ]);

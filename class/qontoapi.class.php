@@ -325,16 +325,11 @@ class QontoApi
 	/**
 	 * Get transactions from Qonto API (auto-paginated).
 	 *
-	 * @param array        $parameters Query parameters (iban, settled_at_from, settled_at_to, status, sort_by, etc.)
+	 * @param array        $parameters Query parameters (bank_account_id, settled_at_from, settled_at_to, status, sort_by, etc.)
 	 * @return array|false             Array of transactions, or false on error
 	 */
 	public function getTransactions(array $parameters = [])
 	{
-		// Clean the IBAN by removing spaces if provided
-		if (!empty($parameters['iban'])) {
-			$parameters['iban'] = str_replace(' ', '', $parameters['iban']);
-		}
-
 		if (!isset($parameters['per_page'])) {
 			$parameters['per_page'] = 100;
 		}
@@ -450,24 +445,21 @@ class QontoApi
 	}
 
 	/**
-	 * Get statements list from Qonto API filtered by IBAN and year (auto-paginated).
+	 * Get statements list from Qonto API filtered by bank account and year (auto-paginated).
 	 *
-	 * @param string       $iban IBAN of the bank account
-	 * @param int          $year Year
-	 * @return array|false       Array of statements, or false on error
+	 * @param string       $bank_account_id ID of the Qonto bank account
+	 * @param int          $year            Year
+	 * @return array|false                  Array of statements, or false on error
 	 */
-	public function getStatements(string $iban, int $year)
+	public function getStatements(string $bank_account_id, int $year)
 	{
 		$all_statements = [];
 		$current_page = 1;
 
-		// Clean the IBAN by removing spaces
-		$clean_iban = str_replace(' ', '', $iban);
-
 		$period_from	= "01-" . (int) $year;
 		$period_to		= "12-" . (int) $year;
 
-		$base_endpoint = "/v2/statements?per_page=100&ibans[]=" . urlencode($clean_iban) . "&period_from=" . $period_from . "&period_to=" . $period_to;
+		$base_endpoint = "/v2/statements?per_page=100&bank_account_ids[]=" . urlencode($bank_account_id) . "&period_from=" . $period_from . "&period_to=" . $period_to;
 
 		do {
 			$endpoint = $base_endpoint . "&page=" . $current_page;

@@ -86,4 +86,47 @@ trait QontoAccountTrait
 
         return true;
     }
+
+    /**
+     * Check whether the loaded bank account is linked to a Qonto bank account (extrafield qonto_account_id, set from
+     * the Bank accounts tab of the setup).
+     *
+     * Does not check the entity scope: call isAccountAllowed() for that.
+     * Logs the reason on failure, so callers do not need to.
+     *
+     * @return bool True if $this->account is loaded and linked to a Qonto bank account, false otherwise
+     */
+    protected function isAccountLinkedToQonto(): bool
+    {
+        if (empty($this->account) || (int) $this->account->id <= 0) {
+            dol_syslog(__METHOD__ . ": No valid bank account loaded", LOG_ERR);
+            return false;
+        }
+
+        if ($this->qontoAccountId() === '') {
+            dol_syslog(__METHOD__ . ": Bank account " . (int) $this->account->id . " is not linked to a Qonto bank account", LOG_WARNING);
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * ID of the Qonto bank account linked to the loaded bank account (extrafield qonto_account_id).
+     *
+     * @return string ID of the Qonto bank account, '' if no bank account is loaded or if it is not linked
+     */
+    protected function qontoAccountId(): string
+    {
+        if (empty($this->account)) {
+            return '';
+        }
+
+        // Account::fetch() loads the extrafields; an Account given as object may not have them
+        if (!array_key_exists('options_qonto_account_id', (array) $this->account->array_options)) {
+            $this->account->fetch_optionals();
+        }
+
+        return (string) ($this->account->array_options['options_qonto_account_id'] ?? '');
+    }
 }

@@ -19,6 +19,9 @@ QontoSyncProcessingAdvanced=Procesamiento de conciliación avanzada en curso...
 QontoSyncInitialMessage=Seleccione un período y una cuenta bancaria, luego inicie la búsqueda.
 QontoSyncSearching=Buscando transacciones...
 QontoSyncAllReconciled=Todas las transacciones de este período ya están conciliadas.
+QontoNoLinkedBankAccount=Ninguna cuenta bancaria está vinculada a Qonto.
+QontoNoLinkedBankAccountAdmin=Vincule sus cuentas bancarias en la %sconfiguración de QontoSync%s, pestaña Cuentas bancarias.
+QontoNoLinkedBankAccountUser=Pida a un administrador que las vincule en la configuración de QontoSync.
 
 # Actions & Results
 InvalidToken=Token de seguridad no válido

@@ -81,6 +81,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
      data-error-permission-denied="<?php print dol_escape_htmltag($langs->trans('PermissionDenied')); ?>"
      data-error-invalid-parameters="<?php print dol_escape_htmltag($langs->trans('InvalidParameters')); ?>"
      data-error-bank-account-not-found="<?php print dol_escape_htmltag($langs->trans('BankAccountNotFound')); ?>"
+     data-error-bank-account-not-linked="<?php print dol_escape_htmltag($langs->trans('BankAccountNotLinked')); ?>"
      data-error-error-fetching-transactions="<?php print dol_escape_htmltag($langs->trans('ErrorFetchingTransactions')); ?>"
      data-error-no-transactions-found="<?php print dol_escape_htmltag($langs->trans('NoTransactionsFound')); ?>"
      data-error-error-fetching-statements="<?php print dol_escape_htmltag($langs->trans('ErrorFetchingStatements')); ?>"

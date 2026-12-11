@@ -142,6 +142,7 @@ $has_dark_color  = colorValidateHex($badge_color_dark);
      data-error-permission-denied="<?php print dol_escape_htmltag($langs->trans('PermissionDenied')); ?>"
      data-error-invalid-parameters="<?php print dol_escape_htmltag($langs->trans('InvalidParameters')); ?>"
      data-error-bank-account-not-found="<?php print dol_escape_htmltag($langs->trans('BankAccountNotFound')); ?>"
+     data-error-bank-account-not-linked="<?php print dol_escape_htmltag($langs->trans('BankAccountNotLinked')); ?>"
      data-error-no-bank-selected="<?php print dol_escape_htmltag($langs->trans('NoBankSelected')); ?>"
      data-error-no-transaction-to-link="<?php print dol_escape_htmltag($langs->trans('NoTransactionToLink')); ?>"
      data-error-error-fetching-transactions="<?php print dol_escape_htmltag($langs->trans('ErrorFetchingTransactions')); ?>"

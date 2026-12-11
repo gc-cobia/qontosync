@@ -39,7 +39,11 @@ $year = GETPOST('year', 'int') ? GETPOST('year', 'int') : date('Y');
 if (!class_exists('Form')) require_once DOL_DOCUMENT_ROOT.'/core/class/html.form.class.php';
 $form = new Form($db);
 $bank_rowid = $bank_rowid > 0 ? $bank_rowid : '';
-$select_comptes_html = $form->select_comptes($bank_rowid, 'bank_rowid', 0, '', 2, '', 0, '', 1);
+
+// Only offer the Dolibarr bank accounts linked to a Qonto bank account (Bank accounts tab of the setup)
+$bank_account_filter = qontosyncLinkedBankAccountFilter($db);
+
+$select_comptes_html = $form->select_comptes($bank_rowid, 'bank_rowid', 0, $bank_account_filter, 2, '', 0, '', 1);
 
 // Prepare HTML select list for years
 $array_years = array();

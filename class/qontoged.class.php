@@ -150,7 +150,7 @@ class QontoGed
             'api_error'      => false
         ];
 
-        if (!$this->isAccountAllowed()) {
+        if (!$this->isAccountAllowed() || !$this->isAccountLinkedToQonto()) {
             $result['api_error'] = true;
             return $result;
         }
@@ -161,12 +161,10 @@ class QontoGed
         }
 
         // 1. Retrieving the list of statements from the Qonto API
-        $qonto_statements_raw = $api->getStatements($this->account->iban, $year);
+        $qonto_statements_raw = $api->getStatements($this->qontoAccountId(), $year);
 
         if ($qonto_statements_raw === false) {
-            // The full IBAN is not logged: the bank account id and the last 4 characters are enough to find it
-            $ibanEnd = dol_substr(str_replace(' ', '', (string) $this->account->iban), -4);
-            dol_syslog(__METHOD__ . ': Failed to retrieve statements from Qonto API for bank account ' . (int) $this->account->id . ' (IBAN ****' . $ibanEnd . ')' . (!empty($api->error) ? ' (' . qontosyncLogValue($api->error, 200) . ')' : ''), LOG_ERR);
+            dol_syslog(__METHOD__ . ': Failed to retrieve statements from Qonto API for bank account ' . (int) $this->account->id . (!empty($api->error) ? ' (' . qontosyncLogValue($api->error, 200) . ')' : ''), LOG_ERR);
             $result['api_error'] = true;
             return $result;
         }

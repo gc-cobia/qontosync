@@ -171,3 +171,34 @@ function qontosyncCssHeadTag()
     $cssUrl = dol_buildpath(qontosyncVersionedAsset('/qontosync/css/qontosync.css'), 1);
     return '<link rel="stylesheet" type="text/css" href="'.dol_escape_htmltag($cssUrl).'">'."\n";
 }
+
+/**
+ * Build the select_comptes() filter that keeps only the Dolibarr bank accounts linked to a Qonto bank account
+ * (extrafield qonto_account_id, set from the Bank accounts tab of the setup). No Qonto API call.
+ *
+ * When no bank account is linked, a warning asking to link them in the setup is queued (setEventMessages).
+ *
+ * @param  DoliDB $db Database handler
+ * @return string     Universal search filter for Form::select_comptes()
+ */
+function qontosyncLinkedBankAccountFilter($db): string
+{
+    global $langs, $user;
+
+    if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+    $repository = new QontoRepository($db);
+    $rowids = $repository->getLinkedBankAccountIds();
+
+    if (empty($rowids)) {
+        $message = $langs->trans('QontoNoLinkedBankAccount') . ' ';
+        if ($user->admin) {
+            $message .= $langs->trans('QontoNoLinkedBankAccountAdmin', '<a href="' . dol_escape_htmltag(dol_buildpath('/qontosync/admin/accounts.php', 1)) . '">', '</a>');
+        } else {
+            $message .= $langs->trans('QontoNoLinkedBankAccountUser');
+        }
+        setEventMessages($message, null, 'warnings');
+    }
+
+    // rowid 0 matches no bank account: the list is empty when no bank account is linked (or on SQL error)
+    return '(rowid:in:' . (empty($rowids) ? '0' : implode(',', $rowids)) . ')';
+}
