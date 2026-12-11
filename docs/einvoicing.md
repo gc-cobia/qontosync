@@ -20,7 +20,9 @@ There is no credential to enter in EInvoicing: the Qonto slug, API key and sandb
 
 ## Synchronization
 
-Use the synchronize button of the EInvoicing document list, or its scheduled job (cron). An invoice whose document cannot be read or downloaded yet is not imported, and is tried again at the next synchronization.
+Use the synchronize button of the EInvoicing document list, or its scheduled job (cron). An invoice whose document cannot be read or downloaded is not imported, and the synchronization stops on it: the report names the invoice and the action to do, and the invoices that follow it are not imported. Each synchronization stops on it again for as long as its document cannot be read. The other platform partners of EInvoicing behave the same way.
+
+EInvoicing has a hidden option, `EINVOICING_ENABLE_POSTPONE_FLOWS`, that skips such an invoice and imports the following ones. It is off by default because the skipped invoice can be lost: once an invoice updated more than `EINVOICING_SYNC_MARGIN_TIME_HOURS` (12 hours by default) after it has been imported, it is no longer tried again, unless you run a synchronization by hand from an earlier date.
 
 ## Sandbox
 

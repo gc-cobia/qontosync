@@ -20,7 +20,9 @@ Aucun identifiant n'est à saisir dans EInvoicing : le slug, la clé API et le m
 
 ## Synchronisation
 
-Utilisez le bouton de synchronisation de la liste des documents d'EInvoicing, ou sa tâche planifiée (cron). Une facture dont le document ne peut pas encore être lu ou téléchargé n'est pas importée, et elle est retentée à la synchronisation suivante.
+Utilisez le bouton de synchronisation de la liste des documents d'EInvoicing, ou sa tâche planifiée (cron). Une facture dont le document ne peut pas être lu ou téléchargé n'est pas importée, et la synchronisation s'arrête sur elle : le compte rendu nomme la facture et l'action à faire, et les factures qui la suivent ne sont pas importées. Chaque synchronisation s'arrête de nouveau sur elle tant que son document ne peut pas être lu. Les autres plateformes partenaires d'EInvoicing se comportent de la même façon.
+
+EInvoicing a une option cachée, `EINVOICING_ENABLE_POSTPONE_FLOWS`, qui saute une telle facture et importe les suivantes. Elle est désactivée par défaut parce que la facture sautée peut être perdue : une fois importée une facture mise à jour plus de `EINVOICING_SYNC_MARGIN_TIME_HOURS` (12 heures par défaut) après elle, elle n'est plus retentée, sauf si vous lancez une synchronisation à la main depuis une date antérieure.
 
 ## Sandbox
 

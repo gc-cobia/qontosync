@@ -1245,7 +1245,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		$error = 0;
 		$alreadyExist = 0;
 		$syncedFlows = 0;
-		$postponedFlows = 0;	// Flows left unread on purpose, retried on the next run (see 'postponeflow')
+		$postponedFlows = 0;	// Flows skipped with EINVOICING_ENABLE_POSTPONE_FLOWS, nothing stored for them (see the 'postponeflow' branch below)
 		$pendingQueued = 0;		// Flows recorded in the manual-action queue instead of aborting the whole run
 		$providershort = $this->getProviderCode();
 		if (!class_exists('EInvoicingSyncPending')) dol_include_once('/einvoicing/class/einvoicingsyncpending.class.php', 'EInvoicingSyncPending');
@@ -1383,8 +1383,22 @@ class QontoPDPProvider extends AbstractPDPProvider
 					// If res < 0, rollback
 					if ($res['res'] < 0) {
 						if (getDolGlobalInt('EINVOICING_ENABLE_POSTPONE_FLOWS') && !empty($res['postponeflow'])) {
-							// Nothing was stored for this flow: it stays pending and the next synchronization will try it
-							// again, so no invoice is lost. Report it with the action to do and carry on.
+							// Nothing was stored for this flow, and nothing records that it was seen: a later run tries it
+							// again only while its window still lists it. The scheduled job starts the window at the last
+							// updated date stored minus EINVOICING_SYNC_MARGIN_TIME_HOURS (Document::cronSyncFlows()), and
+							// the Synchronize form suggests the same date. So once an invoice updated later than this flow
+							// by more than that margin is stored, the flow is no longer listed and its invoice is never
+							// imported, unless a synchronization is run by hand from an earlier date. Same behaviour as
+							// the providers of EInvoicing 1.4.0 (its doc/POSTPONED-FLOWS.md), and the reason why the option
+							// is hidden and off by default: without it, each run stops on the flow (see below).
+							// Report it with the action to do and carry on.
+							// TODO EINVOICING-1.5 (Dolibarr/dolibarr-community-modules PR #1060, PR #1331 to #1334) - to
+							// review in the comparative audit against EInvoicing 1.5: record the postponed flows durably
+							// instead of relying on the window, and decide then whether the run still has to stop on such
+							// a flow without the option. #1060 queues them in llx_einvoicing_sync_pending and takes them
+							// again by flow id at the head of syncFlows(). #1331 to #1334 keep every listed flow in a
+							// reception journal, and #1334 removes EInvoicingSyncPending and sync_pending_list.php. None
+							// is merged: nothing is built on EInvoicingSyncPending here before one of them is released.
 							$actions[$res['actioncode']] = array(
 								'actionurl' => ($res['actionurl'] ?? ''),
 								'actioncode' => $res['actioncode'],
@@ -1394,7 +1408,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 							);
 
 							dol_syslog(__METHOD__ . " Flow " . qontosyncLogValue($flow['flowId'], 36) . " postponed: " . qontosyncLogValue((string) $res['message'], 200), LOG_WARNING, 0, "_einvoicing");
-							$results_messages[] = "Flow " . dol_escape_htmltag((string) $flow['flowId']) . " postponed, it will be retried on the next synchronization: " . self::safeMessageHtml($res['message'] ?? '');
+							$results_messages[] = "Flow " . dol_escape_htmltag((string) $flow['flowId']) . " postponed (nothing stored, tried again only while a later synchronization still lists it): " . self::safeMessageHtml($res['message'] ?? '');
 
 							$postponedFlows++;
 							continue;
@@ -2027,8 +2041,10 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 	/**
 	 * Failure to get the document of a Qonto invoice (no attachment yet, download failed). Nothing was stored
-	 * for the flow, so it is postponed like an unreadable document (same as the other providers when the access
-	 * point serves no document): a later synchronization imports it once Qonto serves the document.
+	 * for the flow, so it carries 'postponeflow' like an unreadable document (same as the other providers when the
+	 * access point serves no document). What runSyncFlows() does with it: by default each run stops on the flow
+	 * until Qonto serves the document; with EINVOICING_ENABLE_POSTPONE_FLOWS the run skips it, and a later run
+	 * imports it only if its window still lists the flow (see the 'postponeflow' branch of runSyncFlows()).
 	 *
 	 * @param  string $message Technical message
 	 * @param  string $uuid    Qonto supplier invoice UUID
@@ -2051,8 +2067,9 @@ class QontoPDPProvider extends AbstractPDPProvider
 	}
 
 	/**
-	 * Failure of a document nothing here can read. Nothing was stored for the flow, so it is postponed:
-	 * a later synchronization imports it once the document can be read.
+	 * Failure of a document nothing here can read. Nothing was stored for the flow, so it carries 'postponeflow':
+	 * runSyncFlows() treats it like documentUnavailableFailure() (each run stops on the flow by default; with
+	 * EINVOICING_ENABLE_POSTPONE_FLOWS it is skipped, and imported later only if a window still lists it).
 	 *
 	 * @param  string $message Technical message
 	 * @param  string $uuid    Qonto supplier invoice UUID
