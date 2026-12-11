@@ -337,4 +337,90 @@ class QontoGed
         dol_syslog(__METHOD__ . ': Attached file successfully saved to ' . $upload_dir . '/' . qontosyncLogValue($clean_filename, 200), LOG_INFO);
         return 1;
     }
+
+    /**
+     * Download the IBAN certificate of the Qonto bank account linked to a Dolibarr bank account and store it in the
+     * documents of the bank account, replacing the previous one. The file is indexed like an uploaded document.
+     *
+     * @param  int                 $accountId    Dolibarr bank account ID, linked to $qontoAccount
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @param  QontoApi            $api          Qonto API client
+     * @return string                            Name of the file stored, '' on error ($this->error is set)
+     */
+    public function saveIbanCertificate(int $accountId, array $qontoAccount, QontoApi $api): string
+    {
+        $this->error = '';
+
+        if (!class_exists('QontoBankAccountLinker')) dol_include_once('/qontosync/class/bankaccount/qontobankaccountlinker.class.php', 'QontoBankAccountLinker');
+
+        if (!$this->initAccount($accountId) || !$this->isAccountAllowed()) {
+            $this->error = 'BankAccountNotFound';
+            return '';
+        }
+        $linkedTo = (string) ($this->account->array_options['options_' . QontoBankAccountLinker::EXTRAFIELD] ?? '');
+        if ($linkedTo === '' || strcasecmp($linkedTo, (string) ($qontoAccount['id'] ?? '')) !== 0) {
+            $this->error = 'BankAccountNotLinked';
+            return '';
+        }
+        if (!QontoBankAccountLinker::canGetIbanCertificate($qontoAccount)) {
+            $this->error = 'QontoIbanCertificateUnavailable';
+            return '';
+        }
+
+        $path = self::getIbanCertificatePath($this->account);
+        if ($path['dir'] === '') {
+            $this->error = 'QontoIbanCertificateNotSaved';
+            return '';
+        }
+
+        $pdf = $api->getIbanCertificate((string) $qontoAccount['id']);
+        if ($pdf === false) {
+            $this->error = ($api->error === 'QontoIbanCertificateUnavailable') ? 'QontoIbanCertificateUnavailable' : 'QontoIbanCertificateNotRetrieved';
+            dol_syslog(__METHOD__ . ": IBAN certificate of bank account " . (int) $accountId . " not received from Qonto", LOG_ERR);
+            return '';
+        }
+
+        if (!function_exists('addFileIntoDatabaseIndex')) require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
+
+        // Written next to the target then renamed, so a failed write never leaves a truncated certificate
+        $target = $path['dir'] . '/' . $path['file'];
+        $temp = $target . '.tmp';
+        if (dol_mkdir($path['dir']) < 0 || file_put_contents(dol_osencode($temp), $pdf) !== strlen($pdf)
+            || !rename(dol_osencode($temp), dol_osencode($target))) {
+            dol_delete_file($temp, 1, 1, 1, null, false, 0);
+            $this->error = 'QontoIbanCertificateNotSaved';
+            dol_syslog(__METHOD__ . ": Unable to write the IBAN certificate of bank account " . (int) $accountId, LOG_ERR);
+            return '';
+        }
+        dolChmod($target);
+
+        // Index of the documents (llx_ecm_files), replaced as Dolibarr does when an upload overwrites a file
+        deleteFilesIntoDatabaseIndex($path['dir'], $path['file'], '', $this->account);
+        if (addFileIntoDatabaseIndex($path['dir'], $path['file'], '', 'uploaded', 0, $this->account) < 0) {
+            dol_syslog(__METHOD__ . ": IBAN certificate of bank account " . (int) $accountId . " stored but not indexed", LOG_WARNING);
+        }
+
+        dol_syslog(__METHOD__ . ": IBAN certificate of bank account " . (int) $accountId . " stored from Qonto", LOG_INFO);
+        return $path['file'];
+    }
+
+    /**
+     * Where the Qonto IBAN certificate of a Dolibarr bank account is stored: the directory of its documents (tab
+     * "Linked files" of the bank account card) and a file name built from its reference.
+     *
+     * @param  Account $bankAccount Dolibarr bank account
+     * @return array{dir:string,file:string} Directory (full path, empty when the bank module has none) and file name
+     */
+    private static function getIbanCertificatePath(Account $bankAccount): array
+    {
+        global $conf;
+
+        $ref = dol_sanitizeFileName((string) $bankAccount->ref);
+        $dirOutput = (string) ($conf->bank->dir_output ?? '');
+
+        return array(
+            'dir' => ($dirOutput !== '' && $ref !== '') ? $dirOutput . '/' . $ref : '',
+            'file' => 'RIB-Qonto-' . $ref . '.pdf',
+        );
+    }
 }
