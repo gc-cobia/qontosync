@@ -270,8 +270,16 @@
     position: relative;
     grid-row: 2;
     padding: 10px 30px;
-    background-color: var(--colorbackbody, #fff);
-    border: 1px solid var(--colortopbordertitle1);
+    /* Translucent white over the background of the page: no effect in light mode, but in dark mode it makes the
+       pop-up lighter than the page. The theme's border color is almost white in dark mode: neutral gray instead */
+    background: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)), var(--colorbackbody, #fff);
+    border: 1px solid rgba(128, 128, 128, 0.3);
     border-radius: 6px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    color: var(--colortext, inherit);
+}
+
+/* The theme's opacity makes the text too dim in dark mode */
+.qonto-loading-popup .opacitymedium {
+    opacity: 0.75;
 }
