@@ -12,6 +12,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 }
 
 if (!class_exists('CIIProtocol')) dol_include_once('/einvoicing/class/protocols/CIIProtocol.class.php', 'CIIProtocol');
+if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 
 /**
  * Class QontoUBLProtocol
@@ -381,11 +382,11 @@ class QontoUBLProtocol extends CIIProtocol
 		// Legal entity identifier (BT-30 / BT-47: SIREN / SIRET)
 		$legalOrgId = $this->getUblValue($xpath, 'cac:PartyLegalEntity/cbc:CompanyID', $partyNode);
 		$legalOrgScheme = $this->getUblValue($xpath, 'cac:PartyLegalEntity/cbc:CompanyID/@schemeID', $partyNode);
-		if ($legalOrgId !== null && ($legalOrgScheme === null || $legalOrgScheme === '') && strtoupper((string) $res[$prefix . 'country']) === 'FR') {
+		if ($legalOrgId !== null && ($legalOrgScheme === null || $legalOrgScheme === '') && dol_strtoupper((string) $res[$prefix . 'country']) === 'FR') {
 			$digits = preg_replace('/\D/', '', $legalOrgId);
-			if ($digits === $legalOrgId && strlen($digits) === 9) {
+			if ($digits === $legalOrgId && dol_strlen($digits) === 9) {
 				$legalOrgScheme = '0002';
-			} elseif ($digits === $legalOrgId && strlen($digits) === 14) {
+			} elseif ($digits === $legalOrgId && dol_strlen($digits) === 14) {
 				$legalOrgScheme = '0009';
 			}
 		}
@@ -421,7 +422,7 @@ class QontoUBLProtocol extends CIIProtocol
 			if ($taxSchemeNodes) {
 				foreach ($taxSchemeNodes as $tsNode) {
 					$compId = $this->getUblValue($xpath, 'cbc:CompanyID', $tsNode);
-					$schemeId = strtoupper((string) $this->getUblValue($xpath, 'cac:TaxScheme/cbc:ID', $tsNode));
+					$schemeId = dol_strtoupper((string) $this->getUblValue($xpath, 'cac:TaxScheme/cbc:ID', $tsNode));
 					if ($compId === null || $compId === '') {
 						continue;
 					}
@@ -472,7 +473,7 @@ class QontoUBLProtocol extends CIIProtocol
 				$subjectCode = '';
 				$content = $rawNote;
 				if (preg_match('/^#([A-Z0-9]{3})#\s*(.*)$/s', $rawNote, $m)) {
-					$subjectCode = strtoupper($m[1]);
+					$subjectCode = dol_strtoupper($m[1]);
 					$content = trim($m[2]);
 				}
 				$documentNotes[] = array(
@@ -506,7 +507,7 @@ class QontoUBLProtocol extends CIIProtocol
 		$acNodes = $xpath->query('cac:AllowanceCharge', $root);
 		if ($acNodes) {
 			foreach ($acNodes as $acNode) {
-				$indicatorRaw = strtolower((string) $this->getUblValue($xpath, 'cbc:ChargeIndicator', $acNode));
+				$indicatorRaw = dol_strtolower((string) $this->getUblValue($xpath, 'cbc:ChargeIndicator', $acNode));
 				$headerAllowancesCharges[] = array(
 					'indicator' => ($indicatorRaw === 'true' || $indicatorRaw === '1') ? 'true' : 'false',
 					'reasonCode' => $this->getUblValue($xpath, 'cbc:AllowanceChargeReasonCode', $acNode),
@@ -538,7 +539,7 @@ class QontoUBLProtocol extends CIIProtocol
 		$taxSubNodes = $xpath->query('cac:TaxTotal/cac:TaxSubtotal', $root);
 		if ($taxSubNodes) {
 			foreach ($taxSubNodes as $taxSubNode) {
-				$rawTypeCode = strtoupper((string) ($this->getUblValue($xpath, 'cac:TaxCategory/cac:TaxScheme/cbc:ID', $taxSubNode) ?? 'VAT'));
+				$rawTypeCode = dol_strtoupper((string) ($this->getUblValue($xpath, 'cac:TaxCategory/cac:TaxScheme/cbc:ID', $taxSubNode) ?? 'VAT'));
 				$typeCode = ($rawTypeCode === 'VA' || $rawTypeCode === '') ? 'VAT' : $rawTypeCode;
 				$rateVal = $this->getUblValue($xpath, 'cac:TaxCategory/cbc:Percent', $taxSubNode)
 					?? $this->getUblValue($xpath, 'cbc:Percent', $taxSubNode);
@@ -690,7 +691,7 @@ class QontoUBLProtocol extends CIIProtocol
 			$acNodes = $xpath->query('cac:AllowanceCharge', $node);
 			if ($acNodes) {
 				foreach ($acNodes as $acNode) {
-					$indRaw = strtolower((string) $this->getUblValue($xpath, 'cbc:ChargeIndicator', $acNode));
+					$indRaw = dol_strtolower((string) $this->getUblValue($xpath, 'cbc:ChargeIndicator', $acNode));
 					$lineAllowances[] = array(
 						'indicator' => ($indRaw === 'true' || $indRaw === '1') ? 'true' : 'false',
 						'reasonCode' => $this->getUblValue($xpath, 'cbc:AllowanceChargeReasonCode', $acNode),
@@ -707,7 +708,7 @@ class QontoUBLProtocol extends CIIProtocol
 			$priceAcNodes = $xpath->query('cac:Price/cac:AllowanceCharge', $node);
 			if ($priceAcNodes) {
 				foreach ($priceAcNodes as $priceAcNode) {
-					$indRaw = strtolower((string) $this->getUblValue($xpath, 'cbc:ChargeIndicator', $priceAcNode));
+					$indRaw = dol_strtolower((string) $this->getUblValue($xpath, 'cbc:ChargeIndicator', $priceAcNode));
 					$lineGrossPriceAllowances[] = array(
 						'indicator' => ($indRaw === 'true' || $indRaw === '1') ? 'true' : 'false',
 						'reasonCode' => $this->getUblValue($xpath, 'cbc:AllowanceChargeReasonCode', $priceAcNode),
@@ -739,7 +740,7 @@ class QontoUBLProtocol extends CIIProtocol
 			// Line VAT (BG-30)
 			$categoryCode = $this->getUblValue($xpath, 'cac:Item/cac:ClassifiedTaxCategory/cbc:ID', $node)
 				?? $this->getUblValue($xpath, 'cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:ID', $node);
-			$rawTypeCode = strtoupper((string) ($this->getUblValue($xpath, 'cac:Item/cac:ClassifiedTaxCategory/cac:TaxScheme/cbc:ID', $node) ?? 'VAT'));
+			$rawTypeCode = dol_strtoupper((string) ($this->getUblValue($xpath, 'cac:Item/cac:ClassifiedTaxCategory/cac:TaxScheme/cbc:ID', $node) ?? 'VAT'));
 			$typeCode = ($rawTypeCode === 'VA' || $rawTypeCode === '') ? 'VAT' : $rawTypeCode;
 			$ratePercentRaw = $this->getUblValue($xpath, 'cac:Item/cac:ClassifiedTaxCategory/cbc:Percent', $node)
 				?? $this->getUblValue($xpath, 'cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:Percent', $node);
@@ -890,9 +891,9 @@ class QontoUBLProtocol extends CIIProtocol
 				continue;
 			}
 
-			$mimecode = strtolower(trim($node->getAttribute('mimeCode')));
+			$mimecode = dol_strtolower(trim($node->getAttribute('mimeCode')));
 			if (!isset(self::ATTACHMENT_MIME_EXTENSIONS[$mimecode])) {
-				dol_syslog(__METHOD__ . ' attachment #' . $rank . ' ignored, mime code ' . ($mimecode === '' ? '(none)' : $mimecode) . ' is not one EN 16931 allows', LOG_WARNING, 0, '_einvoicing');
+				dol_syslog(__METHOD__ . ' attachment #' . $rank . ' ignored, mime code ' . ($mimecode === '' ? '(none)' : qontosyncLogValue($mimecode, 200)) . ' is not one EN 16931 allows', LOG_WARNING, 0, '_einvoicing');
 				continue;
 			}
 

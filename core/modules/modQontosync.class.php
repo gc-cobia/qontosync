@@ -38,7 +38,7 @@ class modQontosync extends DolibarrModules
 		// Latest published release, read by Dolibarr when checking external modules for updates.
 		// The VERSION file at the repository root is only raised once the release is published.
 		$this->url_last_version = 'https://raw.githubusercontent.com/gc-cobia/qontosync/refs/heads/main/VERSION';
-		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
+		$this->const_name = 'MAIN_MODULE_'.dol_strtoupper($this->name);
 		$this->picto = 'qonto.svg@qontosync';
 
 		// Data directories to create when module is enabled

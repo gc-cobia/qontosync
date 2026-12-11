@@ -108,7 +108,7 @@ class StatementsController
 
             $formatted_months[] = [
                 'month' => (int) $m,
-                'label' => ucfirst($m_data['label']),
+                'label' => dol_ucfirst($m_data['label']),
                 'is_future' => (bool) $is_future,
                 'dolibarr_opening' => price($m_data['dolibarr_opening']),
                 'qonto_opening' => price($m_data['qonto_opening']),

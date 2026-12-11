@@ -104,7 +104,7 @@ class QontoGed
                 dol_syslog(__METHOD__ . ': Download aborted because file exceeded max allowed size', LOG_ERR);
             } else {
                 $this->error = 'ErrorFileNotFound';
-                dol_syslog(__METHOD__ . ': cURL error while downloading URL (' . $curlErrNo . '): ' . $curlErrMsg, LOG_ERR);
+                dol_syslog(__METHOD__ . ': cURL error while downloading URL (' . $curlErrNo . '): ' . qontosyncLogValue($curlErrMsg, 200), LOG_ERR);
             }
             return false;
         }
@@ -166,8 +166,8 @@ class QontoGed
 
         if ($qonto_statements_raw === false) {
             // The full IBAN is not logged: the bank account id and the last 4 characters are enough to find it
-            $ibanEnd = substr(str_replace(' ', '', (string) $this->account->iban), -4);
-            dol_syslog(__METHOD__ . ': Failed to retrieve statements from Qonto API for bank account ' . (int) $this->account->id . ' (IBAN ****' . $ibanEnd . ')' . (!empty($api->error) ? ' (' . $api->error . ')' : ''), LOG_ERR);
+            $ibanEnd = dol_substr(str_replace(' ', '', (string) $this->account->iban), -4);
+            dol_syslog(__METHOD__ . ': Failed to retrieve statements from Qonto API for bank account ' . (int) $this->account->id . ' (IBAN ****' . $ibanEnd . ')' . (!empty($api->error) ? ' (' . qontosyncLogValue($api->error, 200) . ')' : ''), LOG_ERR);
             $result['api_error'] = true;
             return $result;
         }
@@ -209,7 +209,7 @@ class QontoGed
                 // Secure download via getURLContent() with %PDF- verification
                 if (!empty($statement_url)) {
                     $content = $this->downloadUrl($statement_url);
-                    $stmtHost = (string) parse_url($statement_url, PHP_URL_HOST);
+                    $stmtHost = qontosyncLogValue((string) parse_url($statement_url, PHP_URL_HOST), 200);
 
                     if ($content === false) {
                         $result['error_count']++;
@@ -286,13 +286,13 @@ class QontoGed
         }
 
         if (isAFileWithExecutableContent($clean_filename) && !getDolGlobalString('MAIN_DOCUMENT_IS_OUTSIDE_WEBROOT_SO_NOEXE_NOT_REQUIRED')) {
-            dol_syslog(__METHOD__ . ': Upload rejected - executable or forbidden extension: ' . $clean_filename, LOG_WARNING);
+            dol_syslog(__METHOD__ . ': Upload rejected - executable or forbidden extension: ' . qontosyncLogValue($clean_filename, 200), LOG_WARNING);
             return -1;
         }
 
         $binary_content = base64_decode($attached_file['content'], true);
         if ($binary_content === false || $binary_content === '') {
-            dol_syslog(__METHOD__ . ': Base64 decode failed or empty content for file ' . $clean_filename, LOG_ERR);
+            dol_syslog(__METHOD__ . ': Base64 decode failed or empty content for file ' . qontosyncLogValue($clean_filename, 200), LOG_ERR);
             return -1;
         }
 
@@ -341,7 +341,7 @@ class QontoGed
 
         if ($write_res === false) {
             @unlink($dest_file_path);
-            dol_syslog(__METHOD__ . ': Failed to write attached file to ' . $dest_file_path, LOG_ERR);
+            dol_syslog(__METHOD__ . ': Failed to write attached file to ' . $upload_dir . '/' . qontosyncLogValue($clean_filename, 200), LOG_ERR);
             return -1;
         }
 
@@ -349,7 +349,7 @@ class QontoGed
             @chmod($dest_file_path, octdec($conf->global->MAIN_UMASK));
         }
 
-        dol_syslog(__METHOD__ . ': Attached file successfully saved to ' . $dest_file_path, LOG_INFO);
+        dol_syslog(__METHOD__ . ': Attached file successfully saved to ' . $upload_dir . '/' . qontosyncLogValue($clean_filename, 200), LOG_INFO);
         return 1;
     }
 }

@@ -18,6 +18,7 @@ if (!function_exists('einvoicingReceptionDisabled')) dol_include_once('/einvoici
 // Needed by AbstractPDPProvider::logCall(), which records the API calls.
 if (!class_exists('Call')) dol_include_once('/einvoicing/class/call.class.php', 'Call');
 if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/qontoged.class.php', 'QontoGed');
 
 /**
@@ -241,7 +242,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 			if ($cii !== null) {
 				$best = $cii;
 			} else {
-				dol_syslog(__METHOD__ . ' UBL to CII conversion failed for ' . $flowId . ': ' . $converter->error, LOG_WARNING);
+				dol_syslog(__METHOD__ . ' UBL to CII conversion failed for ' . qontosyncLogValue($flowId, 36) . ': ' . qontosyncLogValue((string) $converter->error, 200), LOG_WARNING);
 			}
 		}
 
@@ -436,7 +437,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		list($receiving, $sending) = $this->extractEInvoicingStatuses($settings);
 
 		$message = $langs->trans('APApiReachable', $this->name).' - receiving_status: '.dol_escape_htmltag($receiving).' / sending_status: '.dol_escape_htmltag($sending);
-		if (strtolower($receiving) !== 'enabled') {
+		if (dol_strtolower($receiving) !== 'enabled') {
 			$message .= ' - '.$langs->trans('QontoPDPReceivingNotEnabled');
 		}
 
@@ -598,7 +599,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 	 */
 	public function callApi($resource, $method, $options = false, $extraHeaders = [], $callType = '')
 	{
-		$method = strtoupper((string) $method);
+		$method = dol_strtoupper((string) $method);
 		$method = preg_replace('/ALREADYFORMATED$/', '', $method);
 
 		$headers = array();
@@ -1003,7 +1004,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		$date = (string) ($remote['payment_date'] ?? '');
 		if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}/', $date)) {
-			return $langs->transnoentitiesnoconv('QontoPDPAlreadyPaidOnQontoOn', substr($date, 0, 10));
+			return $langs->transnoentitiesnoconv('QontoPDPAlreadyPaidOnQontoOn', dol_substr($date, 0, 10));
 		}
 
 		return $langs->transnoentitiesnoconv('QontoPDPAlreadyPaidOnQonto');
@@ -1367,14 +1368,14 @@ class QontoPDPProvider extends AbstractPDPProvider
 				);
 
 				if (isset($alreadyProcessedFlowIds[$flow['flowId']])) {
-					dol_syslog(__METHOD__ . " #" . $i . " Flow " . $flow['flowId'] . " already processed, discard it.", LOG_DEBUG, 0, "_einvoicing");
+					dol_syslog(__METHOD__ . " #" . $i . " Flow " . qontosyncLogValue($flow['flowId'], 36) . " already processed, discard it.", LOG_DEBUG, 0, "_einvoicing");
 					$alreadyExist++;
 					continue;
 				}
 
 				$rescode = '';
 				try {
-					dol_syslog(__METHOD__ . " #" . $i . " Process flow " . $flow['flowId'], LOG_DEBUG, 0, "_einvoicing");
+					dol_syslog(__METHOD__ . " #" . $i . " Process flow " . qontosyncLogValue($flow['flowId'], 36), LOG_DEBUG, 0, "_einvoicing");
 
 					// Do a unitary sync of flow $flow['flowId'] (importFlow(): this run already holds the lock)
 					$res = $this->importFlow($flow['flowId'], $call_id);
@@ -1392,7 +1393,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 									. $form->textwithpicto('', "ERROR_SYNCFLOW - Failed to synchronize flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . self::safeMessageHtml($res['message'] ?? ''), 1, 'help', '', 0, 2, 'help')
 							);
 
-							dol_syslog(__METHOD__ . " Flow " . $flow['flowId'] . " postponed: " . $res['message'], LOG_WARNING, 0, "_einvoicing");
+							dol_syslog(__METHOD__ . " Flow " . qontosyncLogValue($flow['flowId'], 36) . " postponed: " . qontosyncLogValue((string) $res['message'], 200), LOG_WARNING, 0, "_einvoicing");
 							$results_messages[] = "Flow " . dol_escape_htmltag((string) $flow['flowId']) . " postponed, it will be retried on the next synchronization: " . self::safeMessageHtml($res['message'] ?? '');
 
 							$postponedFlows++;
@@ -1418,7 +1419,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 								$infostring = '';
 								foreach ($res['actiondata'] ?? [] as $datakey => $dataval) {
 									if ($datakey && $dataval && in_array($datakey, array('name', 'email', 'vatnumber', 'idprof1'))) {
-										$transdatakey = ucfirst($datakey);
+										$transdatakey = dol_ucfirst($datakey);
 										if ($transdatakey == 'Vatnumber') {
 											$transdatakey = 'VATIntraShort';
 										}
@@ -1448,7 +1449,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 								}
 								foreach ($res['actiondata'] ?? [] as $datakey => $dataval) {
 									if ($datakey && $dataval && in_array($datakey, array('supplierref', 'label'))) {
-										$transdatakey = ucfirst($datakey);
+										$transdatakey = dol_ucfirst($datakey);
 										if ($transdatakey == 'Supplierref') {
 											$transdatakey = 'SupplierRef';
 										}
@@ -1478,13 +1479,13 @@ class QontoPDPProvider extends AbstractPDPProvider
 								$manualactions[] = array('key' => ($rescode == 'THIRDPARTY_NOT_FOUND' ? 'createthirdparty' : 'create'), 'url' => $res['actionurl'], 'label' => '');
 							}
 							$syncPending->queueFromFlow($flow, $providershort, $rescode, self::safeMessageHtml($res['message'] ?? ''), $manualactions, $user, ($res['action'] ?? ''), ($res['actiondata'] ?? array()));
-							dol_syslog(__METHOD__ . " Flow " . $flow['flowId'] . " queued for manual action (" . $rescode . "), synchronization continues.", LOG_WARNING, 0, "_einvoicing");
+							dol_syslog(__METHOD__ . " Flow " . qontosyncLogValue($flow['flowId'], 36) . " queued for manual action (" . $rescode . "), synchronization continues.", LOG_WARNING, 0, "_einvoicing");
 							$results_messages[] = "<span class=\"opacitylow\">Flow " . dol_escape_htmltag((string) $flow['flowId']) . " queued for manual action (" . dol_escape_htmltag((string) $rescode) . "): " . self::safeMessageHtml($res['message'] ?? '') . "</span>";
 							$pendingQueued++;
 							continue;
 						}
 
-						dol_syslog(__METHOD__ . " Failed to synchronize flow " . $flow['flowId'] . ": " . $res['message'], LOG_DEBUG, 0, "_einvoicing");
+						dol_syslog(__METHOD__ . " Failed to synchronize flow " . qontosyncLogValue($flow['flowId'], 36) . ": " . qontosyncLogValue((string) $res['message'], 200), LOG_DEBUG, 0, "_einvoicing");
 						$errormessage = "ERROR_SYNCFLOW - Failed to synchronize flow " . dol_escape_htmltag((string) $flow['flowId']) . ": " . self::safeMessageHtml($res['message'] ?? '');
 						$results_messages[] = $errormessage;
 						$error_messages[] = $errormessage;
@@ -1554,7 +1555,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 		// $error only grows inside the loop, after $flow is set (earlier failures return): an aborted run always names its flow
 		$globalresultmessage = ($globalres == 1) ? $langs->trans("SyncCompletedSuccessfuly") . ($batchlimit > 0 ? ' <span class="opacitylow">(' . $langs->trans("maxNumberToProcess") . ': ' . $batchlimit . ")</span>" : "") : ($langs->trans("SyncAborted", $i, $limit, $flow['flowId']));
 
-		dol_syslog(__METHOD__ . " syncFlows end : " . $globalresultmessage, LOG_DEBUG, 0, "_einvoicing");
+		dol_syslog(__METHOD__ . " syncFlows end : " . qontosyncLogValue($globalresultmessage, 200), LOG_DEBUG, 0, "_einvoicing");
 
 		$messages = array();
 		$messages[] = $globalresultmessage;
@@ -1774,7 +1775,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 			$converter = new QontoUBLToCIIConverter($this->db);
 			$cii = $converter->convert($xmlToKeep);
 			if ($cii === null) {
-				dol_syslog(__METHOD__ . " UBL to CII conversion failed for flowId " . $flowId . ", no XML kept on the document: " . $converter->error, LOG_WARNING, 0, "_einvoicing");
+				dol_syslog(__METHOD__ . " UBL to CII conversion failed for flowId " . qontosyncLogValue($flowId, 36) . ", no XML kept on the document: " . qontosyncLogValue((string) $converter->error, 200), LOG_WARNING, 0, "_einvoicing");
 			}
 			$xmlToKeep = (string) $cii;
 		}
@@ -1784,7 +1785,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 				$document->xml_data = $cleanedXmlData;
 			}
 		} catch (\Throwable $e) {
-			dol_syslog(__METHOD__ . " XML data of flowId " . $flowId . " not stored on the document: " . $e->getMessage(), LOG_WARNING, 0, "_einvoicing");
+			dol_syslog(__METHOD__ . " XML data of flowId " . qontosyncLogValue($flowId, 36) . " not stored on the document: " . qontosyncLogValue($e->getMessage(), 200), LOG_WARNING, 0, "_einvoicing");
 		}
 
 		// Only when this call is what brought the invoice in: a flow read again must not write a second import event.
@@ -1989,7 +1990,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 			$res = $protocol->createSupplierInvoiceFromSource($fileContent, $readableViewContent, $uuid);
 		} catch (\Throwable $e) {
 			$rawMsg = $e->getMessage();
-			dol_syslog(__METHOD__ . ': Exception during the import of Qonto invoice ' . $uuid . ': ' . $rawMsg . ' in ' . $e->getFile() . ':' . $e->getLine(), LOG_ERR);
+			dol_syslog(__METHOD__ . ': Exception during the import of Qonto invoice ' . qontosyncLogValue((string) $uuid, 36) . ': ' . qontosyncLogValue($rawMsg, 200) . ' in ' . $e->getFile() . ':' . $e->getLine(), LOG_ERR);
 			if (stripos($rawMsg, 'No invoice attachment found in the PDF') !== false || stripos(get_class($e), 'NoPdfAttachment') !== false) {
 				return $this->unsupportedFormatFailure($langs->trans('QontoPDPPdfNotFacturX'), $uuid);
 			}

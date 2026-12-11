@@ -11,6 +11,8 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
+if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
+
 /**
  * Client class for interacting with Qonto REST API v2.
  */
@@ -181,7 +183,7 @@ class QontoApi
 		}
 		$this->error = '';
 
-		$method = strtoupper($method);
+		$method = dol_strtoupper($method);
 		$curlMethods = [
 			'GET'    => 'GET',
 			'POST'   => 'POSTALREADYFORMATED',
@@ -203,7 +205,7 @@ class QontoApi
 			$url .= (strpos($url, '?') === false ? '?' : '&') . $queryString;
 		}
 		// The query string is never logged: it can hold the IBAN of the account
-		$urlForLog = self::stripQueryString($url);
+		$urlForLog = qontosyncLogValue(self::stripQueryString($url), 200);
 		dol_syslog(__METHOD__ . ": Sending " . $method . " request to " . $urlForLog, LOG_DEBUG);
 
 		// 3. Build the HTTP headers dynamically using credentials and staging token if Sandbox is active
@@ -236,7 +238,7 @@ class QontoApi
 				$len = strlen($headerLine);
 				$parts = explode(':', $headerLine, 2);
 				if (count($parts) === 2) {
-					$responseHeaders[strtolower(trim($parts[0]))] = trim($parts[1]);
+					$responseHeaders[dol_strtolower(trim($parts[0]))] = trim($parts[1]);
 				}
 				return $len;
 			},
@@ -257,7 +259,7 @@ class QontoApi
 		//    getURLContent() sets curl_error_no != 0 in those cases.
 		if (!empty($response['curl_error_no'])) {
 			$this->error = !empty($response['curl_error_msg']) ? $response['curl_error_msg'] : 'cURL error ' . $response['curl_error_no'];
-			dol_syslog(__METHOD__ . ": cURL error: " . $this->error, LOG_ERR);
+			dol_syslog(__METHOD__ . ": cURL error: " . qontosyncLogValue($this->error, 200), LOG_ERR);
 			$result['error'] = $this->error;
 			return $result;
 		}
@@ -280,7 +282,7 @@ class QontoApi
 
 		// 8. Success: any 2xx (200 / 201 / 204)
 		if ($httpcode >= 200 && $httpcode < 300) {
-			dol_syslog(__METHOD__ . ": Request successful (" . $httpcode . "). Trace-ID: " . $this->traceId, LOG_DEBUG);
+			dol_syslog(__METHOD__ . ": Request successful (" . $httpcode . "). Trace-ID: " . qontosyncLogValue($this->traceId, 200), LOG_DEBUG);
 			return $result;
 		}
 
@@ -295,8 +297,8 @@ class QontoApi
 
 		// Log in Dolibarr (SYSLOG)
 		dol_syslog(__METHOD__ . ": API Error HTTP " . $httpcode . " on URL " . $urlForLog, LOG_ERR);
-		dol_syslog(__METHOD__ . ": Trace-ID: " . $this->traceId, LOG_ERR);
-		dol_syslog(__METHOD__ . ": API error response (truncated): " . substr($content, 0, 200), LOG_ERR);
+		dol_syslog(__METHOD__ . ": Trace-ID: " . qontosyncLogValue($this->traceId, 200), LOG_ERR);
+		dol_syslog(__METHOD__ . ": API error response (truncated): " . qontosyncLogValue($content, 200), LOG_ERR);
 
 		return $result;
 	}
@@ -388,7 +390,7 @@ class QontoApi
 		$data = json_decode($response, true);
 		
 		if (isset($data['transaction'])) {
-			dol_syslog(__METHOD__ . ": retrieve transaction " . $transaction_id . " from Qonto.", LOG_DEBUG);
+			dol_syslog(__METHOD__ . ": retrieve transaction " . qontosyncLogValue($transaction_id, 36) . " from Qonto.", LOG_DEBUG);
 			return $data['transaction'];
 		}
 

@@ -136,7 +136,7 @@ class QontoUBLToCIIConverter
 		if ($date === '') {
 			return null;
 		}
-		$dt = \DateTime::createFromFormat('!Y-m-d', substr($date, 0, 10));
+		$dt = \DateTime::createFromFormat('!Y-m-d', dol_substr($date, 0, 10));
 		return $dt ?: null;
 	}
 

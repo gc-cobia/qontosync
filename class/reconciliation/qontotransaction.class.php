@@ -407,7 +407,8 @@ final class QontoTransaction
     {
         $opType = self::operationType($trx);
         if ($opType === '') {
-            dol_syslog(__METHOD__ . ": No operation type on Qonto transaction " . self::id($trx), LOG_ERR);
+            if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
+            dol_syslog(__METHOD__ . ": No operation type on Qonto transaction " . qontosyncLogValue(self::id($trx), 36), LOG_ERR);
             return -1;
         }
 
