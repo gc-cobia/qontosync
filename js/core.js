@@ -155,20 +155,21 @@ window.QontoSync = window.QontoSync || {};
         $(target).empty().append(clone);
     };
 
-    // Width of the action dialogs, the same for all of them (95% of the window on a small screen)
+    // Default width of the action dialogs (95% of the window on a small screen)
     const ACTION_DIALOG_MAX_WIDTH = 550;
 
     // Open the action dialog $dialog (a hidden element of the template, with its title and its Yes/No labels in
     // data-yes and data-no). No closes it; Yes runs onConfirm(close), which closes the dialog by calling close()
     // when it is ready, e.g. not if a check fails and the user must correct the form.
-    QontoSync.confirmDialog = function ($dialog, onConfirm) {
+    // maxWidth: width of the dialog, for one that holds more than a short form.
+    QontoSync.confirmDialog = function ($dialog, onConfirm, maxWidth = ACTION_DIALOG_MAX_WIDTH) {
         const textYes = $dialog.data('yes') || 'Yes';
         const textNo = $dialog.data('no') || 'No';
 
         $dialog.dialog({
             resizable: false,
             height: 'auto',
-            width: Math.min($(window).width() * 0.95, ACTION_DIALOG_MAX_WIDTH),
+            width: Math.min($(window).width() * 0.95, maxWidth),
             modal: true,
             buttons: [
                 {
