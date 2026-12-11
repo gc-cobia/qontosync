@@ -246,6 +246,14 @@ class modQontosync extends DolibarrModules
 			return 0;
 		}
 
+		// Extrafield bank account: ID of the linked Qonto bank account (set from the Bank accounts tab of the setup or the
+		// bank account card). Hidden ('0'): the card shows it in its own row (ActionsQontosync::formObjectOptions())
+		$result = $extrafields->addExtraField('qonto_account_id', 'Qonto Account ID', 'varchar', 101, '255', 'bank_account', 1, 0, '', '', 0, '', '0', 'ID of the linked Qonto bank account', '', '0', 'qontosync', "isModEnabled('qontosync')");
+		if ($result <= 0) {
+			$this->error = $extrafields->error;
+			return 0;
+		}
+
 		$sql = array();
 		return $this->_init($sql, $options);
 	}
