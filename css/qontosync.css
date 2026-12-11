@@ -251,9 +251,10 @@
     inset: 0;
     /* Above the dropdown menus of the rows (.qonto-dropdown-content) */
     z-index: 101;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    /* Pop-up in the upper part: a fifth of the free height above it, the rest below */
+    display: grid;
+    grid-template-rows: 1fr auto 4fr;
+    justify-items: center;
 }
 
 /* Veil over what is behind */
@@ -267,6 +268,7 @@
 
 .qonto-loading-popup {
     position: relative;
+    grid-row: 2;
     padding: 10px 30px;
     background-color: var(--colorbackbody, #fff);
     border: 1px solid var(--colortopbordertitle1);
