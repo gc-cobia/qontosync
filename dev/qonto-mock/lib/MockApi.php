@@ -22,6 +22,7 @@ namespace QontoMock;
 
 require_once __DIR__ . '/Http.php';
 require_once __DIR__ . '/Store.php';
+require_once __DIR__ . '/Fake.php';
 
 class MockApi
 {
@@ -154,6 +155,9 @@ class MockApi
 			if ($m === 'POST' && $action === '/mark_as_paid') {
 				return $this->markSupplierInvoiceAsPaid($req, $mm[1]);
 			}
+		}
+		if ($m === 'GET' && preg_match('#^/v2/bank_accounts/([^/]+)/iban_certificate$#', $path, $mm)) {
+			return $this->ibanCertificate($req, $mm[1]);
 		}
 		if ($m === 'GET' && $path === '/v2/einvoicing/settings') {
 			return ($this->mode === 'sandbox')
@@ -548,6 +552,62 @@ class MockApi
 			'Content-Type' => $types[strtolower(pathinfo($file, PATHINFO_EXTENSION))] ?? 'application/octet-stream',
 			'Content-Disposition' => 'attachment; filename="' . basename($file) . '"',
 		]);
+	}
+
+	/* ---------- Comptes ---------- */
+
+	/**
+	 * GET /v2/bank_accounts/{id}/iban_certificate : certificat d'IBAN (PDF) d'un compte de l'organisation.
+	 *
+	 * Refus documentés, rejoués à l'identique : locale hors liste (unsupported_locale), IBAN pas encore créé
+	 * (pending_iban : IBAN masqué, le pays suivi de X seulement). kyb_not_accepted ne se produit pas, la fausse
+	 * organisation a passé ses contrôles : l'obtenir par un scénario avec body.
+	 * La documentation réserve aussi le certificat aux comptes actifs et non externes, sans donner la réponse : le faux
+	 * serveur renvoie alors une 400 iban_generation_failed sur le modèle des refus documentés (réponse non documentée).
+	 *
+	 * @param Request $req Requête
+	 * @param string  $id  Identifiant du compte
+	 * @return Response
+	 */
+	private function ibanCertificate(Request $req, string $id): Response
+	{
+		$locale = $req->param('locale');
+		if ($locale !== null && !in_array($locale, ['en', 'fr', 'it', 'de', 'es', 'pt', 'nl'], true)) {
+			return Response::error(400, 'not_included', 'locale must be one of: en, fr, it, de, es, pt, nl', ['pointer' => '/locale']);
+		}
+		$org = $this->store->data('organization');
+		$account = null;
+		foreach ($org['bank_accounts'] as $a) {
+			if ($a['id'] === $id) {
+				$account = $a;
+				break;
+			}
+		}
+		if ($account === null) {
+			return Response::error(404, 'not_found', 'Bank account not found', ['parameter' => 'id']);
+		}
+		if (preg_match('/^[A-Z]{2}X+$/', (string) $account['iban'])) {
+			return Response::error(400, 'iban_generation_failed', 'IBAN is not created');
+		}
+		if (!empty($account['is_external_account'])) {
+			return Response::error(400, 'iban_generation_failed', 'Qonto cannot generate an IBAN certificate for an external business account');
+		}
+		if ($account['status'] !== 'active') {
+			return Response::error(400, 'iban_generation_failed', 'The business account must be active');
+		}
+		$title = 'Certificat d\'IBAN ' . $account['name'];
+		return new Response(200, Fake::pdf([[
+			'Certificat d\'IBAN',
+			'',
+			'Titulaire : ' . $org['legal_name'],
+			'Adresse : ' . $org['legal_address'],
+			'Compte : ' . $account['name'],
+			'IBAN : ' . $account['iban'],
+			'BIC : ' . $account['bic'],
+			'',
+			'Langue : ' . ($locale ?? $org['locale']),
+			'Document de test généré pour le faux serveur Qonto de QontoSync.',
+		]], $title), ['Content-Type' => 'application/pdf']);
 	}
 
 	/* ---------- Factures fournisseurs ---------- */

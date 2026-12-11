@@ -164,7 +164,7 @@ class QontoApi
 	 * @param string            $endpoint     API endpoint path (e.g. "/v2/organization"), may already hold a query string
 	 * @param array             $query        Query parameters (see buildQuery())
 	 * @param array|string|null $body         Request body: array (sent as JSON), raw string or null
-	 * @param string[]          $extraHeaders Additional "Name: value" header lines
+	 * @param string[]          $extraHeaders Additional "Name: value" header lines; an Accept line replaces the default one (JSON)
 	 * @return array{status_code:int,content:string,data:?array,trace_id:string,error:string} Result, status_code 0 on transport error, error empty on success (HTTP 2xx)
 	 */
 	public function request(string $method, string $endpoint, array $query = [], $body = null, array $extraHeaders = []): array
@@ -211,9 +211,11 @@ class QontoApi
 		// 3. Build the HTTP headers dynamically using credentials and staging token if Sandbox is active
 		$headers = [
 			"Authorization: " . $this->slug . ":" . $this->apiKey,
-			"Accept: application/json",
 			"User-Agent: Dolibarr QontoSync"
 		];
+		if (empty(preg_grep('/^accept\s*:/i', $extraHeaders))) {
+			$headers[] = "Accept: application/json";
+		}
 		if ($this->sandbox && !empty($this->sandboxToken)) {
 			$headers[] = "X-Qonto-Staging-Token: " . $this->sandboxToken;
 		}
@@ -410,6 +412,44 @@ class QontoApi
 	}
 
 	/**
+	 * Get the authenticated organization via /v2/organization, with its bank accounts, external accounts connected
+	 * to Qonto included (include_external_accounts=true).
+	 *
+	 * @return array|false Organization (legal_name, legal_address, legal_country, bank_accounts...), or false on error
+	 */
+	public function getOrganization()
+	{
+		$response = $this->sendRequest("/v2/organization?include_external_accounts=true");
+
+		if ($response === false) {
+			return false;
+		}
+
+		$data = json_decode($response, true);
+
+		if (!isset($data['organization']['bank_accounts']) || !is_array($data['organization']['bank_accounts'])) {
+			dol_syslog(__METHOD__ . ": No bank_accounts list in the /v2/organization response", LOG_ERR);
+			return false;
+		}
+
+		dol_syslog(__METHOD__ . ": fetched the organization and " . count($data['organization']['bank_accounts']) . " bank accounts.", LOG_DEBUG);
+
+		return $data['organization'];
+	}
+
+	/**
+	 * Get the bank accounts of the authenticated organization (see getOrganization()).
+	 *
+	 * @return array|false Array of bank accounts (organization.bank_accounts), or false on error
+	 */
+	public function getBankAccounts()
+	{
+		$organization = $this->getOrganization();
+
+		return ($organization === false) ? false : $organization['bank_accounts'];
+	}
+
+	/**
 	 * Get statements list from Qonto API filtered by IBAN and year (auto-paginated).
 	 *
 	 * @param string       $iban IBAN of the bank account
@@ -455,5 +495,42 @@ class QontoApi
 		dol_syslog(__METHOD__ . ": fetched " . count($all_statements) . " statements for year " . $year, LOG_DEBUG);
 
 		return $all_statements;
+	}
+
+	/**
+	 * Download the IBAN certificate (PDF) of a bank account of the organization, in the language of the organization
+	 * (GET /v2/bank_accounts/{id}/iban_certificate, no locale sent). Qonto delivers it only for an active account, not
+	 * external, of an organization that has passed its compliance checks.
+	 *
+	 * @param string $bank_account_id ID of the Qonto bank account
+	 * @return string|false           Content of the PDF, or false on error: $this->error is then
+	 *                                'QontoIbanCertificateUnavailable' when Qonto cannot generate it (iban_generation_failed),
+	 *                                'QontoIbanCertificateNotPdf' when the answer is not a PDF, else the error of request()
+	 */
+	public function getIbanCertificate(string $bank_account_id)
+	{
+		$bank_account_id = trim($bank_account_id);
+		if ($bank_account_id === '') {
+			$this->error = 'ErrorBadParameters';
+			dol_syslog(__METHOD__ . ": Empty Qonto bank account ID", LOG_ERR);
+			return false;
+		}
+
+		$result = $this->request('GET', '/v2/bank_accounts/' . urlencode($bank_account_id) . '/iban_certificate', [], null, ['Accept: application/pdf']);
+		if ($result['error'] !== '') {
+			$codes = array_column(is_array($result['data']['errors'] ?? null) ? $result['data']['errors'] : [], 'code');
+			if ($result['status_code'] === 400 && in_array('iban_generation_failed', $codes, true)) {
+				$this->error = 'QontoIbanCertificateUnavailable';
+			}
+			return false;
+		}
+		if (strncmp($result['content'], '%PDF-', 5) !== 0) {
+			$this->error = 'QontoIbanCertificateNotPdf';
+			dol_syslog(__METHOD__ . ": The IBAN certificate received is not a PDF", LOG_ERR);
+			return false;
+		}
+
+		dol_syslog(__METHOD__ . ": IBAN certificate received (" . strlen($result['content']) . " bytes)", LOG_DEBUG);
+		return $result['content'];
 	}
 }

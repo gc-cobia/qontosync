@@ -258,6 +258,7 @@ $D = [
 	'rej' => 'spend-management/supplier-invoices/reject-supplier-invoice.md',
 	'paid' => 'spend-management/supplier-invoices/mark-supplier-invoice-as-paid.md',
 	'eis' => 'invoicing/e-invoicing-settings/retrieve-settings.md',
+	'cert' => 'organization-accounts/business-accounts/download-iban-certificate.md',
 ];
 
 /* Authentification */
@@ -275,6 +276,23 @@ foreach ($modes as $mode) {
 }
 $accounts = $org['bank_accounts'] ?? [];
 expect('comptes bancaires', count($accounts) >= 2, (string) count($accounts));
+
+/* Certificats d'IBAN : un PDF pour chaque compte actif et non externe, un refus pour les autres */
+$certCount = 0;
+foreach ($accounts as $acc) {
+	foreach ($modes as $mode) {
+		$headers = ['Authorization' => $cred['slug'] . ':' . $cred['secret_key']] + ($mode === 'sandbox' ? ['X-Qonto-Staging-Token' => $cred['staging_token']] : []);
+		$r = http('GET', $base . ($mode === 'sandbox' ? '/sandbox' : '') . '/v2/bank_accounts/' . $acc['id'] . '/iban_certificate', $headers);
+		if ($acc['status'] === 'active' && empty($acc['is_external_account'])) {
+			$certCount++;
+			expect('certificat d\'IBAN ' . $acc['name'] . ' ' . $mode, $r['status'] === 200 && ($r['headers']['content-type'] ?? '') === 'application/pdf' && strncmp($r['body'], '%PDF-', 5) === 0, 'code ' . $r['status'] . ', ' . ($r['headers']['content-type'] ?? '?'));
+		} else {
+			expect('certificat d\'IBAN refusé ' . $acc['name'] . ' ' . $mode, $r['status'] === 400, 'code ' . $r['status']);
+		}
+	}
+}
+expect('certificats d\'IBAN servis', $certCount > 0, (string) $certCount);
+check('certificat d\'IBAN compte inconnu', 'GET', '/v2/bank_accounts/00000000-0000-4000-8000-000000000000/iban_certificate', 404, $D['cert'], '/v2/bank_accounts/{id}/iban_certificate');
 
 /* Transactions : toute la base, page par page, avec les inclusions */
 $txCount = 0;
@@ -497,13 +515,14 @@ $operations = [
 	[$D['rej'], '/v2/supplier_invoices/{id}/reject', 'POST', '/v2/supplier_invoices/' . $siAny['id'] . '/reject', '{"supplier_invoice":{"declined_note":"x"}}'],
 	[$D['paid'], '/v2/supplier_invoices/{id}/mark_as_paid', 'POST', '/v2/supplier_invoices/' . $siAny['id'] . '/mark_as_paid', '{"supplier_invoice":{}}'],
 	[$D['eis'], '/v2/einvoicing/settings', 'GET', '/v2/einvoicing/settings', null],
+	[$D['cert'], '/v2/bank_accounts/{id}/iban_certificate', 'GET', '/v2/bank_accounts/' . $accounts[0]['id'] . '/iban_certificate', null],
 ];
 $cases = [];
 foreach ($operations as [$doc, $docPath, $method, $path, $body]) {
 	$cases[] = [$doc, $docPath, $method, 401, 'authorization_header_missing', $path, [], $body, null];
 	$cases[] = [$doc, $docPath, $method, 401, 'authorization_token_invalid', $path, ['Authorization' => $cred['slug'] . ':mauvaise-cle'], $body, null];
 	$cases[] = [$doc, $docPath, $method, 403, 'Insufficient permissions', $path, $auth, $body, ['status' => 403]];
-	if ($docPath !== '/v2/transactions' && $docPath !== '/v2/supplier_invoices/{id}/mark_as_paid' && $docPath !== '/v2/einvoicing/settings') {
+	if (!in_array($docPath, ['/v2/transactions', '/v2/supplier_invoices/{id}/mark_as_paid', '/v2/einvoicing/settings', '/v2/bank_accounts/{id}/iban_certificate'], true)) {
 		$cases[] = [$doc, $docPath, $method, 400, 'Authorization field missing', $path, ['Authorization' => ''], $body, null];
 	}
 }
@@ -528,6 +547,7 @@ $cases[] = [$D['txs'], '/v2/transactions', 'GET', 500, 'Internal error', $q, $au
 $cases[] = [$D['txs'], '/v2/transactions', 'GET', 503, 'Search unavailable', $q, $auth, null, ['status' => 503]];
 $cases[] = [$D['tx'], '/v2/transactions/{id}', 'GET', 404, 'id not found', '/v2/transactions/00000000-0000-4000-8000-000000000000', $auth, null, null];
 $cases[] = [$D['st'], '/v2/statements/{id}', 'GET', 404, 'id not found', '/v2/statements/00000000-0000-4000-8000-000000000000', $auth, null, null];
+$cases[] = [$D['cert'], '/v2/bank_accounts/{id}/iban_certificate', 'GET', 400, 'unsupported_locale', '/v2/bank_accounts/' . $accounts[0]['id'] . '/iban_certificate?locale=xx', $auth, null, null];
 $cases[] = [$D['sts'], '/v2/statements', 'GET', 422, 'Invalid filters', '/v2/statements?ibans[]=' . $iban . '&bank_account_ids[]=' . $accounts[0]['id'], $auth, null, null];
 if ($scheduled !== null) {
 	$cases[] = [$D['paid'], '/v2/supplier_invoices/{id}/mark_as_paid', 'POST', 400, 'invalid_transition', '/v2/supplier_invoices/' . $scheduled['id'] . '/mark_as_paid', $auth, '{"supplier_invoice":{}}', null];
