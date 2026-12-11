@@ -23,8 +23,9 @@ require_once __DIR__ . '/../../../../class/reconciliation/qontoupdater.class.php
  * Each test runs in its own process (class attribute), where a stand-in of AccountLine is defined (the method does not
  * load the real one when the class exists), as well as getEntity() (only entity 1 is allowed). The stand-in takes its
  * data from the database handler given to the constructor ($db->line: properties set by AccountLine::fetch(), null =
- * the bank line does not exist). The database handler records everything done to it in $db->calls, and $db->failOn
- * makes the n-th query (1 = the extrafield update, 2 = the bank update) fail.
+ * the bank line does not exist). The database handler records everything done to it in $db->calls, $db->extrafield is
+ * the row returned by the read of the extrafield (null = no row), and $db->failOn makes the n-th query (1 = the
+ * extrafield read, 2 = the extrafield update, 3 = the bank update) fail.
  */
 #[RunTestsInSeparateProcesses]
 final class unlinkTransactionTest extends TestCase
@@ -34,9 +35,10 @@ final class unlinkTransactionTest extends TestCase
     /**
      * Defines the stand-ins, in the process of the test
      *
-     * @param array<string,mixed>|null $line Properties of the bank line (null = it does not exist)
+     * @param array<string,mixed>|null $line       Properties of the bank line (null = it does not exist)
+     * @param array<string,mixed>|null $extrafield Extrafield row of the bank line (null = no row)
      */
-    private function setUpStandIns(?array $line = ['fk_account' => 7], int $failOn = 0): void
+    private function setUpStandIns(?array $line = ['fk_account' => 7], int $failOn = 0, ?array $extrafield = ['qonto_id' => 'trx-1']): void
     {
         if (!function_exists('getEntity')) {
             /** Stand-in for the Dolibarr function: only entity 1 is in the scope (the real one needs $hookmanager and $conf). */
@@ -58,6 +60,7 @@ final class unlinkTransactionTest extends TestCase
         ');
         $this->db = new class {
             public ?array $line = null;
+            public ?object $extrafield = null;
             public int $failOn = 0;
             private int $queries = 0;
             /** @var array<int,array> */
@@ -67,13 +70,17 @@ final class unlinkTransactionTest extends TestCase
             public function begin(): void { $this->calls[] = ['begin']; }
             public function commit(): void { $this->calls[] = ['commit']; }
             public function rollback(): void { $this->calls[] = ['rollback']; }
-            public function query(string $sql): bool
+            public function query(string $sql): object|bool
             {
                 $this->calls[] = ['query', $sql];
-                return ++$this->queries !== $this->failOn;
+                if (++$this->queries === $this->failOn) return false;
+                return str_starts_with($sql, 'SELECT') ? (object) ['result' => true] : true;
             }
+            public function fetch_object($resql): ?object { return $this->extrafield; }
+            public function free($resql): void {}
         };
         $this->db->line = $line;
+        $this->db->extrafield = $extrafield === null ? null : (object) $extrafield;
         $this->db->failOn = $failOn;
     }
 
@@ -155,7 +162,7 @@ final class unlinkTransactionTest extends TestCase
         $this->setUpStandIns();
 
         $this->assertSame(1, $this->unlinkTransaction());
-        $this->assertSame(['fetch', 'begin', 'query', 'query', 'commit'], $this->callNames());
+        $this->assertSame(['fetch', 'query', 'begin', 'query', 'query', 'commit'], $this->callNames());
     }
 
     public function testExtrafieldIsSetToNullForTheBankLine(): void
@@ -164,7 +171,7 @@ final class unlinkTransactionTest extends TestCase
 
         $this->unlinkTransaction(42);
 
-        $this->assertSame('UPDATE llx_bank_extrafields SET qonto_id = NULL WHERE fk_object = 42', $this->queries()[0]);
+        $this->assertSame('UPDATE llx_bank_extrafields SET qonto_id = NULL WHERE fk_object = 42', $this->queries()[1]);
     }
 
     public function testReconciliationIsResetForTheBankLineOfTheAccount(): void
@@ -173,23 +180,61 @@ final class unlinkTransactionTest extends TestCase
 
         $this->unlinkTransaction(42);
 
-        $this->assertSame('UPDATE llx_bank SET rappro = 0, num_releve = NULL WHERE rowid = 42 AND fk_account = 7', $this->queries()[1]);
+        $this->assertSame('UPDATE llx_bank SET rappro = 0, num_releve = NULL WHERE rowid = 42 AND fk_account = 7', $this->queries()[2]);
     }
 
     public function testExtrafieldErrorRollsBackWithoutResettingTheReconciliation(): void
     {
-        $this->setUpStandIns(failOn: 1);
+        $this->setUpStandIns(failOn: 2);
 
         $this->assertSame(-1, $this->unlinkTransaction());
-        $this->assertCount(1, $this->queries());
-        $this->assertSame(['fetch', 'begin', 'query', 'rollback'], $this->callNames());
+        $this->assertCount(2, $this->queries());
+        $this->assertSame(['fetch', 'query', 'begin', 'query', 'rollback'], $this->callNames());
     }
 
     public function testReconciliationErrorRollsBackWithoutCommitting(): void
     {
-        $this->setUpStandIns(failOn: 2);
+        $this->setUpStandIns(failOn: 3);
 
         $this->assertSame(-1, $this->unlinkTransaction());
-        $this->assertSame(['fetch', 'begin', 'query', 'query', 'rollback'], $this->callNames());
+        $this->assertSame(['fetch', 'query', 'begin', 'query', 'query', 'rollback'], $this->callNames());
+    }
+
+    public function testExtrafieldIsReadForTheBankLine(): void
+    {
+        $this->setUpStandIns();
+
+        $this->unlinkTransaction(42);
+
+        $this->assertSame('SELECT qonto_id FROM llx_bank_extrafields WHERE fk_object = 42', $this->queries()[0]);
+    }
+
+    /** @return array<string,array{0:array<string,mixed>|null}> */
+    public static function notLinkedExtrafields(): array
+    {
+        return [
+            'no extrafield row' => [null],
+            'null qonto_id'     => [['qonto_id' => null]],
+            'empty qonto_id'    => [['qonto_id' => '']],
+            'blank qonto_id'    => [['qonto_id' => '  ']],
+        ];
+    }
+
+    #[DataProvider('notLinkedExtrafields')]
+    public function testBankLineNotLinkedToQontoFailsWithoutWriting(?array $extrafield): void
+    {
+        // A line reconciled by hand, never linked to Qonto, keeps its reconciliation
+        $this->setUpStandIns(extrafield: $extrafield);
+
+        $this->assertSame(-1, $this->unlinkTransaction());
+        $this->assertSame(['fetch', 'query'], $this->callNames());
+    }
+
+    public function testExtrafieldReadErrorFailsWithoutWriting(): void
+    {
+        $this->setUpStandIns(failOn: 1);
+
+        $this->assertSame(-1, $this->unlinkTransaction());
+        $this->assertSame(['fetch', 'query'], $this->callNames());
     }
 }

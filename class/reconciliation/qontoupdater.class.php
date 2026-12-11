@@ -460,6 +460,16 @@ class QontoUpdater
 			return -1;
 		}
 
+		// Only an entry linked to Qonto is unlinked: never reset the reconciliation of an entry reconciled by hand
+		$row = $this->readBankLineExtrafield($bank_line_id);
+		if ($row === false) {
+			return -1;
+		}
+		if ($row === null || trim((string) ($row->qonto_id ?? '')) === '') {
+			dol_syslog(__METHOD__ . ": Bank line " . $bank_line_id . " is not linked to Qonto.", LOG_WARNING);
+			return -1;
+		}
+
 		$this->db->begin();
 
 		// Try to update the specific extrafield
