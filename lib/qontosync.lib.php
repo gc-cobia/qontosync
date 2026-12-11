@@ -25,6 +25,11 @@ function qontosyncAdminPrepareHead()
     $head[$h][2] = 'setup';
     $h++;
 
+    $head[$h][0] = dol_buildpath('/qontosync/admin/accounts.php', 2);
+    $head[$h][1] = $langs->trans("QontoBankAccounts");
+    $head[$h][2] = 'accounts';
+    $h++;
+
     $head[$h][0] = dol_buildpath('/qontosync/admin/reconciliation.php', 2);
     $head[$h][1] = $langs->trans("Reconciliation");
     $head[$h][2] = 'reconciliation';
