@@ -94,9 +94,8 @@
     color: var(--amountremaintopaycolor, #d9534f);
 }
 
-/* Validate button (or saving loader) on the right, even when wrapped below the summary */
-.qontosync-modal-footer .action-buttons,
-.qontosync-modal-footer #advanced_match_loader {
+/* Validate button on the right, even when wrapped below the summary */
+.qontosync-modal-footer .action-buttons {
     margin-left: auto;
 }
 
@@ -228,7 +227,7 @@
     padding: 50px;
 }
 
-/* Compact variant, for a loader inside a form (e.g. while an advanced reconciliation is saved) */
+/* Compact variant, for a loader in a pop-up (.qonto-loading-popup) */
 .qonto-loading-container.qonto-loading-compact {
     padding: 15px;
 }
@@ -237,14 +236,40 @@
     font-size: 2em;
 }
 
-/* Saving loader in the sticky footer of the advanced modal, in place of the Validate button */
-.qontosync-modal-footer .qonto-loading-container {
-    padding: 0;
+/* Loader in a pop-up over the results or a dialog, which stay visible behind (displayOverlay() of core.js).
+   In the parent of the results and not in them: they scroll, the pop-up must not */
+.qonto-overlay-area {
+    position: relative;
     display: flex;
-    align-items: center;
-    gap: 10px;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
-.qontosync-modal-footer .qonto-loading-container br {
-    display: none;
+.qonto-loading-overlay {
+    position: absolute;
+    inset: 0;
+    /* Above the dropdown menus of the rows (.qonto-dropdown-content) */
+    z-index: 101;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Veil over what is behind */
+.qonto-loading-overlay::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--colorbackbody, #fff);
+    opacity: 0.6;
+}
+
+.qonto-loading-popup {
+    position: relative;
+    padding: 10px 30px;
+    background-color: var(--colorbackbody, #fff);
+    border: 1px solid var(--colortopbordertitle1);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }

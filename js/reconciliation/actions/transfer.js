@@ -20,7 +20,6 @@ $(document).ready(function () {
 
     const apiCall = (action, data) => QontoSync.apiCall('reconciliation', action, data);
     const showNotification = QontoSync.showNotification;
-    const displaySpinner = (message) => QontoSync.displaySpinner(container, message);
 
     const accountSelect = $('#selecttransfer_other_account');
     const typeSelect = $('#selecttransfer_payment_type');
@@ -49,7 +48,7 @@ $(document).ready(function () {
 
     // New internal transfer (createTransfer)
     async function newTransfer(payload) {
-        displaySpinner(langProcessBatch);
+        const overlay = QontoSync.displayOverlay(container, searchForm, langProcessBatch);
 
         try {
             const data = await apiCall('createTransfer', payload);
@@ -65,6 +64,7 @@ $(document).ready(function () {
             showNotification(langAjaxError + ' : ' + error.message, 'error');
         }
 
+        overlay.hide();
         QontoSync.reloadTransactions();
     }
 

@@ -188,9 +188,6 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
             <div class="action-buttons">
                 <input type="submit" form="form_advanced_matching" class="button button-save qontosync-btn-full" value="<?php print $langs->trans("Validate"); ?>">
             </div>
-
-            <!-- Internal Loader during submission, filled from the Template Spinner / Loader by advanced/modal.js -->
-            <div id="advanced_match_loader" style="display: none;"></div>
         </div>
         <?php endif; ?>
     </div>

@@ -122,7 +122,7 @@ window.QontoSync = window.QontoSync || {};
     };
 
     // Show the Template Spinner / Loader with its message in target, replacing its content.
-    // compact: smaller icon and padding, for a loader inside a form (see .qonto-loading-compact in qontosync.css)
+    // compact: smaller icon and padding, for a loader in a pop-up (see .qonto-loading-compact in qontosync.css)
     QontoSync.displaySpinner = function (target, message, compact = false) {
         const tpl = document.getElementById('tpl-spinner');
         if (!tpl) return;
@@ -136,6 +136,33 @@ window.QontoSync = window.QontoSync || {};
             loadingBox.classList.add('qonto-loading-compact');
         }
         $(target).empty().append(clone);
+    };
+
+    // Show the Template Spinner / Loader with its message in a pop-up over target, whose content stays visible behind.
+    // target must be in a positioned element (class qonto-overlay-area, dialog...), which the pop-up covers. Neither
+    // target nor others, elements outside target (form, button...), can be used meanwhile.
+    // Returns setMessage(message), which changes the message, setContent(content), which replaces the loader, and hide(),
+    // which removes the pop-up.
+    QontoSync.displayOverlay = function (target, others, message) {
+        const blocked = $(target).add(others).prop('inert', true);
+        const overlay = $('<div class="qonto-loading-overlay" role="status"><div class="qonto-loading-popup"></div></div>');
+        const popup = overlay.children();
+
+        QontoSync.displaySpinner(popup, message, true);
+        $(target).after(overlay);
+
+        return {
+            setMessage: function (text) {
+                popup.find('.qonto-spinner-text').text(text);
+            },
+            setContent: function (content) {
+                popup.empty().append(content);
+            },
+            hide: function () {
+                overlay.remove();
+                blocked.prop('inert', false);
+            }
+        };
     };
 
     // Show the Template Alert Box (type: CSS class of the box, e.g. 'error') with its message in target,

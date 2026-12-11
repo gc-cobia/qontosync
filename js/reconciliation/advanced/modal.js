@@ -20,7 +20,6 @@ $(document).ready(function () {
     const translateError = QontoSync.translateError;
     const showNotification = QontoSync.showNotification;
     const escapeHtml = QontoSync.escapeHtml;
-    const displaySpinner = (message, target, compact = false) => QontoSync.displaySpinner(target, message, compact);
 
     // ==========================================
     // LOADING
@@ -40,7 +39,7 @@ $(document).ready(function () {
         const tplWrapper = document.getElementById('tpl-advanced-wrapper');
         if (tplWrapper) {
             $dialog.append(tplWrapper.content.cloneNode(true));
-            displaySpinner(langProcessing, $dialog.find('#advanced_modal_loader'));
+            QontoSync.displaySpinner($dialog.find('#advanced_modal_loader'), langProcessing);
         }
 
         $dialog.dialog({
@@ -243,27 +242,11 @@ $(document).ready(function () {
     // Batch link advanced matching (batchLinkAdvanced)
     async function batchLinkAdvanced(formEl) {
         const modalForm = $(formEl);
-        // Already being saved: Enter in an amount field submits the form again, the hidden button would not stop it
-        if (modalForm.data('saving')) return;
-        modalForm.data('saving', true);
-
         // The modal of this form: the one to close once saved, not whichever modal is open by then
         const $dialog = modalForm.closest('.ui-dialog-content');
-        // The footer (button and loader) sits outside the form, at the end of the dialog content (renderAdvancedModal)
-        const footer = $dialog.find('.qontosync-modal-footer');
-        // Disabled too: a disabled default button stops the implicit submission by Enter
-        footer.find('.action-buttons').hide().find('input[type="submit"]').prop('disabled', true);
-        const matchLoader = footer.find('#advanced_match_loader');
-        displaySpinner(langProcessAdvanced, matchLoader, true);
-        matchLoader.show();
 
-        // On failure: the form can be saved again, Validate shown back, enabled if the imputation is still balanced
-        const restoreFooter = () => {
-            modalForm.removeData('saving');
-            matchLoader.hide();
-            footer.find('.action-buttons').show();
-            QontoSync.updateImputationSummary(modalForm);
-        };
+        // Over the whole modal, its Validate button included: it cannot be submitted twice, and is as it was on failure
+        const overlay = QontoSync.displayOverlay($dialog, null, langProcessAdvanced);
 
         const qontoId = modalForm.find('input[name="qonto_id"]').val() || '';
         const trxSig = modalForm.find('input[name="trx_sig"]').val() || '';
@@ -286,8 +269,8 @@ $(document).ready(function () {
                 amounts: amounts
             });
 
+            overlay.hide();
             if (data.error) {
-                restoreFooter();
                 showNotification(data.error, 'error');
             } else {
                 // Already closed, or replaced by the modal of another transaction, while saving: leave the open one alone
@@ -301,7 +284,7 @@ $(document).ready(function () {
             }
 
         } catch (error) {
-            restoreFooter();
+            overlay.hide();
             showNotification(langAjaxError + ' : ' + error.message, 'error');
         }
     }

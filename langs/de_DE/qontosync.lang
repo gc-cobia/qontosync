@@ -19,6 +19,7 @@ QontoSyncProcessingAdvanced=Erweiterter Abgleich wird verarbeitet...
 QontoSyncInitialMessage=Bitte wählen Sie einen Zeitraum und ein Bankkonto aus und starten Sie dann die Suche.
 QontoSyncSearching=Suche nach Transaktionen...
 QontoSyncAllReconciled=Alle Transaktionen für diesen Zeitraum sind bereits abgestimmt.
+QontoSyncNotRefreshed=Die Tabelle konnte nicht aktualisiert werden: Sie ist möglicherweise nicht mehr aktuell. Klicken Sie erneut auf „%s“.
 QontoNoLinkedBankAccount=Kein Bankkonto ist mit Qonto verknüpft.
 QontoNoLinkedBankAccountAdmin=Verknüpfen Sie Ihre Bankkonten in der %sQontoSync-Konfiguration%s, Reiter Bankkonten.
 QontoNoLinkedBankAccountUser=Bitten Sie einen Administrator, sie in der QontoSync-Konfiguration zu verknüpfen.

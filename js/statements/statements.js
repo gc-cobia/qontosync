@@ -9,18 +9,12 @@ $(document).ready(function () {
     const container = $('#qontosync_results_container');
     const searchForm = $('#qontosync_search_form');
 
-    // Message inviting to search, shown again when a search finds nothing
-    const initialContent = container.html();
-
     // ==========================================
     // SHARED ENGINE (core.js)
     // ==========================================
 
     const apiCall = (action, data) => QontoSync.apiCall('statements', action, data);
-    const translateError = QontoSync.translateError;
     const showNotification = QontoSync.showNotification;
-    const displaySpinner = (message) => QontoSync.displaySpinner(container, message);
-    const displayAlert = (type, message) => QontoSync.displayAlert(container, type, message);
 
     // ==========================================
     // ASYNC FETCH FUNCTIONS
@@ -38,23 +32,25 @@ $(document).ready(function () {
             return;
         }
 
-        displaySpinner(langSearching);
+        // Loader over the previous results, which are kept if the search fails or finds nothing
+        const overlay = QontoSync.displayOverlay(container, searchForm, langSearching);
 
         try {
             const data = await apiCall('getStatements', payloadData);
 
             if (data.error === 'NO_TRANSACTIONS_FOUND') {
-                container.html(initialContent);
                 showNotification(data.error, 'warning');
             } else if (data.error) {
-                displayAlert('error', translateError(data.error));
+                showNotification(data.error, 'error');
             } else {
                 renderStatements(data);
             }
 
         } catch (error) {
-            displayAlert('error', langAjaxError + ' : ' + error.message);
+            QontoSync.notifyText(langAjaxError + ' : ' + error.message, 'error');
         }
+
+        overlay.hide();
     }
 
     // Import / synchronize statements into GED (updateStatements)
@@ -68,12 +64,7 @@ $(document).ready(function () {
             return;
         }
 
-        const btn = $('#btn_import_statements');
-        const originalHtml = btn.html();
-
-        // Change import button to loader
-        btn.html('<i class="fas fa-spinner fa-pulse marginrightonly"></i>' + langProcessBatch);
-        btn.prop('disabled', true);
+        const overlay = QontoSync.displayOverlay(container, searchForm, langProcessBatch);
 
         try {
             const data = await apiCall('updateStatements', {
@@ -81,8 +72,7 @@ $(document).ready(function () {
                 year: year
             });
 
-            btn.html(originalHtml);
-            btn.prop('disabled', false);
+            overlay.hide();
 
             if (data.error) {
                 showNotification(data.error, 'error');
@@ -107,8 +97,7 @@ $(document).ready(function () {
             }
 
         } catch (error) {
-            btn.html(originalHtml);
-            btn.prop('disabled', false);
+            overlay.hide();
             showNotification(langAjaxError + ' : ' + error.message, 'error');
         }
     }

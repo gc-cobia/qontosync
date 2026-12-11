@@ -15,7 +15,6 @@ $(document).ready(function () {
 
     const apiCall = (action, data) => QontoSync.apiCall('reconciliation', action, data);
     const showNotification = QontoSync.showNotification;
-    const displaySpinner = (message) => QontoSync.displaySpinner(container, message);
 
     // ==========================================
     // DROPDOWNS
@@ -108,17 +107,12 @@ $(document).ready(function () {
             return;
         }
 
-        displaySpinner(langProcessBatch);
-
         let successCount = 0;
         let errorCount = 0;
         let completedCount = 0;
         const total = itemsToLink.length;
 
-        const spinnerText = container.find('.qonto-spinner-text');
-        if (spinnerText.length > 0) {
-            spinnerText.text(langProcessBatch + ' (0/' + total + ')');
-        }
+        const overlay = QontoSync.displayOverlay(container, searchForm, langProcessBatch + ' (0/' + total + ')');
 
         const CHUNK_SIZE = 5;
 
@@ -150,9 +144,7 @@ $(document).ready(function () {
                 errorCount += chunk.length;
             } finally {
                 completedCount += chunk.length;
-                if (spinnerText.length > 0) {
-                    spinnerText.text(langProcessBatch + ' (' + completedCount + '/' + total + ')');
-                }
+                overlay.setMessage(langProcessBatch + ' (' + completedCount + '/' + total + ')');
             }
         }
 
@@ -165,6 +157,8 @@ $(document).ready(function () {
             msg = msg + ' (' + successCount + ' OK, ' + errorCount + ' KO)';
         }
         showNotification(msg, (errorCount > 0 ? 'warning' : 'success'));
+
+        overlay.hide();
         QontoSync.reloadTransactions();
     }
 

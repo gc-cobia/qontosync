@@ -16,7 +16,6 @@ $(document).ready(function () {
 
     const apiCall = (action, data) => QontoSync.apiCall('reconciliation', action, data);
     const showNotification = QontoSync.showNotification;
-    const displaySpinner = (message) => QontoSync.displaySpinner(container, message);
 
     // ==========================================
     // CREATION
@@ -43,7 +42,7 @@ $(document).ready(function () {
 
     // New various payment (createVariousPayment)
     async function newVariousPayment(qontoId, bankRowid, accountancyCode, attachedFile = null, trxSig = '') {
-        displaySpinner(langProcessBatch);
+        const overlay = QontoSync.displayOverlay(container, searchForm, langProcessBatch);
 
         try {
             const data = await apiCall('createVariousPayment', {
@@ -56,18 +55,18 @@ $(document).ready(function () {
 
             if (data.error) {
                 showNotification(data.error, 'error');
-                QontoSync.reloadTransactions();
             } else {
                 const translationsElem = document.getElementById('qontosync-js-translations');
                 const msg = translationsElem?.dataset.successVariousPaymentCreated || 'Various payment created successfully';
                 showNotification(msg, 'success');
-                QontoSync.reloadTransactions();
             }
 
         } catch (error) {
             showNotification(langAjaxError + ' : ' + error.message, 'error');
-            QontoSync.reloadTransactions();
         }
+
+        overlay.hide();
+        QontoSync.reloadTransactions();
     }
 
     // ==========================================

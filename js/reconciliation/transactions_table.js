@@ -11,17 +11,11 @@ $(document).ready(function () {
     const container = $('#qontosync_results_container');
     const searchForm = $('#qontosync_search_form');
 
-    // Message inviting to search, shown again when a search finds nothing
-    const initialContent = container.html();
-
     const langAjaxError = searchForm.data('lang-ajax-error') || 'Error';
     const langSearching = searchForm.data('lang-searching') || 'Searching...';
 
     const apiCall = (action, data) => QontoSync.apiCall('reconciliation', action, data);
-    const translateError = QontoSync.translateError;
     const showNotification = QontoSync.showNotification;
-    const displaySpinner = (message) => QontoSync.displaySpinner(container, message);
-    const displayAlert = (type, message) => QontoSync.displayAlert(container, type, message);
 
     // ==========================================
     // LOADING
@@ -29,6 +23,9 @@ $(document).ready(function () {
 
     // Search and signed rows of the displayed table, to refresh it without calling Qonto
     let displayedPage = null;
+
+    // Pop-up over the table when it could not be reloaded after an action, until a search succeeds. Null otherwise
+    let outdatedPopup = null;
 
     // Load transactions (getTransactions).
     // refresh: reload the displayed page from its signed rows, instead of searching with the form values
@@ -44,19 +41,20 @@ $(document).ready(function () {
             return;
         }
 
-        // A new search drops the previous page, even if it fails
-        if (!refresh) displayedPage = null;
+        const wasOutdated = outdatedPopup !== null;
+        outdatedPopup?.hide();
 
-        displaySpinner(langSearching);
+        // Loader over the previous results, which are kept if the call fails or finds nothing
+        const overlay = QontoSync.displayOverlay(container, searchForm, langSearching);
+        let loaded = false;
 
         try {
             const data = await apiCall('getTransactions', payloadData);
 
             if (data.error === 'NO_TRANSACTIONS_FOUND') {
-                container.html(initialContent);
                 showNotification(data.error, 'warning');
             } else if (data.error) {
-                displayAlert('error', translateError(data.error));
+                showNotification(data.error, 'error');
             } else {
                 displayedPage = {
                     month: payloadData.month,
@@ -65,11 +63,25 @@ $(document).ready(function () {
                     rows: data.transactions.map(t => ({ id: t.transaction.id, sig: t.transaction.sig }))
                 };
                 renderTransactions(data);
+                loaded = true;
             }
 
         } catch (error) {
-            displayAlert('error', langAjaxError + ' : ' + error.message);
+            QontoSync.notifyText(langAjaxError + ' : ' + error.message, 'error');
         }
+
+        overlay.hide();
+
+        outdatedPopup = (!loaded && (refresh || wasOutdated)) ? showOutdatedPopup() : null;
+    }
+
+    // Pop-up asking to search again. The table may no longer match Dolibarr: neither its rows nor the Validate button,
+    // which links them, can be used meanwhile
+    function showOutdatedPopup() {
+        const popup = QontoSync.displayOverlay(container, '#btn_validate_conciliation', '');
+        popup.setContent(document.getElementById('tpl-not-refreshed').content.cloneNode(true));
+
+        return popup;
     }
 
     // Reload the displayed page from its signed rows, without calling Qonto (after linking, unlinking...)

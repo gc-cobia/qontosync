@@ -16,7 +16,6 @@ $(document).ready(function () {
 
     const apiCall = (action, data) => QontoSync.apiCall('reconciliation', action, data);
     const showNotification = QontoSync.showNotification;
-    const displaySpinner = (message) => QontoSync.displaySpinner(container, message);
 
     // ==========================================
     // UNLINKING
@@ -24,7 +23,7 @@ $(document).ready(function () {
 
     // Unlink transaction (unlinkTransaction)
     async function unlinkTransaction(bankRowid, bankLineId) {
-        displaySpinner(langProcessBatch);
+        const overlay = QontoSync.displayOverlay(container, searchForm, langProcessBatch);
 
         try {
             const data = await apiCall('unlinkTransaction', {
@@ -34,18 +33,18 @@ $(document).ready(function () {
 
             if (data.error) {
                 showNotification(data.error, 'error');
-                QontoSync.reloadTransactions();
             } else {
                 const translationsElem = document.getElementById('qontosync-js-translations');
                 const msg = translationsElem?.dataset.successTransactionUnlinked || 'Transaction successfully unlinked';
                 showNotification(msg, 'success');
-                QontoSync.reloadTransactions();
             }
 
         } catch (error) {
             showNotification(langAjaxError + ' : ' + error.message, 'error');
-            QontoSync.reloadTransactions();
         }
+
+        overlay.hide();
+        QontoSync.reloadTransactions();
     }
 
     // ==========================================
