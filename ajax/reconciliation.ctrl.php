@@ -227,6 +227,9 @@ class ReconciliationController
         $qontoMatching = new QontoMatching($this->db, $this->account);
 
         $transactions = $qontoMatching->matchTransactions($transactions);
+        if ($transactions === false) {
+            return ['http_code' => 500, 'error' => 'INTERNAL_SERVER_ERROR'];
+        }
 
         $formatted_transactions = [];
 
@@ -539,6 +542,9 @@ class ReconciliationController
 
         // Verify if the transaction is linked with a bank entry
         $linked = $qontoMatching->isLinked($qonto_id, false);
+        if ($linked === -2) {
+            return ['http_code' => 500, 'error' => 'INTERNAL_SERVER_ERROR'];
+        }
 
         // Payment type label determination
         $mop = QontoTransaction::paymentModeId($raw_trx);

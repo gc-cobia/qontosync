@@ -313,12 +313,12 @@ class QontoRepository
      * Fetch linked Qonto IDs from the database for a specific bank account.
      *
      * @param string|null $qonto_id
-     * @return array Associative array [qonto_id => fk_object]
+     * @return array|false Associative array [qonto_id => fk_object, -1 if linked to several bank lines], false on error
      */
-    public function getLinkedQontoIds(?string $qonto_id = null): array
+    public function getLinkedQontoIds(?string $qonto_id = null): array|false
     {
         if (!$this->isAccountAllowed()) {
-            return [];
+            return false;
         }
 
         $sql = "SELECT ef.qonto_id, ef.fk_object ";
@@ -333,18 +333,20 @@ class QontoRepository
         }
 
         $resql = $this->db->query($sql);
-        $results = [];
-        
-        if ($resql) {
-            while ($obj = $this->db->fetch_object($resql)) {
-                if (!isset($results[$obj->qonto_id])) {
-                    $results[$obj->qonto_id] = $obj->fk_object;
-                } else {
-                    $results[$obj->qonto_id] = -1; 
-                }
-            }
-            $this->db->free($resql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ": Unable to read the linked Qonto transactions", LOG_ERR);
+            return false;
         }
+
+        $results = [];
+        while ($obj = $this->db->fetch_object($resql)) {
+            if (!isset($results[$obj->qonto_id])) {
+                $results[$obj->qonto_id] = $obj->fk_object;
+            } else {
+                $results[$obj->qonto_id] = -1; 
+            }
+        }
+        $this->db->free($resql);
         
         return $results;
     }

@@ -50,7 +50,11 @@ class QontoMatching
 		if ($force_reload || !isset($this->links_cache[$this->account->id])) {
 			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
             $qontoRepo = new QontoRepository($this->db, $this->account);
-			$this->links_cache[$this->account->id] = $qontoRepo->getLinkedQontoIds();
+			$links = $qontoRepo->getLinkedQontoIds();
+			if ($links === false) {
+				return -1;
+			}
+			$this->links_cache[$this->account->id] = $links;
 		}
 
 		return 1;
@@ -61,22 +65,24 @@ class QontoMatching
 	 *
 	 * @param string $qonto_id Qonto transaction ID
 	 * @param bool $cache Set to false to force a real-time database query
-	 * @return int linked_rowid if linked, 0 if not linked, -1 if error (ex. too many links)
+	 * @return int linked_rowid if linked, 0 if not linked, -1 if linked to several bank lines, -2 on error
 	 */
 	public function isLinked(string $qonto_id, bool $cache = true)
 	{
 		if (empty($qonto_id)) {
 			dol_syslog(__METHOD__ . ": Error on input parameters", LOG_ERR);
-			return -1;
+			return -2;
 		}
 
 		if (!$this->isAccountAllowed()) {
-			return -1;
+			return -2;
 		}
 		
 		// CACHE Mode: Used for batch processing and listing to avoid N+1 query overhead
 		if ($cache) {
-			$this->loadLinksCache();
+			if ($this->loadLinksCache() < 0) {
+				return -2;
+			}
 			return isset($this->links_cache[$this->account->id][$qonto_id]) ? $this->links_cache[$this->account->id][$qonto_id] : 0;
 		
 		// REALTIME Mode: Used during insert/update to strictly avoid race conditions
@@ -84,6 +90,9 @@ class QontoMatching
 			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
             $qontoRepo = new QontoRepository($this->db, $this->account);
 			$result = $qontoRepo->getLinkedQontoIds($qonto_id);
+			if ($result === false) {
+				return -2;
+			}
 			return isset($result[$qonto_id]) ? $result[$qonto_id] : 0;
 		}
 	}
@@ -92,9 +101,10 @@ class QontoMatching
 	 * Match Qonto transactions with their Dolibarr counterparts (link status, bank lines, unpaid documents)
 	 *
 	 * @param array $transactions Qonto transactions array
-	 * @return array Array transactions with trx status and linked_rowid or trx_status = "ErrorTooManyTrx" or trx_status = "unlinked" with trx array
+	 * @return array|false Array transactions with trx status and linked_rowid or trx_status = "ErrorTooManyTrx" or trx_status = "unlinked" with trx array,
+	 *                     false if the existing links cannot be read
 	 */
-	public function matchTransactions(array $transactions): array
+	public function matchTransactions(array $transactions): array|false
 	{
 		global $conf;
 
@@ -128,7 +138,9 @@ class QontoMatching
 		$tolerance_days = getDolGlobalInt('QONTOSYNC_TOLERANCE_DAYS', 7);
 		
 		// 1. Pre-load the links cache for the whole account
-		$this->loadLinksCache();
+		if ($this->loadLinksCache() < 0) {
+			return false;
+		}
 
 		foreach($transactions as $t) {
 			$qonto_id = QontoTransaction::id($t);
