@@ -48,7 +48,6 @@ class QontoUpdater
 	 * - class:          document class and its file (relative to DOL_DOCUMENT_ROOT), see fetchPayableDoc()
 	 * - paid_field:     document property set to 1 once the document is paid
 	 * - payable_status: name of the class constant of the only status in which the document can be paid (optional)
-	 * - credit_field:   document property, negative for a credit, which is then paid with a negative amount (optional)
 	 * - payment_class:  payment class and its file (relative to DOL_DOCUMENT_ROOT), see newPayment()
 	 * - payment_table:  payment table, and for multi-document payments the table linking it to the documents
 	 *                   (payment_link_table) with its payment and document foreign keys (payment_link_fk_payment, payment_link_fk_doc)
@@ -79,7 +78,6 @@ class QontoUpdater
 		'vat' => array(
 			'module' => 'tax', 'table' => 'tva', 'element' => 'tva', 'sign' => -1, 'single' => true,
 			'class' => 'Tva', 'class_file' => '/compta/tva/class/tva.class.php', 'paid_field' => 'paye',
-			'credit_field' => 'amount',
 			'payment_class' => 'PaymentVAT', 'payment_file' => '/compta/tva/class/paymentvat.class.php',
 			'payment_str' => 'payment_vat', 'bank_label' => '(VATPayment)', 'link_field' => 'chid',
 		),
@@ -791,7 +789,8 @@ class QontoUpdater
 
 		// Single-document types: the document to pay and its imputed amount
 		$doc_id = array_key_first($amounts_array);
-		$amount = abs((float) $amounts_array[$doc_id]);
+		$amount = (float) $amounts_array[$doc_id];
+		$doc = null;
 
 		switch ($type) {
 			case 'bank':
@@ -860,8 +859,8 @@ class QontoUpdater
 				$doc = $this->fetchPayableDoc($type, (int) $doc_id);
 				if ($doc === null) return $this->rollbackFail();
 
-				$credit_field = $doc_cfg['credit_field'] ?? null; // A credit (e.g. VAT credit) is paid with a negative amount
-				$valid_amounts = [$doc_id => ($credit_field !== null && $doc->{$credit_field} < 0 ? -$amount : $amount)];
+				// The sign is kept: money received (a VAT credit, a refund) is a negative payment
+				$valid_amounts = [$doc_id => $amount];
 				break;
 
 			default:
@@ -938,11 +937,14 @@ class QontoUpdater
 
 			if ($this->linkTransaction($bank_line, QontoTransaction::id($qonto_trx), qontosyncStatementRef($settled_at)) < 0) return $this->rollbackFail();
 
-			// Expense payment: Dolibarr doesn't close it automatically, so we do it manually.
-			if ($type === 'expense') {
-				if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
-				$expense_obj = new ExpenseReport($this->db);
-				if ($expense_obj->setPaid($first_doc_id, $user) < 0) return $this->rollbackFail();
+			// Expense report: Dolibarr doesn't close it automatically, so we do it once nothing is left to pay.
+			if ($doc instanceof ExpenseReport) {
+				$already_paid = $doc->getSumPayments();
+				// The integer -1 is an error: a negative total (refunds) comes as a string
+				if ($already_paid === -1) return $this->rollbackFail(__METHOD__ . ": Error reading the payments of the expense report.");
+
+				$remain = (float) price2num($doc->total_ttc - $already_paid, 'MT');
+				if ($remain <= 0 && $doc->setPaid($doc->id, $user) < 0) return $this->rollbackFail();
 			}
 		}
 
