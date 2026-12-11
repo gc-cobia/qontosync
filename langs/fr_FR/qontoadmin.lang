@@ -30,3 +30,26 @@ QontoStatementFormatTooltip=Définissez le nom des relevés (num_releve). Tout c
 QontoView=Paramètres d'affichage
 QontoReferenceBadgeColor=Couleur du badge de référence
 QontoDarkThemeMode=Mode sombre
+
+# Bank accounts (admin/accounts.php)
+QontoBankAccounts=Comptes bancaires
+QontoBankAccountsHelp=Chaque compte bancaire Qonto est lié au compte bancaire Dolibarr qui a le même IBAN. Seuls les comptes liés sont proposés sur les pages de rapprochement et des relevés. À la première visite, les comptes sont liés automatiquement d'après l'IBAN. Le bouton Synchroniser avec Qonto lie à nouveau les comptes d'après l'IBAN, puis propose de créer les comptes bancaires Dolibarr qui manquent encore et de mettre à jour les comptes liés depuis Qonto (IBAN, BIC, devise, statut). Il enregistre aussi le RIB Qonto de chaque compte lié dans ses fichiers joints.
+QontoAccountsLoading=Chargement des comptes bancaires Qonto...
+QontoDolibarrAccount=Compte bancaire Dolibarr
+QontoUnlinkAccount=Délier
+QontoAccountsAutoLinked=%s compte(s) bancaire(s) lié(s) automatiquement d'après l'IBAN.
+QontoAccountExtrafieldMissing=Le champ qui enregistre la liaison avec Qonto est absent : désactivez puis réactivez le module QontoSync dans Accueil > Configuration > Modules/Applications.
+QontoNoQontoAccount=L'organisation Qonto n'a aucun compte bancaire.
+QontoNoAccountLinkedByIban=Aucun compte bancaire lié d'après l'IBAN
+QontoOrphanLinks=Comptes bancaires Dolibarr liés à un compte Qonto que l'organisation ne renvoie plus
+QontoSyncAccounts=Synchroniser avec Qonto
+QontoCreateMissingTitle=Créer les comptes bancaires manquants
+QontoCreateMissingQuestion=Ces comptes Qonto n'ont pas de compte bancaire Dolibarr. Si le compte existe déjà dans Dolibarr, ne le cochez pas : corrigez son IBAN, puis synchronisez à nouveau. Ceux qui sont cochés sont créés avec un solde initial de 0 au %s, et liés à leur compte Qonto. Un compte Qonto clôturé donne un compte bancaire clôturé.
+QontoAccountsCreated=%s compte(s) bancaire(s) créé(s) et lié(s) à Qonto.
+QontoAccountCreateFailed=Compte bancaire de %s non créé : %s
+QontoAccountsUpToDate=Tous les comptes Qonto sont liés à un compte bancaire Dolibarr, et ils sont à jour.
+QontoAccountsUpdated=%s compte(s) bancaire(s) mis à jour depuis Qonto.
+QontoAccountUpdateFailed=Compte bancaire %s non mis à jour : %s
+QontoIbanCertificateProgress=Enregistrement des RIB Qonto : %s/%s...
+QontoIbanCertificatesSaved=%s RIB Qonto enregistré(s) dans les fichiers joints des comptes bancaires.
+QontoIbanCertificateFailed=RIB du compte bancaire %s non enregistré : %s

@@ -30,3 +30,26 @@ QontoStatementFormatTooltip=Define the name of the bank statements (num_releve).
 QontoView=Display settings
 QontoReferenceBadgeColor=Reference badge color
 QontoDarkThemeMode=Dark mode
+
+# Bank accounts (admin/accounts.php)
+QontoBankAccounts=Bank accounts
+QontoBankAccountsHelp=Each Qonto bank account is linked to the Dolibarr bank account that has the same IBAN. Only linked bank accounts are offered on the reconciliation and statements pages. On the first visit, the accounts are linked automatically by IBAN. The Synchronize with Qonto button links the accounts by IBAN again, then offers to create the Dolibarr bank accounts that are still missing and to update the linked ones from Qonto (IBAN, BIC, currency, status). It also stores the Qonto IBAN certificate of each linked account in its linked files.
+QontoAccountsLoading=Loading the Qonto bank accounts...
+QontoDolibarrAccount=Dolibarr bank account
+QontoUnlinkAccount=Unlink
+QontoAccountsAutoLinked=%s bank account(s) linked automatically by IBAN.
+QontoAccountExtrafieldMissing=The field holding the link to Qonto is missing: disable then enable the QontoSync module in Home > Setup > Modules/Applications.
+QontoNoQontoAccount=The Qonto organization has no bank account.
+QontoNoAccountLinkedByIban=No bank account linked by IBAN
+QontoOrphanLinks=Dolibarr bank accounts linked to a Qonto account that the organization no longer returns
+QontoSyncAccounts=Synchronize with Qonto
+QontoCreateMissingTitle=Create the missing bank accounts
+QontoCreateMissingQuestion=These Qonto accounts have no Dolibarr bank account. If the account already exists in Dolibarr, do not check it: correct its IBAN, then synchronize again. The checked ones are created with an initial balance of 0 on %s, and linked to their Qonto account. A closed Qonto account gives a closed bank account.
+QontoAccountsCreated=%s bank account(s) created and linked to Qonto.
+QontoAccountCreateFailed=Bank account of %s not created: %s
+QontoAccountsUpToDate=Every Qonto account is linked to a Dolibarr bank account, and they are up to date.
+QontoAccountsUpdated=%s bank account(s) updated from Qonto.
+QontoAccountUpdateFailed=Bank account %s not updated: %s
+QontoIbanCertificateProgress=Storing the Qonto IBAN certificates: %s/%s...
+QontoIbanCertificatesSaved=%s Qonto IBAN certificate(s) stored in the linked files of the bank accounts.
+QontoIbanCertificateFailed=IBAN certificate of bank account %s not stored: %s

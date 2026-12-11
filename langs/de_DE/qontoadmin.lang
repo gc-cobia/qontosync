@@ -30,3 +30,26 @@ QontoStatementFormatTooltip=Legen Sie den Namen der Bankauszüge (num_releve) fe
 QontoView=Anzeigeeinstellungen
 QontoReferenceBadgeColor=Farbe des Referenz-Badges
 QontoDarkThemeMode=Dunkelmodus
+
+# Bank accounts (admin/accounts.php)
+QontoBankAccounts=Bankkonten
+QontoBankAccountsHelp=Jedes Qonto-Bankkonto wird mit dem Dolibarr-Bankkonto verknüpft, das dieselbe IBAN hat. Nur verknüpfte Konten werden auf den Seiten Abgleich und Kontoauszüge angeboten. Beim ersten Aufruf werden die Konten automatisch anhand der IBAN verknüpft. Die Schaltfläche Mit Qonto synchronisieren verknüpft die Konten erneut anhand der IBAN und bietet dann an, die noch fehlenden Dolibarr-Bankkonten anzulegen und die verknüpften aus Qonto zu aktualisieren (IBAN, BIC, Währung, Status). Außerdem speichert sie die Qonto-IBAN-Bestätigung jedes verknüpften Kontos in seinen verknüpften Dateien.
+QontoAccountsLoading=Qonto-Bankkonten werden geladen...
+QontoDolibarrAccount=Dolibarr-Bankkonto
+QontoUnlinkAccount=Verknüpfung lösen
+QontoAccountsAutoLinked=%s Bankkonto/-konten automatisch anhand der IBAN verknüpft.
+QontoAccountExtrafieldMissing=Das Feld für die Verknüpfung mit Qonto fehlt: Deaktivieren und aktivieren Sie das Modul QontoSync unter Start > Einstellungen > Module/Anwendungen erneut.
+QontoNoQontoAccount=Die Qonto-Organisation hat kein Bankkonto.
+QontoNoAccountLinkedByIban=Kein Bankkonto anhand der IBAN verknüpft
+QontoOrphanLinks=Dolibarr-Bankkonten, die mit einem Qonto-Konto verknüpft sind, das die Organisation nicht mehr zurückgibt
+QontoSyncAccounts=Mit Qonto synchronisieren
+QontoCreateMissingTitle=Fehlende Bankkonten anlegen
+QontoCreateMissingQuestion=Diese Qonto-Konten haben kein Dolibarr-Bankkonto. Wenn das Konto in Dolibarr bereits existiert, markieren Sie es nicht: Korrigieren Sie seine IBAN und synchronisieren Sie erneut. Die markierten werden mit einem Anfangssaldo von 0 zum %s angelegt und mit ihrem Qonto-Konto verknüpft. Ein geschlossenes Qonto-Konto ergibt ein geschlossenes Bankkonto.
+QontoAccountsCreated=%s Bankkonto/-konten angelegt und mit Qonto verknüpft.
+QontoAccountCreateFailed=Bankkonto von %s nicht angelegt: %s
+QontoAccountsUpToDate=Alle Qonto-Konten sind mit einem Dolibarr-Bankkonto verknüpft und auf dem neuesten Stand.
+QontoAccountsUpdated=%s Bankkonto/-konten aus Qonto aktualisiert.
+QontoAccountUpdateFailed=Bankkonto %s nicht aktualisiert: %s
+QontoIbanCertificateProgress=Qonto-IBAN-Bestätigungen werden gespeichert: %s/%s...
+QontoIbanCertificatesSaved=%s Qonto-IBAN-Bestätigung(en) in den verknüpften Dateien der Bankkonten gespeichert.
+QontoIbanCertificateFailed=IBAN-Bestätigung des Bankkontos %s nicht gespeichert: %s

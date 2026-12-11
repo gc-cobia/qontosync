@@ -553,4 +553,85 @@ class QontoRepository
 
         return $balances;
     }
+
+    /**
+     * Retrieve the bank accounts of the allowed entities with the ID of the Qonto bank account they are linked to.
+     *
+     * @return array<int,object>|false Objects (rowid, ref, label, iban, bic, status, currency_code, qonto_account_id) keyed
+     *                                 by bank account ID, ordered by label; false on SQL error (the extrafield
+     *                                 qonto_account_id is missing until the module is enabled again)
+     * @phpstan-impure Reads the database: two calls can give different results
+     */
+    public function getBankAccountsWithQontoLink()
+    {
+        $sql = "SELECT ba.rowid, ba.ref, ba.label, ba.iban_prefix as iban, ba.bic, ba.clos as status, ba.currency_code, ef.qonto_account_id";
+        $sql .= " FROM " . $this->db->prefix() . "bank_account as ba";
+        $sql .= " LEFT JOIN " . $this->db->prefix() . "bank_account_extrafields as ef ON ef.fk_object = ba.rowid";
+        $sql .= " WHERE ba.entity IN (" . getEntity('bank_account') . ")";
+        $sql .= " ORDER BY ba.label";
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ": Unable to read the bank accounts", LOG_ERR);
+            return false;
+        }
+
+        $accounts = array();
+        while ($obj = $this->db->fetch_object($resql)) {
+            $obj->qonto_account_id = (string) $obj->qonto_account_id;
+            $accounts[(int) $obj->rowid] = $obj;
+        }
+        $this->db->free($resql);
+
+        return $accounts;
+    }
+
+    /**
+     * Retrieve the IDs of the bank accounts of the allowed entities that are linked to a Qonto bank account.
+     *
+     * @return int[]|false Bank account IDs, false on SQL error
+     */
+    public function getLinkedBankAccountIds()
+    {
+        $sql = "SELECT ba.rowid";
+        $sql .= " FROM " . $this->db->prefix() . "bank_account as ba";
+        $sql .= " INNER JOIN " . $this->db->prefix() . "bank_account_extrafields as ef ON ef.fk_object = ba.rowid";
+        $sql .= " WHERE ba.entity IN (" . getEntity('bank_account') . ")";
+        $sql .= " AND ef.qonto_account_id IS NOT NULL AND ef.qonto_account_id <> ''";
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ": Unable to read the linked bank accounts", LOG_ERR);
+            return false;
+        }
+
+        $ids = array();
+        while ($obj = $this->db->fetch_object($resql)) {
+            $ids[] = (int) $obj->rowid;
+        }
+        $this->db->free($resql);
+
+        return $ids;
+    }
+
+    /**
+     * Clear the link between a Dolibarr bank account and its Qonto bank account (extrafield qonto_account_id set to NULL).
+     * The caller must have checked that the bank account belongs to an allowed entity.
+     *
+     * @param  int  $accountId Dolibarr bank account ID
+     * @return bool            True on success (also when the bank account had no link), false on SQL error
+     */
+    public function clearQontoAccountLink(int $accountId): bool
+    {
+        $sql = "UPDATE " . $this->db->prefix() . "bank_account_extrafields";
+        $sql .= " SET qonto_account_id = NULL";
+        $sql .= " WHERE fk_object = " . (int) $accountId;
+
+        if (!$this->db->query($sql)) {
+            dol_syslog(__METHOD__ . ": Unable to clear the Qonto link of bank account " . (int) $accountId, LOG_ERR);
+            return false;
+        }
+
+        return true;
+    }
 }
