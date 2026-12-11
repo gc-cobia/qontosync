@@ -109,6 +109,18 @@ window.QontoSync = window.QontoSync || {};
         }
     };
 
+    // Notification of a plain text or of an error code: escaped, as jnotify shows HTML
+    QontoSync.notifyText = function (text, type) {
+        QontoSync.showNotification(QontoSync.escapeHtml(text), type);
+    };
+
+    // Notifications of the messages of a controller: [{type: 'mesgs', 'warnings' or 'errors', text: plain text}]
+    QontoSync.showMessages = function (messages) {
+        (messages || []).forEach(function (message) {
+            QontoSync.notifyText(message.text, message.type);
+        });
+    };
+
     // Show the Template Spinner / Loader with its message in target, replacing its content.
     // compact: smaller icon and padding, for a loader inside a form (see .qonto-loading-compact in qontosync.css)
     QontoSync.displaySpinner = function (target, message, compact = false) {
