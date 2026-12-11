@@ -14,7 +14,6 @@ if (! $res && preg_match('/\/custom\//', $_SERVER["PHP_SELF"])) $res = @include 
 
 if (!function_exists('dolibarr_set_const')) require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
 if (!function_exists('qontosyncAdminPrepareHead')) dol_include_once('/qontosync/lib/qontosync.lib.php');
-if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
 
 $langs->loadLangs(array("admin", "qontosync@qontosync", "qontoadmin@qontosync"));
 
@@ -26,11 +25,9 @@ if (!$user->admin) {
 $action = GETPOST('action', 'aZ');
 
 if (GETPOST('save', 'alpha')) { $action = 'update'; }
-if (GETPOST('test', 'alpha')) { $action = 'test'; }
 
 $apikey = GETPOST('QONTOSYNC_API_KEY', 'none');
 $slug = GETPOST('QONTOSYNC_SLUG', 'alphanohtml');
-$sandbox = getDolGlobalInt('QONTOSYNC_SANDBOX');
 $sandbox_token = GETPOST('QONTOSYNC_SANDBOX_TOKEN', 'none');
 
 // Update constants
@@ -58,39 +55,18 @@ if ($action == 'update') {
 	}
 }
 
-// Test API key
-if ($action == 'test') {
-	// Check CSRF token
-	if (GETPOST('token', 'alpha') !== currentToken()) {
-		setEventMessages($langs->trans("InvalidToken"), null, 'errors');
-		$action = '';
-	} else {
-		// If a secret field was left empty, fall back to the stored value (already decrypted by Dolibarr on load)
-		if ($apikey === '') {
-			$apikey = getDolGlobalString('QONTOSYNC_API_KEY');
-		}
-		if ($sandbox_token === '') {
-			$sandbox_token = getDolGlobalString('QONTOSYNC_SANDBOX_TOKEN');
-		}
-
-		if (empty($apikey) || empty($slug)) {
-			setEventMessages($langs->trans("NoParameters"), null, 'warnings');
-		} else {
-			$api = new QontoApi($apikey, $slug, $sandbox, $sandbox_token);
-			if ($api->testConnection() === false) {
-				setEventMessages($langs->trans("ConnectionError"), null, 'errors');
-			} else {
-				setEventMessages($langs->trans("Connected"), null, 'mesgs');
-			}
-		}
-	}
-}
-
 $apikey_placeholder = (getDolGlobalString('QONTOSYNC_API_KEY') !== '') ? '****************' : '';
 $sandbox_token_placeholder = (getDolGlobalString('QONTOSYNC_SANDBOX_TOKEN') !== '') ? '****************' : '';
 
 $page_name = "QontoSyncSetup";
-llxHeader('', $langs->trans("QontoSyncSetup"));
+
+// Load javascript files
+$arrayofjs = qontosyncVersionedAssets(array(
+	'/qontosync/js/core.js',
+	'/qontosync/js/admin/setup.js'
+));
+
+llxHeader('', $langs->trans("QontoSyncSetup"), '', '', 0, 0, $arrayofjs);
 
 $linkback = '<a href="'.DOL_URL_ROOT.'/admin/modules.php?restore_lastsearch_values=1">'.$langs->trans("BackToModuleList").'</a>';
 print load_fiche_titre($langs->trans("QontoSyncSetup"), $linkback, 'title_setup');
@@ -143,10 +119,13 @@ print '</table>';
 
 print '<div class="center"><br>';
 print '<input type="submit" name="save" class="button" value="'.$langs->trans("Save").'">&nbsp;&nbsp;';
-print '<input type="submit" name="test" class="button" value="'.$langs->trans("Test").'">';
+print '<input type="button" class="button" id="btn_test_connection" value="'.$langs->trans("Test").'">';
 print '</div>';
 
 print '</form>';
+
+// Connection test, by AJAX (js/admin/setup.js, ajax/admin.ctrl.php)
+include dol_buildpath('/qontosync/tpl/setup.tpl.php');
 
 print dol_get_fiche_end();
 
