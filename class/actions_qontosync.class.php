@@ -14,8 +14,9 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 /**
  * Class ActionsQontosync
  *
- * Hooks of the QontoSync module. The only one declares Qonto as a PDP / Access Point provider
- * of the community module EInvoicing (hook context 'einvoicingproviders').
+ * Hooks of the QontoSync module: declare Qonto as a PDP / Access Point provider of the community module EInvoicing
+ * (hook context 'einvoicingproviders'), and show the linked Qonto bank account on the bank account card
+ * (hook context 'bankcard').
  */
 class ActionsQontosync
 {
@@ -88,6 +89,69 @@ class ActionsQontosync
 				'test_account_admin_url' => null,
 			],
 		];
+
+		return 0;
+	}
+
+	/**
+	 * Bank account card (context 'bankcard'): button "Update from Qonto" for a bank account linked to Qonto, shown to
+	 * the users allowed to set up bank accounts. Its actions are the ones of ajax/bankaccount.ctrl.php.
+	 *
+	 * @param  array       $parameters  Hook parameters
+	 * @param  object|null $object      Bank account of the card (Account)
+	 * @param  string      $action      Current action
+	 * @param  HookManager $hookmanager Hook manager
+	 * @return int                      0 to keep the buttons of the card
+	 */
+	public function addMoreActionsButtons($parameters, &$object, &$action, $hookmanager)
+	{
+		global $langs, $user;
+
+		$this->resprints = '';
+		if (!($object instanceof Account) || (int) $object->id <= 0
+			|| !$user->hasRight('banque', 'configurer') || (string) ($object->array_options['options_qonto_account_id'] ?? '') === '') {
+			return 0;
+		}
+
+		if (!function_exists('qontosyncVersionedAssets')) dol_include_once('/qontosync/lib/qontosync.lib.php');
+		$langs->load('qontosync@qontosync');
+		// card.php prints nothing of ->resPrint for this hook: the button is printed directly, as Dolibarr's own hooks do
+		include dol_buildpath('/qontosync/tpl/bankaccount_card.tpl.php');
+
+		return 0;
+	}
+
+	/**
+	 * Bank account card (context 'bankcard'): add the "QontoSync" row to the table of the card, in view mode, for a
+	 * bank account linked to Qonto. The row is read-only: a badge, with the ID of the linked Qonto bank account as
+	 * tooltip, read from the extrafield qonto_account_id (no API call). The link is chosen in the setup of the module.
+	 *
+	 * @param  array       $parameters  Hook parameters
+	 * @param  object|null $object      Bank account of the card (Account)
+	 * @param  string      $action      Current action
+	 * @param  HookManager $hookmanager Hook manager
+	 * @return int                      0 to let the extrafields be shown
+	 */
+	public function formObjectOptions($parameters, &$object, &$action, $hookmanager)
+	{
+		global $langs;
+
+		$this->resprints = '';
+		// The hook also runs in the create and edit forms of the card: the row is only shown in view mode
+		if (in_array($action, array('create', 'add', 'edit', 'update'), true)
+			|| !($object instanceof Account) || (int) $object->id <= 0) {
+			return 0;
+		}
+		$current = (string) ($object->array_options['options_qonto_account_id'] ?? '');
+		if ($current === '') {
+			return 0;
+		}
+
+		$langs->load('qontosync@qontosync');
+		$label = $langs->trans('QontoAccountName');
+		$badge = dolGetBadge($label, dol_escape_htmltag($label), 'status4', '', '', array('attr' => array('class' => 'classfortooltip', 'title' => $current)));
+		// Row titled with the name of the module, the badge says what the bank account is
+		$this->resprints = '<tr><td>' . dol_escape_htmltag($langs->trans('QontoSync')) . '</td><td>' . $badge . '</td></tr>';
 
 		return 0;
 	}

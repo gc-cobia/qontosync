@@ -71,7 +71,7 @@ class modQontosync extends DolibarrModules
 			'theme' => 0,
 			'css' => array(),
 			'js' => array(),
-			'hooks' => array('einvoicingproviders'),
+			'hooks' => array('einvoicingproviders', 'bankcard'),
 			'moduleforexternal' => 0,
 			'websitetemplates' => 0,
 			'captcha' => 0
