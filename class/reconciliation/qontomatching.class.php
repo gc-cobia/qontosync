@@ -171,8 +171,8 @@ class QontoMatching
                     $unlinked_bank_lines = $qontoRepo->getUnlinkedBankLines();
                     $unpaid_docs = $qontoRepo->getUnpaidDocuments('all');
                   
-                    $unpaid_c_invoices = $unpaid_docs['c_invoices'];
-                    $unpaid_s_invoices = $unpaid_docs['s_invoices'];
+                    $unpaid_c_invoices = $unpaid_docs['cinv'];
+                    $unpaid_s_invoices = $unpaid_docs['sinv'];
                     $unpaid_vat        = $unpaid_docs['vat'];
                     $unpaid_social     = $unpaid_docs['social'];
                     $unpaid_salary     = $unpaid_docs['salary'];  

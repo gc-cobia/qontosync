@@ -601,8 +601,8 @@ class ReconciliationController
             if (!class_exists('CommonInvoice')) require_once DOL_DOCUMENT_ROOT.'/core/class/commoninvoice.class.php';
 
             // Customer Invoices
-            if (!empty($filtered_documents['c_invoices'])) {
-                foreach ($filtered_documents['c_invoices'] as $d) {
+            if (!empty($filtered_documents['cinv'])) {
+                foreach ($filtered_documents['cinv'] as $d) {
                     $remain_for_js = (float) $d->amount;
                     $amt_display = price($d->amount) . ' ' . $conf->currency;
 
@@ -632,8 +632,8 @@ class ReconciliationController
             }
 
             // Supplier Invoices
-            if (!empty($filtered_documents['s_invoices'])) {
-                foreach ($filtered_documents['s_invoices'] as $d) {
+            if (!empty($filtered_documents['sinv'])) {
+                foreach ($filtered_documents['sinv'] as $d) {
                     $remain_for_js = (float) $d->amount;
                     $amt_display = price($d->amount) . ' ' . $conf->currency;
 

@@ -29,6 +29,92 @@ class QontoRepository
     /** @var DoliDB */
     private $db;
 
+	/**
+	 * Document types read by getUnpaidDocuments() and getLinkedDetails()
+	 *
+	 * - module:        Dolibarr module required (isModEnabled()), see getUnpaidDocuments()
+	 * - table:         document table
+	 * - element:       element passed to getEntity()
+	 * - class:         document class and its file (relative to DOL_DOCUMENT_ROOT), used to build the link
+	 * - label_field:   column holding the label of the document
+	 * - escape_label:  true if getNomUrl() prints the label without escaping it
+	 * - amount_field:  column holding the total amount of the document
+	 * - date_field:    column holding the date of the document, compared to QONTOSYNC_MAX_MONTHS
+	 * - default_label: translation key of the label of a document whose label is empty (optional), in both methods
+	 * - label_method:  method building the label of the unpaid documents from their row (optional)
+	 * - unpaid_filter: SQL condition on the document (alias d) selecting the documents not paid yet
+	 * - invoice:       true for invoices: remain to pay read with getRemainToPay(), multicurrency, third party and invoice type
+	 * - sum_method:    method of the document class returning the total of its payments (documents other than invoices)
+	 * - fields:        other columns of the document read by getUnpaidDocuments() and not returned
+	 * - extra_fields:  other columns of the document returned as is by getUnpaidDocuments() and getLinkedDetails()
+	 * - join:          table joined to the document (alias j) by the document column fk, with its columns read (column => alias)
+	 * - payment_str:   type of the bank line URL (bank_url.type) pointing to a payment of this document type
+	 * - payment_link_table:      table holding the amount paid on each document, with its payment and document foreign keys
+	 *                            (payment_link_fk_payment, payment_link_fk_doc; rowid when it is the payment table itself)
+	 */
+	private const DOC_TYPES = array(
+		'cinv' => array(
+			'module' => 'facture', 'table' => 'facture', 'element' => 'facture',
+			'class' => 'Facture', 'class_file' => '/compta/facture/class/facture.class.php',
+			'label_field' => 'ref', 'escape_label' => false, 'amount_field' => 'total_ttc', 'date_field' => 'datef',
+			'unpaid_filter' => 'd.fk_statut = 1 AND d.paye = 0', 'invoice' => true,
+			'fields' => array('type'), 'extra_fields' => array(),
+			'join' => array('table' => 'societe', 'fk' => 'fk_soc', 'fields' => array('nom' => 'thirdparty_name')),
+			'payment_str' => 'payment',
+			'payment_link_table' => 'paiement_facture', 'payment_link_fk_payment' => 'fk_paiement', 'payment_link_fk_doc' => 'fk_facture',
+		),
+		'sinv' => array(
+			'module' => 'fournisseur', 'table' => 'facture_fourn', 'element' => 'facture_fourn',
+			'class' => 'FactureFournisseur', 'class_file' => '/fourn/class/fournisseur.facture.class.php',
+			'label_field' => 'ref', 'escape_label' => false, 'amount_field' => 'total_ttc', 'date_field' => 'datef',
+			'unpaid_filter' => 'd.fk_statut = 1 AND d.paye = 0', 'invoice' => true,
+			'fields' => array('type'), 'extra_fields' => array('ref_supplier'),
+			'join' => array('table' => 'societe', 'fk' => 'fk_soc', 'fields' => array('nom' => 'thirdparty_name')),
+			'payment_str' => 'payment_supplier',
+			'payment_link_table' => 'paiementfourn_facturefourn', 'payment_link_fk_payment' => 'fk_paiementfourn', 'payment_link_fk_doc' => 'fk_facturefourn',
+		),
+		'vat' => array(
+			'module' => 'tax', 'table' => 'tva', 'element' => 'tva',
+			'class' => 'Tva', 'class_file' => '/compta/tva/class/tva.class.php',
+			'label_field' => 'label', 'escape_label' => true, 'amount_field' => 'amount', 'date_field' => 'datev',
+			'default_label' => 'VAT',
+			'unpaid_filter' => 'd.paye = 0', 'invoice' => false, 'sum_method' => 'getSommePaiement',
+			'fields' => array(), 'extra_fields' => array(),
+			'payment_str' => 'payment_vat',
+			'payment_link_table' => 'payment_vat', 'payment_link_fk_payment' => 'rowid', 'payment_link_fk_doc' => 'fk_tva',
+		),
+		'social' => array(
+			'module' => 'tax', 'table' => 'chargesociales', 'element' => 'tax',
+			'class' => 'ChargeSociales', 'class_file' => '/compta/sociales/class/chargesociales.class.php',
+			'label_field' => 'libelle', 'escape_label' => true, 'amount_field' => 'amount', 'date_field' => 'date_ech',
+			'default_label' => 'SocialContribution',
+			'unpaid_filter' => 'd.paye = 0', 'invoice' => false, 'sum_method' => 'getSommePaiement',
+			'fields' => array(), 'extra_fields' => array(),
+			'payment_str' => 'payment_sc',
+			'payment_link_table' => 'paiementcharge', 'payment_link_fk_payment' => 'rowid', 'payment_link_fk_doc' => 'fk_charge',
+		),
+		'salary' => array(
+			'module' => 'salaries', 'table' => 'salary', 'element' => 'salary',
+			'class' => 'Salary', 'class_file' => '/salaries/class/salary.class.php',
+			'label_field' => 'label', 'escape_label' => true, 'amount_field' => 'amount', 'date_field' => 'dateep',
+			'default_label' => 'Salary', 'label_method' => 'salaryLabel',
+			'unpaid_filter' => 'd.paye = 0', 'invoice' => false, 'sum_method' => 'getSommePaiement',
+			'fields' => array('datesp'), 'extra_fields' => array(),
+			'join' => array('table' => 'user', 'fk' => 'fk_user', 'fields' => array('lastname' => 'lastname', 'firstname' => 'firstname')),
+			'payment_str' => 'payment_salary',
+			'payment_link_table' => 'payment_salary', 'payment_link_fk_payment' => 'rowid', 'payment_link_fk_doc' => 'fk_salary',
+		),
+		'expense' => array(
+			'module' => 'expensereport', 'table' => 'expensereport', 'element' => 'expensereport',
+			'class' => 'ExpenseReport', 'class_file' => '/expensereport/class/expensereport.class.php',
+			'label_field' => 'ref', 'escape_label' => false, 'amount_field' => 'total_ttc', 'date_field' => 'date_debut',
+			'unpaid_filter' => 'd.fk_statut = 5', 'invoice' => false, 'sum_method' => 'getSumPayments',
+			'fields' => array(), 'extra_fields' => array(),
+			'payment_str' => 'payment_expensereport',
+			'payment_link_table' => 'payment_expensereport', 'payment_link_fk_payment' => 'rowid', 'payment_link_fk_doc' => 'fk_expensereport',
+		),
+	);
+
     /**
      * Constructor
      *
@@ -42,275 +128,152 @@ class QontoRepository
 
 	/**
 	 * Retrieve unpaid documents (Customers/Suppliers invoices/credit notes, VAT, social contributions, salaries, expense reports)
+	 * dated within the last QONTOSYNC_MAX_MONTHS months.
 	 * Array will not return the total amount but the remain amount to pay
 	 *
-	 * @param string $type Document type ('all', 'cinv', 'sinv', 'vat', 'social', 'salary', 'expense')
-	 * @return array Multidimensional array with unpaid documents, by type (keys 'c_invoices', 's_invoices', 'vat', 'social', 'salary', 'expense')
+	 * @param string $type Document type ('all' or a key of DOC_TYPES: 'cinv', 'sinv', 'vat', 'social', 'salary', 'expense')
+	 * @return array Multidimensional array with unpaid documents, by type (keys of DOC_TYPES)
 	 */
 	public function getUnpaidDocuments($type = 'all'): array
 	{
-        global $conf;
+		$documents = array_fill_keys(array_keys(self::DOC_TYPES), []);
 
-		$documents = [
-            'c_invoices' => [],
-            's_invoices' => [],
-            'vat'        => [],
-            'social'     => [],
-            'salary'     => [],
-            'expense'    => []
-        ];
-		
 		// Dynamic boundary recovery
 		$max_months = getDolGlobalInt('QONTOSYNC_MAX_MONTHS', 24);
 		if ($max_months <= 0) {
 		    $max_months = 24; // Safety value (fallback)
 		}
-		
+
 		// Calculating the deadline (-X months from today)
 		$date_limit = $this->db->idate(strtotime("-" . $max_months . " months"));
-		
-		// 1. Fetch unpaid customers invoices
-		if (isModEnabled('facture') && ($type === 'all' || $type === 'cinv')) {
-			$sql_c_inv = "SELECT f.rowid, f.ref, f.total_ttc, f.type, f.datef, s.nom as thirdparty_name ";
 
-            // If multicurrency is enabled
-            if (isModEnabled('multicurrency')) {
-                $sql_c_inv .= ", f.multicurrency_code, f.multicurrency_total_ttc ";
-            }
-
-			$sql_c_inv .= "FROM " . $this->db->prefix() . "facture as f ";
-			$sql_c_inv .= "LEFT JOIN " . $this->db->prefix() . "societe as s ON f.fk_soc = s.rowid ";
-			$sql_c_inv .= "WHERE f.entity IN (" . getEntity('facture') . ") AND f.fk_statut = 1 AND f.paye = 0 ";
-			$sql_c_inv .= "AND f.datef >= '" . $date_limit . "'";
-
-			$resql_c_inv = $this->db->query($sql_c_inv);
-			if ($resql_c_inv) {
-				if (!class_exists('Facture')) require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
-				$fact = new Facture($this->db);							
-				
-				while ($obj_c_inv = $this->db->fetch_object($resql_c_inv)) {
-
-					$fact->id = $obj_c_inv->rowid;
-					$fact->ref = $obj_c_inv->ref;
-					$fact->total_ttc = $obj_c_inv->total_ttc;
-					$fact->type = $obj_c_inv->type;
-					$fact->date = $this->db->jdate($obj_c_inv->datef);
-					
-					$remain = $fact->getRemainToPay();						
-					if ($remain != 0) {
-                        // If multicurrency is enabled
-                        $mc_code = (isModEnabled('multicurrency')) ? $obj_c_inv->multicurrency_code : '';
-                        if ($mc_code && $mc_code != $conf->currency) {
-                            $fact->multicurrency_total_ttc = $obj_c_inv->multicurrency_total_ttc;
-                            $mc_remain = (float) $fact->getRemainToPay(1);
-                        } else {
-                            $mc_remain = $remain;
-                        }
-
-						$documents['c_invoices'][] = (object) array(
-                            'rowid'         => $fact->id,
-                            'label'         => $fact->ref,
-                            'link'          => $fact->getNomUrl(notooltip: 1),
-                            'amount'        => $remain,
-                            'mc_amount'     => $mc_remain,
-                            'mc_code'       => $mc_code,
-                            'datev'         => $fact->date,
-                            'thirdparty'    => $obj_c_inv->thirdparty_name,
-                            'inv_type'      => (int) $obj_c_inv->type
-						);
-					}
-				}
-				$this->db->free($resql_c_inv);
+		foreach (self::DOC_TYPES as $doc_type => $cfg) {
+			if (($type === 'all' || $type === $doc_type) && isModEnabled($cfg['module'])) {
+				$documents[$doc_type] = $this->fetchUnpaidDocuments($cfg, $date_limit);
 			}
 		}
-
-		// 2. Fetch unpaid suppliers invoices
-		if (isModEnabled('fournisseur') && ($type === 'all' || $type === 'sinv')) {
-			$sql_s_inv = "SELECT f.rowid, f.ref, f.ref_supplier, f.total_ttc, f.type, f.datef, s.nom as thirdparty_name ";
-            
-            // If multicurrency is enabled
-            if (isModEnabled('multicurrency')) {
-                $sql_s_inv .= ", f.multicurrency_code, f.multicurrency_total_ttc ";
-            }
-
-			$sql_s_inv .= "FROM " . $this->db->prefix() . "facture_fourn as f ";
-			$sql_s_inv .= "LEFT JOIN " . $this->db->prefix() . "societe as s ON f.fk_soc = s.rowid ";
-			$sql_s_inv .= "WHERE f.entity IN (" . getEntity('facture_fourn') . ") AND f.fk_statut = 1 AND f.paye = 0 ";
-			$sql_s_inv .= "AND f.datef >= '" . $date_limit . "'";
-
-			$resql_s_inv = $this->db->query($sql_s_inv);
-			if ($resql_s_inv) {
-				if (!class_exists('FactureFournisseur')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
-				$fact_fourn = new FactureFournisseur($this->db);
-				
-				while ($obj_s_inv = $this->db->fetch_object($resql_s_inv)) {
-					$fact_fourn->id = $obj_s_inv->rowid;
-					$fact_fourn->ref = $obj_s_inv->ref;
-					$fact_fourn->total_ttc = $obj_s_inv->total_ttc;
-					$fact_fourn->type = $obj_s_inv->type;
-					$fact_fourn->date = $this->db->jdate($obj_s_inv->datef);
-					
-					$remain = $fact_fourn->getRemainToPay();
-					if ($remain != 0) {
-                        // If multicurrency is enabled
-                        $mc_code = (isModEnabled('multicurrency')) ? $obj_s_inv->multicurrency_code : '';
-                        if ($mc_code && $mc_code != $conf->currency) {
-                            $fact_fourn->multicurrency_total_ttc = $obj_s_inv->multicurrency_total_ttc;
-                            $mc_remain = (float) $fact_fourn->getRemainToPay(1);
-                        } else {
-                            $mc_remain = $remain;
-                        }
-
-						$documents['s_invoices'][] = (object) array(
-							'rowid'        => $fact_fourn->id,
-							'label'        => $fact_fourn->ref,
-							'link'         => $fact_fourn->getNomUrl(notooltip: 1),
-							'amount'       => $remain,
-                            'mc_amount'     => $mc_remain,
-                            'mc_code'       => $mc_code,
-							'datev'        => $fact_fourn->date,
-							'thirdparty'   => $obj_s_inv->thirdparty_name,
-							'ref_supplier' => $obj_s_inv->ref_supplier,
-							'inv_type'     => (int) $obj_s_inv->type
-						);
-					}
-				}
-				$this->db->free($resql_s_inv);
-			}
-		}
-
-		// 3. Fetch unpaid VAT declarations
-		if (isModEnabled('tax') && ($type === 'all' || $type === 'vat')) {
-			$sql_vat = "SELECT rowid, label, amount, datev FROM " . $this->db->prefix() . "tva WHERE entity IN (" . getEntity('tva') . ") AND paye = 0";
-
-			$resql_vat = $this->db->query($sql_vat);
-			if ($resql_vat) {
-				if (!class_exists('Tva')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/tva.class.php';
-				$vat = new Tva($this->db);
-
-				while ($obj_vat = $this->db->fetch_object($resql_vat)) {
-					$vat->id = (int) $obj_vat->rowid;
-					$remain = self::remainToPay((float) $obj_vat->amount, $vat->getSommePaiement());
-					if ($remain == 0) {
-						continue;
-					}
-					$vat_label = $obj_vat->label ? $obj_vat->label : 'VAT';
-					$vat->ref = dol_escape_htmltag($vat_label); // Text of the link, not escaped by getNomUrl()
-					$documents['vat'][] = (object) array(
-						'rowid'    => $obj_vat->rowid,
-						'label'    => $vat_label,
-						'link'     => $vat->getNomUrl(notooltip: 1),
-						'amount'   => $remain,
-						'datev'    => $this->db->jdate($obj_vat->datev),
-						'inv_type' => 0
-					);
-				}
-				$this->db->free($resql_vat);
-			}
-		}
-
-        // 4. Fetch unpaid Social/Tax Charges
-        if (isModEnabled('tax') && ($type === 'all' || $type === 'social')) {
-            $sql_soc = "SELECT rowid, libelle as label, amount, date_ech FROM " . $this->db->prefix() . "chargesociales WHERE entity IN (" . getEntity('tax') . ") AND paye = 0 AND date_ech >= '" . $date_limit . "'";
-            $resql_soc = $this->db->query($sql_soc);
-            if ($resql_soc) {
-                if (!class_exists('ChargeSociales')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/chargesociales.class.php';
-                $charge = new ChargeSociales($this->db);
-
-                while ($obj_soc = $this->db->fetch_object($resql_soc)) {
-                    $charge->id = (int) $obj_soc->rowid;
-                    $remain = self::remainToPay((float) $obj_soc->amount, $charge->getSommePaiement());
-                    if ($remain == 0) {
-                        continue;
-                    }
-                    $charge->ref = dol_escape_htmltag($obj_soc->label); // Text of the link, not escaped by getNomUrl()
-                    $documents['social'][] = (object) array(
-                        'rowid' => $obj_soc->rowid,
-                        'label' => $obj_soc->label,
-                        'link' => $charge->getNomUrl(notooltip: 1),
-                        'amount' => $remain,
-                        'datev' => $this->db->jdate($obj_soc->date_ech),
-                        'inv_type' => 0);
-                }
-                $this->db->free($resql_soc);
-            }
-        }
-
-        // 5. Fetch unpaid Salaries
-        if (isModEnabled('salaries') && ($type === 'all' || $type === 'salary')) {
-            // Get datesp (start) and dateep (end)
-            $sql_sal = "SELECT s.rowid, s.label, s.amount, s.datesp, s.dateep, u.lastname, u.firstname ";
-            $sql_sal .= "FROM " . $this->db->prefix() . "salary as s ";
-            $sql_sal .= "LEFT JOIN " . $this->db->prefix() . "user as u ON s.fk_user = u.rowid ";
-            $sql_sal .= "WHERE s.entity IN (" . getEntity('salary') . ") AND s.paye = 0 AND s.dateep >= '" . $date_limit . "'";
-            
-            $resql_sal = $this->db->query($sql_sal);
-            if ($resql_sal) {
-                if (!class_exists('Salary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/salary.class.php';
-                $salary = new Salary($this->db);
-
-                while ($obj_sal = $this->db->fetch_object($resql_sal)) {
-                    $salary->id = (int) $obj_sal->rowid;
-                    $remain = self::remainToPay((float) $obj_sal->amount, $salary->getSommePaiement());
-                    if ($remain == 0) {
-                        continue;
-                    }
-
-                    // date formatting
-                    $start = dol_print_date($this->db->jdate($obj_sal->datesp), 'day');
-                    $end = dol_print_date($this->db->jdate($obj_sal->dateep), 'day');
-                    
-                    $fallback_name = trim($obj_sal->firstname . ' ' . $obj_sal->lastname);
-                    
-                    // Base du libellé (celui saisi en base, ou "Salaire" par défaut)
-                    $base_label = !empty($obj_sal->label) ? $obj_sal->label : "Salaire";
-                    
-                    // Construction d'un libellé toujours clair : "Libellé - Prénom Nom (01/05/2026 - 31/05/2026)"
-                    $display_label = $base_label;
-                    if (!empty($fallback_name)) {
-                        $display_label .= " - " . $fallback_name;
-                    }
-                    $display_label .= " (" . $start . " - " . $end . ")";
-                    
-                    $salary->ref = dol_escape_htmltag($display_label); // Text of the link, not escaped by getNomUrl()
-                    $documents['salary'][] = (object) array(
-                        'rowid' => $obj_sal->rowid, 
-                        'label' => $display_label, 
-                        'link' => $salary->getNomUrl(notooltip: 1),
-                        'amount' => $remain, 
-                        'datev' => $this->db->jdate($obj_sal->dateep), 
-                        'inv_type' => 0
-                    );
-                }
-                $this->db->free($resql_sal);
-            }
-        }
-
-        // 6. Fetch unpaid Expense Reports
-        if (isModEnabled('expensereport') && ($type === 'all' || $type === 'expense')) {
-            $sql_exp = "SELECT rowid, ref as label, total_ttc as amount, date_debut ";
-            $sql_exp .= "FROM " . $this->db->prefix() . "expensereport ";
-            $sql_exp .= "WHERE entity IN (" . getEntity('expensereport') . ") AND fk_statut = 5 AND date_debut >= '" . $date_limit . "'";
-            
-            $resql_exp = $this->db->query($sql_exp);
-            if ($resql_exp) {
-                if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
-                $expense = new ExpenseReport($this->db);
-
-                while ($obj_exp = $this->db->fetch_object($resql_exp)) {
-                    $expense->id = (int) $obj_exp->rowid;
-                    $remain = self::remainToPay((float) $obj_exp->amount, $expense->getSumPayments());
-                    if ($remain == 0) {
-                        continue;
-                    }
-                    $expense->ref = $obj_exp->label;
-                    $documents['expense'][] = (object) array('rowid' => $obj_exp->rowid, 'label' => $obj_exp->label, 'link' => $expense->getNomUrl(notooltip: 1), 'amount' => $remain, 'datev' => $this->db->jdate($obj_exp->date_debut), 'inv_type' => 0);
-                }
-                $this->db->free($resql_exp);
-            }
-        }
 
 		return $documents;
+	}
+
+	/**
+	 * Retrieve the unpaid documents of one type dated on or after a date
+	 *
+	 * @param array  $cfg        Document type (value of DOC_TYPES)
+	 * @param string $date_limit Oldest date of the documents, as returned by $db->idate()
+	 * @return array             Unpaid documents (objects), see getUnpaidDocuments()
+	 */
+	private function fetchUnpaidDocuments(array $cfg, string $date_limit): array
+	{
+		global $conf, $langs;
+
+		$multicurrency = $cfg['invoice'] && isModEnabled('multicurrency');
+
+		$sql = "SELECT d.rowid, d." . $cfg['label_field'] . " as label, d." . $cfg['amount_field'] . " as amount, d." . $cfg['date_field'] . " as doc_date";
+		foreach (array_merge($cfg['fields'], $cfg['extra_fields']) as $field) {
+			$sql .= ", d." . $field;
+		}
+		if ($multicurrency) {
+			$sql .= ", d.multicurrency_code, d.multicurrency_total_ttc";
+		}
+		if (isset($cfg['join'])) {
+			foreach ($cfg['join']['fields'] as $field => $alias) {
+				$sql .= ", j." . $field . " as " . $alias;
+			}
+		}
+		$sql .= " FROM " . $this->db->prefix() . $cfg['table'] . " as d";
+		if (isset($cfg['join'])) {
+			$sql .= " LEFT JOIN " . $this->db->prefix() . $cfg['join']['table'] . " as j ON d." . $cfg['join']['fk'] . " = j.rowid";
+		}
+		$sql .= " WHERE d.entity IN (" . getEntity($cfg['element']) . ") AND " . $cfg['unpaid_filter'];
+		$sql .= " AND d." . $cfg['date_field'] . " >= '" . $date_limit . "'";
+
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			return [];
+		}
+
+		$class = $cfg['class'];
+		if (!class_exists($class)) require_once DOL_DOCUMENT_ROOT . $cfg['class_file'];
+		$doc = new $class($this->db);
+
+		$documents = [];
+		while ($obj = $this->db->fetch_object($resql)) {
+			$doc->id = (int) $obj->rowid;
+
+			if ($cfg['invoice']) {
+				$doc->total_ttc = $obj->amount;
+				$doc->type = $obj->type;
+				$remain = $doc->getRemainToPay();
+			} else {
+				$remain = self::remainToPay((float) $obj->amount, $doc->{$cfg['sum_method']}());
+			}
+			if ($remain == 0) {
+				continue;
+			}
+
+			$label = (string) $obj->label;
+			if (empty($label) && isset($cfg['default_label'])) {
+				$label = $langs->transnoentities($cfg['default_label']);
+			}
+			if (isset($cfg['label_method'])) {
+				$label = $this->{$cfg['label_method']}($label, $obj);
+			}
+			$doc->ref = $cfg['escape_label'] ? dol_escape_htmltag($label) : $label; // Text of the link, not escaped by getNomUrl()
+
+			$document = array(
+				'rowid'    => $obj->rowid,
+				'label'    => $label,
+				'link'     => $doc->getNomUrl(notooltip: 1),
+				'amount'   => $remain,
+				'datev'    => $this->db->jdate($obj->doc_date),
+				'inv_type' => 0
+			);
+
+			if ($cfg['invoice']) {
+				// If multicurrency is enabled
+				$mc_code = $multicurrency ? $obj->multicurrency_code : '';
+				if ($mc_code && $mc_code != $conf->currency) {
+					$doc->multicurrency_total_ttc = $obj->multicurrency_total_ttc;
+					$mc_remain = (float) $doc->getRemainToPay(1);
+				} else {
+					$mc_remain = $remain;
+				}
+
+				$document['mc_amount'] = $mc_remain;
+				$document['mc_code'] = $mc_code;
+				$document['thirdparty'] = $obj->thirdparty_name;
+				$document['inv_type'] = (int) $obj->type;
+			}
+			foreach ($cfg['extra_fields'] as $field) {
+				$document[$field] = $obj->$field;
+			}
+
+			$documents[] = (object) $document;
+		}
+		$this->db->free($resql);
+
+		return $documents;
+	}
+
+	/**
+	 * Label of an unpaid salary: "Label - Firstname Lastname (start - end)"
+	 *
+	 * @param string $label Label of the salary
+	 * @param object $obj   Salary row read by fetchUnpaidDocuments() (datesp, doc_date, firstname, lastname)
+	 * @return string       Label, not escaped
+	 */
+	private function salaryLabel(string $label, object $obj): string
+	{
+		$start = dol_print_date($this->db->jdate($obj->datesp), 'day');
+		$end = dol_print_date($this->db->jdate($obj->doc_date), 'day');
+		$name = trim($obj->firstname . ' ' . $obj->lastname);
+
+		if (!empty($name)) {
+			$label .= " - " . $name;
+		}
+
+		return $label . " (" . $start . " - " . $end . ")";
 	}
 
 	/**
@@ -425,113 +388,10 @@ class QontoRepository
         if ($res) {
             while ($obj = $this->db->fetch_object($res)) {
                 // Trace the payment back to the corresponding documents
-                if ($obj->type == 'payment') {
-                    $sql2 = "SELECT f.rowid, f.ref, pf.amount, 'cinv' as doc_type, pf.fk_paiement as payment_id 
-                             FROM " . $this->db->prefix() . "paiement_facture as pf 
-                             JOIN " . $this->db->prefix() . "facture as f ON pf.fk_facture = f.rowid 
-                             WHERE pf.fk_paiement = " . (int)$obj->url_id;
-                             
-                    $res2 = $this->db->query($sql2);
-                    if ($res2) {
-                        if (!class_exists('Facture')) require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
-                        $fact = new Facture($this->db);
-                        while ($doc = $this->db->fetch_object($res2)) {
-                            $fact->id = (int) $doc->rowid;
-                            $fact->ref = $doc->ref;
-                            $doc->link = $fact->getNomUrl(notooltip: 1);
-                            $details[] = clone $doc;
-                        }
-                        $this->db->free($res2);
-                    }
-                } elseif ($obj->type == 'payment_supplier') {
-                    $sql2 = "SELECT f.rowid, f.ref, f.ref_supplier, pf.amount, 'sinv' as doc_type, pf.fk_paiementfourn as payment_id 
-                             FROM " . $this->db->prefix() . "paiementfourn_facturefourn as pf 
-                             JOIN " . $this->db->prefix() . "facture_fourn as f ON pf.fk_facturefourn = f.rowid 
-                             WHERE pf.fk_paiementfourn = " . (int)$obj->url_id;
-                             
-                    $res2 = $this->db->query($sql2);
-                    if ($res2) {
-                        if (!class_exists('FactureFournisseur')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
-                        $fact_fourn = new FactureFournisseur($this->db);
-                        while ($doc = $this->db->fetch_object($res2)) {
-                            $fact_fourn->id = (int) $doc->rowid;
-                            $fact_fourn->ref = $doc->ref;
-                            $doc->link = $fact_fourn->getNomUrl(notooltip: 1);
-                            $details[] = clone $doc;
-                        }
-                        $this->db->free($res2);
-                    }
-                } elseif ($obj->type == 'payment_vat') {
-                    $sql2 = "SELECT t.rowid, t.label as ref, pv.amount, 'vat' as doc_type, pv.rowid as payment_id 
-                             FROM " . $this->db->prefix() . "payment_vat as pv 
-                             JOIN " . $this->db->prefix() . "tva as t ON pv.fk_tva = t.rowid 
-                             WHERE pv.rowid = " . (int)$obj->url_id;
-                             
-                    $res2 = $this->db->query($sql2);
-                    if ($res2) {
-                        if (!class_exists('Tva')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/tva.class.php';
-                        $vat = new Tva($this->db);
-                        while ($doc = $this->db->fetch_object($res2)) {
-                            $vat->id = (int) $doc->rowid;
-                            $vat->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()
-                            $doc->link = $vat->getNomUrl(notooltip: 1);
-                            $details[] = clone $doc;
-                        }
-                        $this->db->free($res2);
-                    }
-                } elseif ($obj->type == 'payment_sc') {
-                    $sql2 = "SELECT c.rowid, c.libelle as ref, pc.amount, 'social' as doc_type, pc.rowid as payment_id 
-                             FROM " . $this->db->prefix() . "paiementcharge as pc 
-                             JOIN " . $this->db->prefix() . "chargesociales as c ON pc.fk_charge = c.rowid 
-                             WHERE pc.rowid = " . (int)$obj->url_id;
-                             
-                    $res2 = $this->db->query($sql2);
-                    if ($res2) {
-                        if (!class_exists('ChargeSociales')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/chargesociales.class.php';
-                        $charge = new ChargeSociales($this->db);
-                        while ($doc = $this->db->fetch_object($res2)) {
-                            $charge->id = (int) $doc->rowid;
-                            $charge->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()
-                            $doc->link = $charge->getNomUrl(notooltip: 1);
-                            $details[] = clone $doc;
-                        }
-                        $this->db->free($res2);
-                    }
-                } elseif ($obj->type == 'payment_expensereport') {
-                    $sql2 = "SELECT e.rowid, e.ref, pe.amount, 'expense' as doc_type, pe.rowid as payment_id 
-                             FROM " . $this->db->prefix() . "payment_expensereport as pe 
-                             JOIN " . $this->db->prefix() . "expensereport as e ON pe.fk_expensereport = e.rowid 
-                             WHERE pe.rowid = " . (int)$obj->url_id;
-                             
-                    $res2 = $this->db->query($sql2);
-                    if ($res2) {
-                        if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
-                        $expense = new ExpenseReport($this->db);
-                        while ($doc = $this->db->fetch_object($res2)) {
-                            $expense->id = (int) $doc->rowid;
-                            $expense->ref = $doc->ref;
-                            $doc->link = $expense->getNomUrl(notooltip: 1);
-                            $details[] = clone $doc;
-                        }
-                        $this->db->free($res2);
-                    }
-                } elseif ($obj->type == 'payment_salary') {
-                    $sql2 = "SELECT s.rowid, s.label as ref, ps.amount, 'salary' as doc_type, ps.rowid as payment_id 
-                             FROM " . $this->db->prefix() . "payment_salary as ps 
-                             JOIN " . $this->db->prefix() . "salary as s ON ps.fk_salary = s.rowid 
-                             WHERE ps.rowid = " . (int)$obj->url_id;
-                             
-                    $res2 = $this->db->query($sql2);
-                    if ($res2) {
-                        if (!class_exists('Salary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/salary.class.php';
-                        $salary = new Salary($this->db);
-                        while ($doc = $this->db->fetch_object($res2)) {
-                            $salary->id = (int) $doc->rowid;
-                            $salary->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()
-                            $doc->link = $salary->getNomUrl(notooltip: 1);
-                            $details[] = clone $doc;
-                        }
-                        $this->db->free($res2);
+                foreach (self::DOC_TYPES as $doc_type => $cfg) {
+                    if ($obj->type == $cfg['payment_str']) {
+                        $details = array_merge($details, $this->fetchPaidDocuments($doc_type, $cfg, (int) $obj->url_id));
+                        break;
                     }
                 }
             }
@@ -558,6 +418,51 @@ class QontoRepository
         
         return $details;
     }
+
+	/**
+	 * Retrieve the documents paid by a payment
+	 *
+	 * @param string $type       Document type (key of DOC_TYPES)
+	 * @param array  $cfg        Document type (value of DOC_TYPES)
+	 * @param int    $payment_id Payment ID
+	 * @return array             Documents (objects rowid, ref, amount paid, doc_type, payment_id, link and the extra_fields)
+	 */
+	private function fetchPaidDocuments(string $type, array $cfg, int $payment_id): array
+	{
+		global $langs;
+
+		$sql = "SELECT d.rowid, d." . $cfg['label_field'] . " as ref, p.amount, p." . $cfg['payment_link_fk_payment'] . " as payment_id";
+		foreach ($cfg['extra_fields'] as $field) {
+			$sql .= ", d." . $field;
+		}
+		$sql .= " FROM " . $this->db->prefix() . $cfg['payment_link_table'] . " as p";
+		$sql .= " JOIN " . $this->db->prefix() . $cfg['table'] . " as d ON p." . $cfg['payment_link_fk_doc'] . " = d.rowid";
+		$sql .= " WHERE p." . $cfg['payment_link_fk_payment'] . " = " . $payment_id;
+
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			return [];
+		}
+
+		$class = $cfg['class'];
+		if (!class_exists($class)) require_once DOL_DOCUMENT_ROOT . $cfg['class_file'];
+		$document = new $class($this->db);
+
+		$documents = [];
+		while ($doc = $this->db->fetch_object($resql)) {
+			$doc->doc_type = $type;
+			if (empty($doc->ref) && isset($cfg['default_label'])) {
+				$doc->ref = $langs->transnoentities($cfg['default_label']);
+			}
+			$document->id = (int) $doc->rowid;
+			$document->ref = $cfg['escape_label'] ? dol_escape_htmltag($doc->ref) : $doc->ref; // Text of the link, not escaped by getNomUrl()
+			$doc->link = $document->getNomUrl(notooltip: 1);
+			$documents[] = clone $doc;
+		}
+		$this->db->free($resql);
+
+		return $documents;
+	}
 
     /**
 	 * Retrieve Dolibarr opening and closing balances for each month of a given year
