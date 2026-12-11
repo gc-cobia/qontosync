@@ -6,7 +6,7 @@ Menu **Banques/Caisses > QontoSync > Relevés**. Nécessite le droit *Relevés b
 
 ## Comparer les soldes
 
-Choisissez l'**Année** et le **Compte bancaire**, puis cliquez sur **Rechercher**. Pour chaque mois, le tableau affiche :
+Choisissez l'**Année** et le **Compte bancaire**, puis cliquez sur **Rechercher**. Seuls les comptes bancaires Dolibarr ouverts liés à un compte Qonto sont proposés (voir [Configuration](configuration.md#relier-un-compte-bancaire-dolibarr-à-qonto)) ; si aucun n'est lié, un message demande de les lier dans la configuration. Pour chaque mois, le tableau affiche :
 
 | Colonne | Contenu |
 |---|---|

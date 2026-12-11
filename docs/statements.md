@@ -6,7 +6,7 @@ Menu **Bank > QontoSync > Account statements**. Requires the permission *Bank st
 
 ## Comparing the balances
 
-Choose the **Year** and the **Bank account**, then click **Search**. For each month, the table shows:
+Choose the **Year** and the **Bank account**, then click **Search**. Only the open Dolibarr bank accounts linked to a Qonto account are listed (see [Configuration](configuration.md#linking-a-dolibarr-bank-account-to-qonto)); when none is linked, a message asks to link them in the setup. For each month, the table shows:
 
 | Column | Content |
 |---|---|

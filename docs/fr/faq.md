@@ -22,7 +22,7 @@ Après avoir remplacé les fichiers, désactivez puis réactivez QontoSync dans 
 
 ### Aucune transaction n'est trouvée pour une période
 
-- Vérifiez que l'IBAN du compte bancaire Dolibarr est exactement celui du compte Qonto (voir [Configuration](configuration.md#relier-un-compte-bancaire-dolibarr-à-qonto)).
+- Vérifiez que le compte bancaire Dolibarr est lié au bon compte Qonto (voir [Configuration](configuration.md#relier-un-compte-bancaire-dolibarr-à-qonto)).
 - Seules les transactions **réglées** dans le mois sont listées : un paiement par carte en attente apparaît une fois que Qonto l'a réglé.
 - Vérifiez que le mode sandbox est bien celui attendu : en sandbox, les transactions sont celles de l'organisation sandbox.
 

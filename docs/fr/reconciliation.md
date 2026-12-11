@@ -6,7 +6,7 @@ Menu **Banques/Caisses > QontoSync > Rapprochement**. Nécessite le droit *Rappr
 
 ## Charger les transactions
 
-1. Choisissez le **Mois / Année** et le **Compte bancaire**. Le compte bancaire Dolibarr doit avoir l'IBAN du compte Qonto (voir [Configuration](configuration.md#relier-un-compte-bancaire-dolibarr-à-qonto)).
+1. Choisissez le **Mois / Année** et le **Compte bancaire**. Seuls les comptes bancaires Dolibarr ouverts liés à un compte Qonto sont proposés (voir [Configuration](configuration.md#relier-un-compte-bancaire-dolibarr-à-qonto)) ; si aucun n'est lié, un message demande de les lier dans la configuration.
 2. Cliquez sur **Rechercher**.
 
 Les transactions Qonto réglées dans le mois sont lues en direct sur Qonto et listées avec leur date, leur libellé, leur référence Qonto et leur montant. Rien n'est copié depuis Qonto tant que vous ne liez pas une transaction.

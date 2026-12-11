@@ -22,7 +22,7 @@ After replacing the files, disable then re-enable QontoSync in **Home > Setup > 
 
 ### No transaction is found for a period
 
-- Check that the IBAN of the Dolibarr bank account is exactly that of the Qonto account (see [Configuration](configuration.md#linking-a-dolibarr-bank-account-to-qonto)).
+- Check that the Dolibarr bank account is linked to the right Qonto account (see [Configuration](configuration.md#linking-a-dolibarr-bank-account-to-qonto)).
 - Only the transactions **settled** during the month are listed: a pending card payment appears once Qonto settles it.
 - Check that the sandbox mode is what you expect: in sandbox, the transactions are those of the sandbox organization.
 

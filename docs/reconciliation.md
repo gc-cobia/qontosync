@@ -6,7 +6,7 @@ Menu **Bank > QontoSync > Reconciliation**. Requires the permission *Bank reconc
 
 ## Loading the transactions
 
-1. Choose the **Month / Year** and the **Bank account**. The Dolibarr bank account must have the IBAN of the Qonto account (see [Configuration](configuration.md#linking-a-dolibarr-bank-account-to-qonto)).
+1. Choose the **Month / Year** and the **Bank account**. Only the open Dolibarr bank accounts linked to a Qonto account are listed (see [Configuration](configuration.md#linking-a-dolibarr-bank-account-to-qonto)); when none is linked, a message asks to link them in the setup.
 2. Click **Search**.
 
 The Qonto transactions settled during the month are read live from Qonto and listed with their date, label, Qonto reference and amount. Nothing is copied from Qonto until you link a transaction.

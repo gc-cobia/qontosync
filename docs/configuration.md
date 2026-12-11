@@ -2,7 +2,7 @@
 
 [Documentation](index.md) · [Français](fr/configuration.md)
 
-Open the module setup from **Home > Setup > Modules/Applications**, with the setup icon of QontoSync. It has two tabs.
+Open the module setup from **Home > Setup > Modules/Applications**, with the setup icon of QontoSync. It has three tabs.
 
 ## API connection
 
@@ -21,11 +21,24 @@ Qonto has no e-invoicing in its sandbox: with the sandbox mode enabled, no [supp
 
 ## Linking a Dolibarr bank account to Qonto
 
-There is no account mapping to set up: QontoSync finds the Qonto account of a Dolibarr bank account **by its IBAN**. Check that the IBAN of each Dolibarr bank account used with QontoSync (**Bank > the account > Edit**) is exactly the IBAN of the Qonto account. Spaces are ignored.
+Second tab, **Bank accounts**. It lists the bank accounts of the Qonto organization (Qonto accounts and external accounts connected to Qonto), and the Dolibarr bank account linked to each one. Only linked bank accounts are offered on the reconciliation and statements pages.
+
+- The link is made by IBAN only: if a Dolibarr bank account is not linked, correct its IBAN (**Bank > the account > Edit**), then click **Synchronize with Qonto**. A Qonto account is linked only when exactly one unlinked Dolibarr bank account has its IBAN.
+- On the first visit, while no bank account is linked yet, each Qonto account is linked automatically to the Dolibarr bank account that has the same IBAN (spaces and case ignored).
+- **Synchronize with Qonto**: links again by IBAN the Qonto accounts not linked yet. If some Qonto accounts still have no Dolibarr bank account, a window lists them, with a reference (12 characters at most, unique) and a label (50 characters at most, unique) to check. None is checked by default: do not check an account that already exists in Dolibarr, correct its IBAN instead. The checked ones are created and linked: initial balance 0 on January 1st of the current year, currency, IBAN (unless masked during the verification of the organization), BIC and status of the Qonto account (a closed Qonto account gives a closed bank account), bank name Qonto (empty for an external account), country of the IBAN, and the organization as owner. When the accounting code of bank accounts is required (`MAIN_BANK_ACCOUNTANCY_CODE_ALWAYS_REQUIRED`), the bank accounts cannot be created from here: create them from **Bank > New financial account**.
+  The same window lists the values of the linked bank accounts that differ from Qonto: IBAN, BIC, currency and status (a bank account is closed or reopened to follow Qonto). The checked ones take the value of Qonto; the label is never changed. An IBAN masked by Qonto or an empty BIC is never offered.
+  At each synchronization, the Qonto IBAN certificate of each linked bank account is also stored, with no further action, as a PDF named `RIB-Qonto-<ref>.pdf` in the **Linked files** tab of the bank account (in the language of the organization), replacing the previous one. A bank account created from the window gets it too. Qonto delivers it only for an active Qonto account (not external) of an organization whose verification is complete: the other accounts are skipped.
+- **Unlink**: a Dolibarr bank account linked to a Qonto account that the organization no longer returns is listed below the table; this button removes its link.
+
+On the card of a linked bank account (**Bank > the account**), the row **QontoSync** shows a **Qonto account** badge, with the ID of the Qonto account as tooltip; the link is managed in the **Bank accounts** tab of the setup only. For the users allowed to set up bank accounts (Dolibarr permission **Setup financial accounts**), the **Update from Qonto** button of a linked bank account lists its values that differ from Qonto, as **Synchronize with Qonto** does, and replaces the checked ones. Like the synchronization, it first stores the Qonto IBAN certificate of the account in its linked files, replacing the previous one.
+
+The transactions and statements are those of the linked Qonto account, whatever the IBAN of the Dolibarr bank account.
+
+After an update of the module files, disable then enable QontoSync (**Home > Setup > Modules/Applications**): it creates the field that stores the link. The tab says so while the field is missing.
 
 ## Reconciliation settings
 
-Second tab, **Reconciliation**.
+Third tab, **Reconciliation**.
 
 ### Payment types mapping
 
