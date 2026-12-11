@@ -83,8 +83,8 @@ $(document).ready(function () {
 
     // Click anywhere on the line to check/uncheck
     $(document).on("click", ".doc_row", function (e) {
-        // The event is ignored if the user clicked directly on the checkbox or in the input field
-        if ($(e.target).is("input")) return;
+        // The event is ignored if the user clicked directly on the checkbox, in the input field or on the link of the document
+        if ($(e.target).closest("input, a").length > 0) return;
 
         const checkbox = $(this).find(".check_link_doc");
 

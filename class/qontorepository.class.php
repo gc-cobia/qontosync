@@ -110,6 +110,7 @@ class QontoRepository
 						$documents['c_invoices'][] = (object) array(
                             'rowid'         => $fact->id,
                             'label'         => $fact->ref,
+                            'link'          => $fact->getNomUrl(notooltip: 1),
                             'amount'        => $remain,
                             'mc_amount'     => $mc_remain,
                             'mc_code'       => $mc_code,
@@ -163,6 +164,7 @@ class QontoRepository
 						$documents['s_invoices'][] = (object) array(
 							'rowid'        => $fact_fourn->id,
 							'label'        => $fact_fourn->ref,
+							'link'         => $fact_fourn->getNomUrl(notooltip: 1),
 							'amount'       => $remain,
                             'mc_amount'     => $mc_remain,
                             'mc_code'       => $mc_code,
@@ -192,9 +194,12 @@ class QontoRepository
 					if ($remain == 0) {
 						continue;
 					}
+					$vat_label = $obj_vat->label ? $obj_vat->label : 'VAT';
+					$vat->ref = dol_escape_htmltag($vat_label); // Text of the link, not escaped by getNomUrl()
 					$documents['vat'][] = (object) array(
 						'rowid'    => $obj_vat->rowid,
-						'label'    => $obj_vat->label ? $obj_vat->label : 'VAT',
+						'label'    => $vat_label,
+						'link'     => $vat->getNomUrl(notooltip: 1),
 						'amount'   => $remain,
 						'datev'    => $this->db->jdate($obj_vat->datev),
 						'inv_type' => 0
@@ -218,9 +223,11 @@ class QontoRepository
                     if ($remain == 0) {
                         continue;
                     }
+                    $charge->ref = dol_escape_htmltag($obj_soc->label); // Text of the link, not escaped by getNomUrl()
                     $documents['social'][] = (object) array(
                         'rowid' => $obj_soc->rowid,
                         'label' => $obj_soc->label,
+                        'link' => $charge->getNomUrl(notooltip: 1),
                         'amount' => $remain,
                         'datev' => $this->db->jdate($obj_soc->date_ech),
                         'inv_type' => 0);
@@ -265,9 +272,11 @@ class QontoRepository
                     }
                     $display_label .= " (" . $start . " - " . $end . ")";
                     
+                    $salary->ref = dol_escape_htmltag($display_label); // Text of the link, not escaped by getNomUrl()
                     $documents['salary'][] = (object) array(
                         'rowid' => $obj_sal->rowid, 
                         'label' => $display_label, 
+                        'link' => $salary->getNomUrl(notooltip: 1),
                         'amount' => $remain, 
                         'datev' => $this->db->jdate($obj_sal->dateep), 
                         'inv_type' => 0
@@ -294,7 +303,8 @@ class QontoRepository
                     if ($remain == 0) {
                         continue;
                     }
-                    $documents['expense'][] = (object) array('rowid' => $obj_exp->rowid, 'label' => $obj_exp->label, 'amount' => $remain, 'datev' => $this->db->jdate($obj_exp->date_debut), 'inv_type' => 0);
+                    $expense->ref = $obj_exp->label;
+                    $documents['expense'][] = (object) array('rowid' => $obj_exp->rowid, 'label' => $obj_exp->label, 'link' => $expense->getNomUrl(notooltip: 1), 'amount' => $remain, 'datev' => $this->db->jdate($obj_exp->date_debut), 'inv_type' => 0);
                 }
                 $this->db->free($resql_exp);
             }
@@ -423,7 +433,12 @@ class QontoRepository
                              
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
+                        if (!class_exists('Facture')) require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
+                        $fact = new Facture($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
+                            $fact->id = (int) $doc->rowid;
+                            $fact->ref = $doc->ref;
+                            $doc->link = $fact->getNomUrl(notooltip: 1);
                             $details[] = clone $doc;
                         }
                         $this->db->free($res2);
@@ -436,7 +451,12 @@ class QontoRepository
                              
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
+                        if (!class_exists('FactureFournisseur')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
+                        $fact_fourn = new FactureFournisseur($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
+                            $fact_fourn->id = (int) $doc->rowid;
+                            $fact_fourn->ref = $doc->ref;
+                            $doc->link = $fact_fourn->getNomUrl(notooltip: 1);
                             $details[] = clone $doc;
                         }
                         $this->db->free($res2);
@@ -449,20 +469,30 @@ class QontoRepository
                              
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
+                        if (!class_exists('Tva')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/tva.class.php';
+                        $vat = new Tva($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
+                            $vat->id = (int) $doc->rowid;
+                            $vat->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()
+                            $doc->link = $vat->getNomUrl(notooltip: 1);
                             $details[] = clone $doc;
                         }
                         $this->db->free($res2);
                     }
                 } elseif ($obj->type == 'payment_sc') {
-                    $sql2 = "SELECT c.rowid, c.ref, pc.amount, 'social' as doc_type, pc.rowid as payment_id 
+                    $sql2 = "SELECT c.rowid, c.libelle as ref, pc.amount, 'social' as doc_type, pc.rowid as payment_id 
                              FROM " . $this->db->prefix() . "paiementcharge as pc 
                              JOIN " . $this->db->prefix() . "chargesociales as c ON pc.fk_charge = c.rowid 
                              WHERE pc.rowid = " . (int)$obj->url_id;
                              
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
+                        if (!class_exists('ChargeSociales')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/chargesociales.class.php';
+                        $charge = new ChargeSociales($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
+                            $charge->id = (int) $doc->rowid;
+                            $charge->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()
+                            $doc->link = $charge->getNomUrl(notooltip: 1);
                             $details[] = clone $doc;
                         }
                         $this->db->free($res2);
@@ -475,7 +505,12 @@ class QontoRepository
                              
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
+                        if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
+                        $expense = new ExpenseReport($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
+                            $expense->id = (int) $doc->rowid;
+                            $expense->ref = $doc->ref;
+                            $doc->link = $expense->getNomUrl(notooltip: 1);
                             $details[] = clone $doc;
                         }
                         $this->db->free($res2);
@@ -488,7 +523,12 @@ class QontoRepository
                              
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
+                        if (!class_exists('Salary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/salary.class.php';
+                        $salary = new Salary($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
+                            $salary->id = (int) $doc->rowid;
+                            $salary->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()
+                            $doc->link = $salary->getNomUrl(notooltip: 1);
                             $details[] = clone $doc;
                         }
                         $this->db->free($res2);
@@ -505,7 +545,12 @@ class QontoRepository
         $res_var = $this->db->query($sql_var);
         
         if ($res_var) {
+            if (!class_exists('PaymentVarious')) require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/paymentvarious.class.php';
+            $various = new PaymentVarious($this->db);
             while ($doc = $this->db->fetch_object($res_var)) {
+                $various->id = (int) $doc->payment_id;
+                $various->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()
+                $doc->link = $various->getNomUrl(notooltip: 1);
                 $details[] = clone $doc;
             }
             $this->db->free($res_var);

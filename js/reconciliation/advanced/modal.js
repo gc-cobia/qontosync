@@ -144,7 +144,8 @@ $(document).ready(function () {
                             const cloneRow = tplLinkedRow.content.cloneNode(true);
                             $(cloneRow).find('.col-type').text(detail.doc_type_label || '');
                             $(cloneRow).find('.col-payment span').text('ID: ' + detail.payment_id);
-                            $(cloneRow).find('.col-ref').text(detail.ref || '');
+                            // Link made by Dolibarr (getNomUrl())
+                            $(cloneRow).find('.col-ref').html(detail.link).find('a').attr('target', '_blank');
                             if (detail.ref_supplier) {
                                 $(cloneRow).find('.col-ref-supplier').text(detail.ref_supplier).show();
                             }
@@ -200,7 +201,8 @@ $(document).ready(function () {
                             }
 
                             $(cloneRow).find('.col-date').text(doc.date_formatted || '');
-                            $(cloneRow).find('.ref-label').text(doc.label || '');
+                            // Link made by Dolibarr (getNomUrl())
+                            $(cloneRow).find('.ref-label').html(doc.link).find('a').attr('target', '_blank');
                             if (doc.ref_supplier) {
                                 $(cloneRow).find('.ref-supplier').text('(' + doc.ref_supplier + ')').show();
                             }
