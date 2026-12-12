@@ -258,8 +258,8 @@ class QontoUpdater
 	 * Fetch a document to pay and check that it can be paid: not paid yet, in its payable status if any,
 	 * in an allowed entity (Multi-Company security, IDOR)
 	 *
-	 * @param 'cinv'|'sinv'|'vat'|'social'|'salary'|'expense' $type   Document type (key of DOC_TYPES, other than 'bank')
-	 * @param int                                             $doc_id Document ID
+	 * @param string $type   Document type (key of DOC_TYPES); 'bank' and an unknown type have no document class and are refused
+	 * @param int    $doc_id Document ID
 	 * @return CommonObject|null Fetched document, null if the type has no document class, or if it is missing or cannot be paid
 	 * @phpstan-return ($type is 'cinv' ? Facture : ($type is 'sinv' ? FactureFournisseur : ($type is 'vat' ? Tva
 	 *     : ($type is 'social' ? ChargeSociales : ($type is 'salary' ? Salary : ExpenseReport)))))|null
