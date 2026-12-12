@@ -33,7 +33,7 @@ QontoDarkThemeMode=Dark mode
 
 # Bank accounts (admin/accounts.php)
 QontoBankAccounts=Bank accounts
-QontoBankAccountsHelp=Each Qonto bank account is linked to the Dolibarr bank account that has the same IBAN. Only linked bank accounts are offered on the reconciliation and statements pages. On the first visit, the accounts are linked automatically by IBAN. The Synchronize with Qonto button links the accounts by IBAN again, then offers to create the Dolibarr bank accounts that are still missing and to update the linked ones from Qonto (IBAN, BIC, currency, status). It also stores the Qonto IBAN certificate of each linked account in its linked files.
+QontoBankAccountsHelp=Each Qonto bank account is linked to the Dolibarr bank account that has the same IBAN. Only linked bank accounts are offered on the reconciliation and statements pages. On the first visit, the accounts are linked automatically by IBAN. The Synchronize with Qonto button links the accounts by IBAN again, then offers to create the Dolibarr bank accounts that are still missing and to update the linked ones from Qonto (label, IBAN, BIC, currency, status, bank address, state and web site, account owner). It also stores the Qonto IBAN certificate of each linked account in its linked files.
 QontoAccountsLoading=Loading the Qonto bank accounts...
 QontoDolibarrAccount=Dolibarr bank account
 QontoUnlinkAccount=Unlink

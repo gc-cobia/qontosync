@@ -14,14 +14,28 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 /**
  * Table, shown in a modal, of the values of Dolibarr bank accounts that differ from Qonto, with one checkbox per value
  * (checked). Its inputs are read by their ID: qupdacc_<n> (hidden, ID of the bank account) and qupd_<n>_<field>
- * (checkbox, value 1). The caller loads the translations (admin, banks, bills, qontosync@qontosync).
+ * (checkbox, value 1). The caller loads the translations (admin, banks, bills, companies, dict, qontosync@qontosync).
  *
  * @var Translate $langs
  * @var array<int,array{accountid:int,label:string,changes:array<string,array{old:string,new:string}>}> $rows
  *      Bank accounts to update, keyed by row number n (1, 2...), with their changes (QontoBankAccountLinker::getQontoChanges())
  */
-$field_labels = array('iban' => 'IBANNumber', 'bic' => 'BICNumber', 'currency' => 'Currency', 'status' => 'Status');
+$field_labels = array(
+    'label' => 'Label', 'iban' => 'IBANNumber', 'bic' => 'BICNumber', 'currency' => 'Currency', 'status' => 'Status',
+    'address' => 'BankAccountDomiciliation', 'state' => 'State', 'url' => 'Web', 'owner_name' => 'BankAccountOwner', 'owner_address' => 'BankAccountOwnerAddress', 'owner_country' => 'BankAccountOwnerCountry'
+);
 $status_labels = array('open' => 'StatusAccountOpened', 'closed' => 'StatusAccountClosed');
+// HTML of a value: translated status, name of the country (its code when dict.lang does not have it), else the escaped
+// text with its line breaks (addresses)
+$value_html = static function (string $field, string $value) use ($langs, $status_labels): string {
+    if ($field === 'status') {
+        return $langs->trans($status_labels[$value]);
+    }
+    if ($field === 'owner_country' && $value !== '' && $langs->trans('Country' . $value) !== 'Country' . $value) {
+        return $langs->trans('Country' . $value);
+    }
+    return nl2br(dol_escape_htmltag($value, 0, 1));
+};
 
 ?>
 <table class="noborder centpercent">
@@ -34,8 +48,8 @@ $status_labels = array('open' => 'StatusAccountOpened', 'closed' => 'StatusAccou
     </tr>
 <?php foreach ($rows as $n => $row) { ?>
     <?php foreach ($row['changes'] as $field => $change) {
-        $old = ($field === 'status') ? $langs->trans($status_labels[$change['old']]) : dol_escape_htmltag($change['old']);
-        $new = ($field === 'status') ? $langs->trans($status_labels[$change['new']]) : dol_escape_htmltag($change['new']);
+        $old = $value_html($field, $change['old']);
+        $new = $value_html($field, $change['new']);
     ?>
     <tr class="oddeven">
         <td>

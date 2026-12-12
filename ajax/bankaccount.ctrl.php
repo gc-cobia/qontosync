@@ -19,7 +19,7 @@ if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/qontoged.class
 
 /**
  * Controller for the button "Update from Qonto" of the bank account card: update one bank account from its Qonto bank
- * account (IBAN, BIC, currency, status and IBAN certificate), like the Synchronize button of the setup does for all the
+ * account (label, IBAN, BIC, currency, status, bank address, state and web site, owner and IBAN certificate), like the Synchronize button of the setup does for all the
  * linked ones. Reserved to the users allowed to set up bank accounts (banque > configurer).
  *
  * The router closes the session before calling the controller, so setEventMessages() would be lost: the messages to
@@ -37,6 +37,8 @@ class BankaccountController
     private $api;
     /** @var array<string,mixed> Qonto bank account linked to $this->account */
     private $qontoAccount = [];
+    /** @var array<string,mixed> Qonto organization (QontoApi::getOrganization()) */
+    private $organization = [];
     /** @var array<int,array{type:string,text:string}> Messages to show to the user */
     private $messages = [];
 
@@ -54,7 +56,7 @@ class BankaccountController
         $this->data = $data;
 
         // Texts of tpl/bankaccount_changes.tpl.php that the router does not load
-        $langs->load('admin');
+        $langs->loadLangs(['admin', 'companies', 'dict']);
     }
 
     /**
@@ -86,7 +88,8 @@ class BankaccountController
         }
 
         $updatesHtml = '';
-        $changes = QontoBankAccountLinker::getQontoChanges($this->qontoAccount, $this->account);
+        QontoBankAccountLinker::loadOwnerCountryCode($this->account);
+        $changes = QontoBankAccountLinker::getQontoChanges($this->qontoAccount, $this->account, $this->organization);
         if (empty($changes)) {
             $this->addMessage('mesgs', $langs->transnoentitiesnoconv('QontoAccountUpToDate'));
         } else {
@@ -103,8 +106,9 @@ class BankaccountController
     /**
      * Answer of the dialog: update the chosen values from Qonto.
      *
-     * Request data: account_id (Dolibarr bank account ID) and fields (list of 'iban', 'bic', 'currency', 'status'; the
-     * new values come from Qonto, not from the request).
+     * Request data: account_id (Dolibarr bank account ID) and fields (list of 'label', 'iban', 'bic', 'currency',
+     * 'status', 'address', 'state', 'url', 'owner_name', 'owner_address', 'owner_country'; the new values come from
+     * Qonto, not from the request).
      *
      * @return array Array containing http_code, messages and updated (bool), or error code
      */
@@ -119,7 +123,7 @@ class BankaccountController
 
         $fields = is_array($this->data['fields'] ?? null) ? array_filter($this->data['fields'], 'is_string') : [];
         $linker = new QontoBankAccountLinker($this->db);
-        $result = $linker->applyQontoChanges((int) $this->account->id, $this->qontoAccount, $fields, $user);
+        $result = $linker->applyQontoChanges((int) $this->account->id, $this->qontoAccount, $this->organization, $fields, $user);
         if ($result > 0) {
             $this->addMessage('mesgs', $langs->transnoentitiesnoconv('QontoAccountUpdated'));
         } elseif ($result < 0) {
@@ -151,11 +155,12 @@ class BankaccountController
         }
 
         $this->api = new QontoApi();
-        $qontoAccounts = $this->api->isConfigured() ? $this->api->getBankAccounts() : false;
-        if ($qontoAccounts === false) {
+        $organization = $this->api->isConfigured() ? $this->api->getOrganization() : false;
+        if ($organization === false) {
             return ['http_code' => 500, 'error' => 'QONTO_BANK_ACCOUNTS_NOT_RETRIEVED'];
         }
-        foreach ($qontoAccounts as $qontoAccount) {
+        $this->organization = $organization;
+        foreach ($organization['bank_accounts'] as $qontoAccount) {
             if (strcasecmp((string) ($qontoAccount['id'] ?? ''), $qontoAccountId) === 0) {
                 $this->qontoAccount = $qontoAccount;
                 return null;

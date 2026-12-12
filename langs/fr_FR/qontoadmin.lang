@@ -33,7 +33,7 @@ QontoDarkThemeMode=Mode sombre
 
 # Bank accounts (admin/accounts.php)
 QontoBankAccounts=Comptes bancaires
-QontoBankAccountsHelp=Chaque compte bancaire Qonto est lié au compte bancaire Dolibarr qui a le même IBAN. Seuls les comptes liés sont proposés sur les pages de rapprochement et des relevés. À la première visite, les comptes sont liés automatiquement d'après l'IBAN. Le bouton Synchroniser avec Qonto lie à nouveau les comptes d'après l'IBAN, puis propose de créer les comptes bancaires Dolibarr qui manquent encore et de mettre à jour les comptes liés depuis Qonto (IBAN, BIC, devise, statut). Il enregistre aussi le RIB Qonto de chaque compte lié dans ses fichiers joints.
+QontoBankAccountsHelp=Chaque compte bancaire Qonto est lié au compte bancaire Dolibarr qui a le même IBAN. Seuls les comptes liés sont proposés sur les pages de rapprochement et des relevés. À la première visite, les comptes sont liés automatiquement d'après l'IBAN. Le bouton Synchroniser avec Qonto lie à nouveau les comptes d'après l'IBAN, puis propose de créer les comptes bancaires Dolibarr qui manquent encore et de mettre à jour les comptes liés depuis Qonto (libellé, IBAN, BIC, devise, statut, domiciliation, département et site web, propriétaire du compte). Il enregistre aussi le RIB Qonto de chaque compte lié dans ses fichiers joints.
 QontoAccountsLoading=Chargement des comptes bancaires Qonto...
 QontoDolibarrAccount=Compte bancaire Dolibarr
 QontoUnlinkAccount=Délier

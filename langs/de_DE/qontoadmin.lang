@@ -33,7 +33,7 @@ QontoDarkThemeMode=Dunkelmodus
 
 # Bank accounts (admin/accounts.php)
 QontoBankAccounts=Bankkonten
-QontoBankAccountsHelp=Jedes Qonto-Bankkonto wird mit dem Dolibarr-Bankkonto verknüpft, das dieselbe IBAN hat. Nur verknüpfte Konten werden auf den Seiten Abgleich und Kontoauszüge angeboten. Beim ersten Aufruf werden die Konten automatisch anhand der IBAN verknüpft. Die Schaltfläche Mit Qonto synchronisieren verknüpft die Konten erneut anhand der IBAN und bietet dann an, die noch fehlenden Dolibarr-Bankkonten anzulegen und die verknüpften aus Qonto zu aktualisieren (IBAN, BIC, Währung, Status). Außerdem speichert sie die Qonto-IBAN-Bestätigung jedes verknüpften Kontos in seinen verknüpften Dateien.
+QontoBankAccountsHelp=Jedes Qonto-Bankkonto wird mit dem Dolibarr-Bankkonto verknüpft, das dieselbe IBAN hat. Nur verknüpfte Konten werden auf den Seiten Abgleich und Kontoauszüge angeboten. Beim ersten Aufruf werden die Konten automatisch anhand der IBAN verknüpft. Die Schaltfläche Mit Qonto synchronisieren verknüpft die Konten erneut anhand der IBAN und bietet dann an, die noch fehlenden Dolibarr-Bankkonten anzulegen und die verknüpften aus Qonto zu aktualisieren (Bezeichnung, IBAN, BIC, Währung, Status, Kontoadresse, Bundesland und Website, Kontoinhaber). Außerdem speichert sie die Qonto-IBAN-Bestätigung jedes verknüpften Kontos in seinen verknüpften Dateien.
 QontoAccountsLoading=Qonto-Bankkonten werden geladen...
 QontoDolibarrAccount=Dolibarr-Bankkonto
 QontoUnlinkAccount=Verknüpfung lösen

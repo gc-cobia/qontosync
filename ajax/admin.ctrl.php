@@ -61,7 +61,7 @@ class AdminController
         $this->linker = new QontoBankAccountLinker($db);
 
         // The router only loads the texts of the other pages
-        $langs->loadLangs(['admin', 'companies', 'errors', 'qontoadmin@qontosync']);
+        $langs->loadLangs(['admin', 'companies', 'dict', 'errors', 'qontoadmin@qontosync']);
     }
 
     /**
@@ -156,7 +156,7 @@ class AdminController
                 'name' => $name,
                 'closed' => ($qontoAccount['status'] ?? '') === 'closed',
                 'ref' => $ref,
-                'label' => dol_substr($name, 0, 50)
+                'label' => QontoBankAccountLinker::suggestLabel($qontoAccount)
             ];
         }
 
@@ -219,7 +219,7 @@ class AdminController
                 $this->addMessage('errors', $langs->transnoentitiesnoconv('QontoAccountUpdateFailed', (string) $bankAccount->label, $langs->transnoentitiesnoconv('BankAccountNotLinked')));
                 continue;
             }
-            if ($this->linker->applyQontoChanges($accountId, $qontoAccount, $fields, $user) > 0) {
+            if ($this->linker->applyQontoChanges($accountId, $qontoAccount, $this->organization, $fields, $user) > 0) {
                 $nbUpdated++;
             } elseif ($this->linker->error !== '') {
                 $this->addMessage('errors', $langs->transnoentitiesnoconv('QontoAccountUpdateFailed', (string) $bankAccount->label, $this->errorText($this->linker->error)));
@@ -408,7 +408,7 @@ class AdminController
             if ($qontoAccount === null) {
                 continue;
             }
-            $changes = QontoBankAccountLinker::getQontoChanges($qontoAccount, $bankAccount);
+            $changes = QontoBankAccountLinker::getQontoChanges($qontoAccount, $bankAccount, $this->organization);
             if (!empty($changes)) {
                 $rows[++$n] = ['accountid' => (int) $rowid, 'label' => (string) $bankAccount->label, 'changes' => $changes];
             }

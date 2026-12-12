@@ -28,6 +28,18 @@ class QontoBankAccountLinker
     /** @var string Name of the extrafield holding the ID of the Qonto bank account */
     const EXTRAFIELD = 'qonto_account_id';
 
+    /** @var string Bank address (domiciliation) of the Qonto bank accounts, which the Qonto API does not give */
+    const BANK_ADDRESS = 'Qonto SA, 6 impasse Bonne Nouvelle, 75010 Paris, France';
+
+    /** @var string Code of the country of BANK_ADDRESS */
+    const BANK_COUNTRY_CODE = 'FR';
+
+    /** @var string Code of the state (department) of BANK_ADDRESS, in BANK_COUNTRY_CODE */
+    const BANK_STATE_CODE = '75';
+
+    /** @var string Web site of Qonto, for the Web field of the Qonto bank accounts */
+    const BANK_URL = 'https://qonto.com/';
+
     /** @var DoliDB */
     private $db;
 
@@ -180,10 +192,130 @@ class QontoBankAccountLinker
     }
 
     /**
+     * Label of the Dolibarr bank account of a Qonto bank account: its name, prefixed with 'Qonto' unless it is an
+     * external account (like the bank name, see createFromQonto()) or the name already starts with 'Qonto' (whatever
+     * the case), cut to the 50 characters of a Dolibarr label.
+     *
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @return string                            Label, '' if the Qonto bank account has no name
+     */
+    public static function suggestLabel(array $qontoAccount): string
+    {
+        $name = trim((string) ($qontoAccount['name'] ?? ''));
+        if ($name === '') {
+            return '';
+        }
+        if (empty($qontoAccount['is_external_account']) && stripos($name, 'Qonto') !== 0) {
+            $name = 'Qonto ' . $name;
+        }
+
+        return trim(dol_substr($name, 0, 50));
+    }
+
+    /**
+     * Clean a bank address as it is compared and stored: line breaks as \n, no space around, cut to the 255 characters
+     * of the Dolibarr field.
+     *
+     * @param  string $address Bank address, as typed or as stored
+     * @return string          Cleaned bank address
+     */
+    public static function cleanBankAddress(string $address): string
+    {
+        return trim(dol_substr(trim(str_replace(array("\r\n", "\r"), "\n", $address)), 0, 255));
+    }
+
+    /**
+     * Bank address (domiciliation) of the Dolibarr bank account of a Qonto bank account. The Qonto API does not give
+     * it: it is the fixed BANK_ADDRESS. None for an external account, held by another bank.
+     *
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @return string                            Bank address, '' if there is none
+     */
+    public static function getBankAddress(array $qontoAccount): string
+    {
+        if (!empty($qontoAccount['is_external_account'])) {
+            return '';
+        }
+
+        return self::cleanBankAddress(self::BANK_ADDRESS);
+    }
+
+    /**
+     * Code of the state (department) of the Dolibarr bank account of a Qonto bank account: the one of BANK_ADDRESS.
+     * None for an external account, held by another bank, nor for a bank account of another country than
+     * BANK_ADDRESS: Dolibarr only offers the states of the country of the bank account.
+     *
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @param  string              $countryCode  Code of the country of the Dolibarr bank account
+     * @return string                            State code, '' if there is none
+     */
+    public static function getBankStateCode(array $qontoAccount, string $countryCode): string
+    {
+        if (!empty($qontoAccount['is_external_account']) || dol_strtoupper($countryCode) !== self::BANK_COUNTRY_CODE) {
+            return '';
+        }
+
+        return self::BANK_STATE_CODE;
+    }
+
+    /**
+     * Web site of the bank of the Dolibarr bank account of a Qonto bank account: the fixed BANK_URL. None for an
+     * external account, held by another bank.
+     *
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @return string                            URL, '' if there is none
+     */
+    public static function getBankUrl(array $qontoAccount): string
+    {
+        return empty($qontoAccount['is_external_account']) ? self::BANK_URL : '';
+    }
+
+    /**
+     * Owner of the Dolibarr bank accounts of a Qonto organization, from its legal information: name (legal_name, else
+     * name), address (legal_address) and country (legal_country). The name and the address are cut to the size of the
+     * Dolibarr fields (60 and 255 characters). Qonto gives the address as one text: the zip code and the town of the
+     * owner are not set apart.
+     *
+     * @param  array<string,mixed> $organization Organization (QontoApi::getOrganization())
+     * @return array{name:string,address:string,country:string} Country: 2-letter code in upper case, '' if it is not one
+     */
+    public static function getOwner(array $organization): array
+    {
+        $name = trim((string) ($organization['legal_name'] ?? ''));
+        if ($name === '') {
+            $name = trim((string) ($organization['name'] ?? ''));
+        }
+        $country = dol_strtoupper(trim((string) ($organization['legal_country'] ?? '')));
+
+        return array(
+            'name' => trim(dol_substr($name, 0, 60)),
+            'address' => trim(dol_substr(trim((string) ($organization['legal_address'] ?? '')), 0, 255)),
+            'country' => preg_match('/^[A-Z]{2}$/', $country) ? $country : ''
+        );
+    }
+
+    /**
+     * Set the owner country code of a bank account from its owner country ID: Account::fetch() does not load it, and
+     * getQontoChanges() compares it.
+     *
+     * @param  Account $account Bank account, fetched
+     * @return void
+     */
+    public static function loadOwnerCountryCode(Account $account): void
+    {
+        if (!function_exists('getCountry')) require_once DOL_DOCUMENT_ROOT . '/core/lib/company.lib.php';
+
+        // getCountry() gives a text ('NotDefined', 'Error') when it does not find the country
+        $code = ((int) $account->owner_country_id > 0) ? (string) getCountry((int) $account->owner_country_id, '2') : '';
+        $account->owner_country_code = preg_match('/^[A-Z]{2}$/', $code) ? $code : '';
+    }
+
+    /**
      * Create the Dolibarr bank account of a Qonto bank account and link it to that Qonto bank account.
      *
      * The bank account gets the currency, IBAN (unless masked), BIC and status of the Qonto bank account, the bank
-     * name 'Qonto' (empty for an external account), the organization as owner, and an initial balance of 0 on
+     * name 'Qonto' (empty for an external account), the bank address, state and web site of Qonto (getBankAddress(),
+     * getBankStateCode(), getBankUrl()), the organization as owner (getOwner()), and an initial balance of 0 on
      * January 1st of the current year. Its country is the one of the IBAN, else the legal country of the organization.
      *
      * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
@@ -261,7 +393,8 @@ class QontoBankAccountLinker
         }
 
         $currency = dol_strtoupper((string) ($qontoAccount['currency'] ?? ''));
-        $ownerName = (string) ($organization['legal_name'] ?? '');
+        $owner = self::getOwner($organization);
+        $ownerCountryId = ($owner['country'] !== '') ? (int) getCountry($owner['country'], '3') : 0;
 
         $account = new Account($this->db);
         $account->ref = $ref;
@@ -271,12 +404,17 @@ class QontoBankAccountLinker
         $account->clos = $account->status;
         $account->rappro = 1;
         $account->bank = empty($qontoAccount['is_external_account']) ? 'Qonto' : '';
+        $account->address = self::getBankAddress($qontoAccount);
+        $stateCode = self::getBankStateCode($qontoAccount, $countryCode);
+        $account->state_id = ($stateCode !== '') ? max(0, (int) $repository->getStateId($stateCode, $countryCode)) : 0;
+        $account->url = self::getBankUrl($qontoAccount);
         $account->iban = $ibanMasked ? '' : $iban;
         $account->bic = (string) ($qontoAccount['bic'] ?? '');
         $account->currency_code = preg_match('/^[A-Z]{3}$/', $currency) ? $currency : getDolCurrency();
         $account->country_id = $countryId;
-        $account->owner_name = $ownerName !== '' ? $ownerName : (string) ($organization['name'] ?? '');
-        $account->owner_address = (string) ($organization['legal_address'] ?? '');
+        $account->owner_name = $owner['name'];
+        $account->owner_address = $owner['address'];
+        $account->owner_country_id = max(0, $ownerCountryId);
         $account->balance = 0;
         $account->date_solde = dol_mktime(12, 0, 0, 1, 1, (int) dol_print_date(dol_now(), '%Y'));
         $account->array_options['options_' . self::EXTRAFIELD] = $qontoAccountId;
@@ -294,19 +432,35 @@ class QontoBankAccountLinker
     }
 
     /**
-     * Values of a Dolibarr bank account that differ from its Qonto bank account: IBAN, BIC, currency and status
-     * (open/closed). The label is never compared: it is chosen in Dolibarr. A masked IBAN (organization verification
-     * pending), an empty IBAN or BIC (external account) and a currency that is not a 3-letter code are not compared.
+     * Values of a Dolibarr bank account that differ from its Qonto bank account: label, IBAN, BIC, currency, status
+     * (open/closed), bank address, state and web site, and name, address and country of the owner. The label is
+     * compared to the one made from the name of the Qonto bank account (suggestLabel()), the bank address, state and
+     * web site to the ones of Qonto (getBankAddress(), getBankStateCode(), getBankUrl()), the owner to the one made
+     * from the organization (getOwner()).
+     * An empty name, a masked IBAN (organization verification pending), an empty IBAN or BIC (external account), a
+     * currency that is not a 3-letter code, an empty bank address, state or web site and an empty value of the owner
+     * are not compared.
      *
      * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
-     * @param  object              $bankAccount  Dolibarr bank account with iban, bic, currency_code and status
-     *                                           (a row of QontoRepository::getBankAccountsWithQontoLink(), or an Account)
-     * @return array<string,array{old:string,new:string}> Changes keyed by field ('iban', 'bic', 'currency', 'status');
-     *                                           status values are 'open' and 'closed'
+     * @param  object              $bankAccount  Dolibarr bank account with label, iban, bic, currency_code, status,
+     *                                           address, country_code, state_code, url, owner_name, owner_address and
+     *                                           owner_country_code (a row of
+     *                                           QontoRepository::getBankAccountsWithQontoLink(), or an Account after
+     *                                           loadOwnerCountryCode())
+     * @param  array<string,mixed> $organization Organization (QontoApi::getOrganization())
+     * @return array<string,array{old:string,new:string}> Changes keyed by field ('label', 'iban', 'bic', 'currency',
+     *                                           'status', 'address', 'state', 'url', 'owner_name', 'owner_address',
+     *                                           'owner_country'); status values are 'open' and 'closed', state ones
+     *                                           are state codes, owner_country ones are country codes
      */
-    public static function getQontoChanges(array $qontoAccount, object $bankAccount): array
+    public static function getQontoChanges(array $qontoAccount, object $bankAccount, array $organization): array
     {
         $changes = array();
+
+        $label = self::suggestLabel($qontoAccount);
+        if ($label !== '' && (string) $bankAccount->label !== $label) {
+            $changes['label'] = array('old' => (string) $bankAccount->label, 'new' => $label);
+        }
 
         $iban = self::normalizeIban((string) ($qontoAccount['iban'] ?? ''));
         if ($iban !== '' && !preg_match('/^[A-Z]{2}X+$/', $iban) && self::normalizeIban((string) $bankAccount->iban) !== $iban) {
@@ -329,20 +483,51 @@ class QontoBankAccountLinker
             $changes['status'] = array('old' => $closedInDolibarr ? 'closed' : 'open', 'new' => $closedInQonto ? 'closed' : 'open');
         }
 
+        $address = self::getBankAddress($qontoAccount);
+        if ($address !== '' && self::cleanBankAddress((string) $bankAccount->address) !== $address) {
+            $changes['address'] = array('old' => (string) $bankAccount->address, 'new' => $address);
+        }
+
+        $stateCode = self::getBankStateCode($qontoAccount, (string) $bankAccount->country_code);
+        if ($stateCode !== '' && (string) $bankAccount->state_code !== $stateCode) {
+            $changes['state'] = array('old' => (string) $bankAccount->state_code, 'new' => $stateCode);
+        }
+
+        $url = self::getBankUrl($qontoAccount);
+        if ($url !== '' && trim((string) $bankAccount->url) !== $url) {
+            $changes['url'] = array('old' => (string) $bankAccount->url, 'new' => $url);
+        }
+
+        $owner = self::getOwner($organization);
+        if ($owner['name'] !== '' && trim((string) $bankAccount->owner_name) !== $owner['name']) {
+            $changes['owner_name'] = array('old' => (string) $bankAccount->owner_name, 'new' => $owner['name']);
+        }
+        if ($owner['address'] !== '' && trim((string) $bankAccount->owner_address) !== $owner['address']) {
+            $changes['owner_address'] = array('old' => (string) $bankAccount->owner_address, 'new' => $owner['address']);
+        }
+        if ($owner['country'] !== '' && dol_strtoupper((string) $bankAccount->owner_country_code) !== $owner['country']) {
+            $changes['owner_country'] = array('old' => (string) $bankAccount->owner_country_code, 'new' => $owner['country']);
+        }
+
         return $changes;
     }
 
     /**
      * Update a Dolibarr bank account from its Qonto bank account, for the chosen fields that differ
      * (see getQontoChanges()). The status is changed like the bank account card does (Account::setStatut()).
+     * Nothing is updated when the label is chosen and another bank account of the entity already has it, or when the
+     * state or the owner country is chosen and Dolibarr does not know it.
      *
      * @param  int                 $accountId    Dolibarr bank account ID, linked to $qontoAccount
      * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
-     * @param  string[]            $fields       Fields to update among 'iban', 'bic', 'currency', 'status'
+     * @param  array<string,mixed> $organization Organization (QontoApi::getOrganization())
+     * @param  string[]            $fields       Fields to update among 'label', 'iban', 'bic', 'currency', 'status',
+     *                                           'address', 'state', 'url', 'owner_name', 'owner_address',
+     *                                           'owner_country'
      * @param  User                $user         User updating the bank account
      * @return int                               Number of fields updated, -1 on error ($this->error is set)
      */
-    public function applyQontoChanges(int $accountId, array $qontoAccount, array $fields, User $user): int
+    public function applyQontoChanges(int $accountId, array $qontoAccount, array $organization, array $fields, User $user): int
     {
         $this->error = '';
 
@@ -357,15 +542,70 @@ class QontoBankAccountLinker
         }
 
         // Changes computed again from the values in the database, the request only chooses the fields
-        $changes = array_intersect_key(self::getQontoChanges($qontoAccount, $this->account), array_flip($fields));
+        self::loadOwnerCountryCode($this->account);
+        $changes = array_intersect_key(self::getQontoChanges($qontoAccount, $this->account, $organization), array_flip($fields));
         if (empty($changes)) {
             return 0;
+        }
+
+        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+        $repository = new QontoRepository($this->db);
+
+        if (isset($changes['label'])) {
+            // The label is unique in the entity: checked here, as Account::update() prints the SQL error of a duplicate
+            $labelUsed = $repository->isBankAccountLabelUsed($changes['label']['new'], (int) $this->account->entity, (int) $accountId);
+            if ($labelUsed !== false) {
+                $this->error = ($labelUsed === null) ? 'QontoAccountNotUpdated' : 'ErrorBankLabelAlreadyExists';
+                return -1;
+            }
+        }
+
+        $stateId = 0;
+        if (isset($changes['state'])) {
+            // A state that the State field of the bank account card would not offer is refused (null: SQL error)
+            $stateId = (int) $repository->getStateId($changes['state']['new'], (string) $this->account->country_code);
+            if ($stateId <= 0) {
+                $this->error = 'QontoAccountNotUpdated';
+                return -1;
+            }
+        }
+
+        $ownerCountryId = 0;
+        if (isset($changes['owner_country'])) {
+            // getCountry() gives a text ('NotDefined', 'Error') when it does not find the country
+            $ownerCountryId = (int) getCountry($changes['owner_country']['new'], '3');
+            if ($ownerCountryId <= 0) {
+                $this->error = 'QontoAccountNotUpdated';
+                return -1;
+            }
         }
 
         $transactionLevel = (int) $this->db->transaction_opened;
         $this->db->begin();
 
-        if (isset($changes['iban']) || isset($changes['bic']) || isset($changes['currency'])) {
+        // All the values but the status are written by Account::update()
+        if (!empty(array_diff_key($changes, array('status' => true)))) {
+            if (isset($changes['address'])) {
+                $this->account->address = $changes['address']['new'];
+            }
+            if (isset($changes['state'])) {
+                $this->account->state_id = $stateId;
+            }
+            if (isset($changes['url'])) {
+                $this->account->url = $changes['url']['new'];
+            }
+            if (isset($changes['owner_name'])) {
+                $this->account->owner_name = $changes['owner_name']['new'];
+            }
+            if (isset($changes['owner_address'])) {
+                $this->account->owner_address = $changes['owner_address']['new'];
+            }
+            if (isset($changes['owner_country'])) {
+                $this->account->owner_country_id = $ownerCountryId;
+            }
+            if (isset($changes['label'])) {
+                $this->account->label = $changes['label']['new'];
+            }
             if (isset($changes['iban'])) {
                 $this->account->iban = $changes['iban']['new'];
             }
