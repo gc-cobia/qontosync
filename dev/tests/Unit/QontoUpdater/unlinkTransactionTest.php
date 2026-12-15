@@ -8,10 +8,10 @@ use PHPUnit\Framework\TestCase;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
-require_once __DIR__ . '/../../../../class/bankaccount/qontoaccount.trait.php';
-require_once __DIR__ . '/../../../../class/reconciliation/qontotransaction.class.php';
+require_once __DIR__ . '/../../../../class/bankaccount/account.trait.php';
+require_once __DIR__ . '/../../../../class/reconciliation/transaction.class.php';
 // The class under test, from the working tree
-require_once __DIR__ . '/../../../../class/reconciliation/qontoupdater.class.php';
+require_once __DIR__ . '/../../../../class/reconciliation/updater.class.php';
 
 /**
  * QontoUpdater::unlinkTransaction(): remove the Qonto transaction ID from the extrafield of a bank line and reset its

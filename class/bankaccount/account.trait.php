@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module 
- * @file       class/bankaccount/qontoaccount.trait.php
+ * @file       class/bankaccount/account.trait.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */

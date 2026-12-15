@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module 
- * @file       class/qontoapi.class.php
+ * @file       class/api.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */

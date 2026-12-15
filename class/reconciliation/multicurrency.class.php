@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module
- * @file       class/reconciliation/qontomulticurrency.class.php
+ * @file       class/reconciliation/multicurrency.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
@@ -11,7 +11,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 	exit('Access Forbidden');
 }
 
-if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/qontotransaction.class.php', 'QontoTransaction');
+if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', 'QontoTransaction');
 
 /**
  * Multicurrency handling of the invoices paid by a Qonto transaction

@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module 
- * @file       class/reconciliation/qontoupdater.class.php
+ * @file       class/reconciliation/updater.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
@@ -11,9 +11,9 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/qontoaccount.trait.php');
+if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
-if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/qontotransaction.class.php', 'QontoTransaction');
+if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', 'QontoTransaction');
 
 /**
  * SECURITY WARNING - SQL INJECTIONS
@@ -170,7 +170,7 @@ class QontoUpdater
 			}
 
 			if ($this->api === null) {
-				if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+				if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
 				$this->api = new QontoApi();
 			}
 
@@ -519,7 +519,7 @@ class QontoUpdater
 			return -1;
 		}
 		
-		if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/qontomatching.class.php', 'QontoMatching');
+		if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/matching.class.php', 'QontoMatching');
 		$qontoMatching = new QontoMatching($this->db, $this->account);
 
 		if ($qontoMatching->isLinked(QontoTransaction::id($qonto_trx), false) !== 0) {
@@ -619,7 +619,7 @@ class QontoUpdater
 			return -1;
 		}
 
-		if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/qontomatching.class.php', 'QontoMatching');
+		if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/matching.class.php', 'QontoMatching');
 		$qontoMatching = new QontoMatching($this->db, $this->account);
 
 		if ($qontoMatching->isLinked(QontoTransaction::id($qonto_trx), false) !== 0) {
@@ -763,7 +763,7 @@ class QontoUpdater
 			return -1;
 		}
 
-        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/qontomatching.class.php', 'QontoMatching');
+        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/matching.class.php', 'QontoMatching');
         $qontoMatching = new QontoMatching($this->db, $this->account);
 		
 		// Check if Qonto ID already exists (REALTIME check, explicitly bypass cache)
@@ -869,7 +869,7 @@ class QontoUpdater
 				}
 
 				// Multicurrency: the invoices must all be in the local currency of the transaction, or none of them
-				if (!class_exists('QontoMulticurrency')) dol_include_once('/qontosync/class/reconciliation/qontomulticurrency.class.php', 'QontoMulticurrency');
+				if (!class_exists('QontoMulticurrency')) dol_include_once('/qontosync/class/reconciliation/multicurrency.class.php', 'QontoMulticurrency');
 				$mc = new QontoMulticurrency($this->db);
 				$mc_check = $mc->prepare($invoices, $valid_amounts, $qonto_trx);
 				if ($mc_check === QontoMulticurrency::MIXED) {
@@ -899,7 +899,7 @@ class QontoUpdater
 				if ($doc === null) return $this->rollbackFail();
 
 				if ($exact) {
-					if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+					if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
 					$remain = $doc instanceof ExpenseReport
 						? QontoRepository::remainToPay((float) $doc->total_ttc, $doc->getSumPayments())
 						: QontoRepository::remainToPay((float) $doc->amount, $doc->getSommePaiement());

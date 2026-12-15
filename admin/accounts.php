@@ -14,8 +14,8 @@ if (! $res && preg_match('/\/custom\//', $_SERVER["PHP_SELF"])) $res = @include 
 
 if (!function_exists('qontosyncAdminPrepareHead')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 if (!class_exists('ExtraFields')) require_once DOL_DOCUMENT_ROOT.'/core/class/extrafields.class.php';
-if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
-if (!class_exists('QontoBankAccountLinker')) dol_include_once('/qontosync/class/bankaccount/qontobankaccountlinker.class.php', 'QontoBankAccountLinker');
+if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
+if (!class_exists('QontoBankAccountLinker')) dol_include_once('/qontosync/class/bankaccount/bankaccountlinker.class.php', 'QontoBankAccountLinker');
 
 $langs->loadLangs(array("admin", "banks", "bills", "qontosync@qontosync", "qontoadmin@qontosync"));
 

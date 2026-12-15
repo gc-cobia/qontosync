@@ -17,9 +17,9 @@ if (!class_exists('EInvoicing')) dol_include_once('/einvoicing/class/einvoicing.
 if (!function_exists('einvoicingReceptionDisabled')) dol_include_once('/einvoicing/lib/einvoicing.lib.php');
 // Needed by AbstractPDPProvider::logCall(), which records the API calls.
 if (!class_exists('Call')) dol_include_once('/einvoicing/class/call.class.php', 'Call');
-if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
 if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
-if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/qontoged.class.php', 'QontoGed');
+if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/ged.class.php', 'QontoGed');
 
 /**
  * Qonto as a PDP / Access Point provider of the community module EInvoicing.

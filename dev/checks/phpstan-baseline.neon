@@ -208,103 +208,103 @@ parameters:
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
-			path: ../../class/qontoged.class.php
+			path: ../../class/ged.class.php
 
 		-
 			message: '#^Call to function is_array\(\) with array\{http_code\: int, content\: string, curl_error_no\: int, curl_error_msg\: string\} will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
-			path: ../../class/qontoged.class.php
+			path: ../../class/ged.class.php
 
 		-
 			message: '#^Call to function is_array\(\) with array\{http_code\: int, content\: string, curl_error_no\: int\<min, \-1\>\|int\<1, max\>, curl_error_msg\: string\} will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 2
-			path: ../../class/qontoged.class.php
+			path: ../../class/ged.class.php
 
 		-
 			message: '#^Offset ''content'' on array\{http_code\: int, content\: string, curl_error_no\: 0, curl_error_msg\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
-			path: ../../class/qontoged.class.php
+			path: ../../class/ged.class.php
 
 		-
 			message: '#^Offset ''curl_error_msg'' on array\{http_code\: int, content\: string, curl_error_no\: int\<min, \-1\>\|int\<1, max\>, curl_error_msg\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
-			path: ../../class/qontoged.class.php
+			path: ../../class/ged.class.php
 
 		-
 			message: '#^Offset ''curl_error_no'' on array\{http_code\: int, content\: string, curl_error_no\: int\<min, \-1\>\|int\<1, max\>, curl_error_msg\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
-			path: ../../class/qontoged.class.php
+			path: ../../class/ged.class.php
 
 		-
 			message: '#^Offset ''http_code'' on array\{http_code\: int, content\: string, curl_error_no\: 0, curl_error_msg\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
-			path: ../../class/qontoged.class.php
+			path: ../../class/ged.class.php
 
 		-
 			message: '#^PHPDoc tag @param for parameter \$db with type DoliDB\|null is not subtype of native type DoliDB\.$#'
 			identifier: parameter.phpDocType
 			count: 1
-			path: ../../class/qontoged.class.php
+			path: ../../class/ged.class.php
 
 		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 2
-			path: ../../class/reconciliation/qontomatching.class.php
+			path: ../../class/reconciliation/matching.class.php
 
 		-
 			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
-			path: ../../class/reconciliation/qontomatching.class.php
+			path: ../../class/reconciliation/matching.class.php
 
 		-
 			message: '#^PHPDoc tag @param for parameter \$db with type DoliDB\|null is not subtype of native type DoliDB\.$#'
 			identifier: parameter.phpDocType
 			count: 1
-			path: ../../class/reconciliation/qontomatching.class.php
+			path: ../../class/reconciliation/matching.class.php
 
 		-
 			message: '#^Parameter \#1 \$string of function urlencode expects string, int given\.$#'
 			identifier: argument.type
 			count: 1
-			path: ../../class/reconciliation/qontomatching.class.php
+			path: ../../class/reconciliation/matching.class.php
 
 		-
 			message: '#^Unary operation "\-" on string results in an error\.$#'
 			identifier: unaryOp.invalid
 			count: 6
-			path: ../../class/reconciliation/qontomatching.class.php
+			path: ../../class/reconciliation/matching.class.php
 
 		-
 			message: '#^PHPDoc tag @param for parameter \$db with type DoliDB\|null is not subtype of native type DoliDB\.$#'
 			identifier: parameter.phpDocType
 			count: 1
-			path: ../../class/qontorepository.class.php
+			path: ../../class/repository.class.php
 
 		-
 			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
-			path: ../../class/reconciliation/qontoupdater.class.php
+			path: ../../class/reconciliation/updater.class.php
 
 		-
 			message: '#^Parameter \#2 \$cat of method AccountLine\:\:update_conciliation\(\) expects int, null given\.$#'
 			identifier: argument.type
 			count: 1
-			path: ../../class/reconciliation/qontoupdater.class.php
+			path: ../../class/reconciliation/updater.class.php
 
 		-
 			message: '#^Variable \$lock_ids in empty\(\) always exists and is not falsy\.$#'
 			identifier: empty.variable
 			count: 1
-			path: ../../class/reconciliation/qontoupdater.class.php
+			path: ../../class/reconciliation/updater.class.php
 
 		-
 			message: '#^Parameter \#16 \$entity of method ExtraFields\:\:addExtraField\(\) expects string, int given\.$#'

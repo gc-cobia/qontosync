@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module 
- * @file       class/qontorepository.class.php
+ * @file       class/repository.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
@@ -11,7 +11,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/qontoaccount.trait.php');
+if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 
 /**
  * SECURITY WARNING - SQL INJECTIONS

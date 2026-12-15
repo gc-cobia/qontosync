@@ -63,7 +63,7 @@ class AdminController
         $apiKey         = $this->data['api_key'] ?? null;
         $sandboxToken   = $this->data['sandbox_token'] ?? null;
 
-        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
         $api = new QontoApi($apiKey, $slug, null, $sandboxToken);
 
         if ($api->isConfigured() === false) {
@@ -79,7 +79,7 @@ class AdminController
 
     public function getBankAccounts(): array
     {
-        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
         $api = new QontoApi();
 
         if ($api->isConfigured() === false) {

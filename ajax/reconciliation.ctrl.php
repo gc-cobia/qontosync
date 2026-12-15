@@ -11,9 +11,9 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/qontoaccount.trait.php');
-if (!class_exists('QontoToken')) dol_include_once('/qontosync/class/reconciliation/qontotoken.class.php', 'QontoToken');
-if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/qontotransaction.class.php', 'QontoTransaction');
+if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!class_exists('QontoToken')) dol_include_once('/qontosync/class/reconciliation/token.class.php', 'QontoToken');
+if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', 'QontoTransaction');
 if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
  
 /**
@@ -123,7 +123,7 @@ class ReconciliationController
         }
 
         if ($api === null) {
-            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
             $api = new QontoApi();
         }
 
@@ -206,7 +206,7 @@ class ReconciliationController
         }
 
         if ($transactions === null) {
-            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
             $api = new QontoApi();
 
             $transactions = $api->getTransactions([
@@ -225,7 +225,7 @@ class ReconciliationController
         }
 
         // Match Qonto transactions with Dolibarr bank lines and unpaid documents
-        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/qontomatching.class.php', 'QontoMatching');
+        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/matching.class.php', 'QontoMatching');
         $qontoMatching = new QontoMatching($this->db, $this->account);
 
         $transactions = $qontoMatching->matchTransactions($transactions);
@@ -412,7 +412,7 @@ class ReconciliationController
 
         $api = null;
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/qontoupdater.class.php', 'QontoUpdater');
+        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
         $qontoUpdater = new QontoUpdater($this->db, $this->account);
         
         $success_count = 0;
@@ -487,7 +487,7 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'INVALID_PARAMETERS'];
         }
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/qontoupdater.class.php', 'QontoUpdater');
+        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
         $updater = new QontoUpdater($this->db, $this->account);
 
         $res = $updater->unlinkTransaction($bank_line_id);
@@ -537,10 +537,10 @@ class ReconciliationController
             return ['http_code' => 404, 'error' => 'TRANSACTION_NOT_FOUND'];
         }
 
-        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
         $qontoRepo = new QontoRepository($this->db, $this->account);
 
-        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/qontomatching.class.php', 'QontoMatching');
+        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/matching.class.php', 'QontoMatching');
         $qontoMatching = new QontoMatching($this->db, $this->account);
 
         // Verify if the transaction is linked with a bank entry
@@ -749,7 +749,7 @@ class ReconciliationController
             // Sign turning the signed transaction amount into the total to impute on each document type, as checked
             // by QontoUpdater::imputationMatches(): the advanced modal (advanced/imputation.js) aims at the same total, e.g. -100 on
             // customer credit notes refunded by a debit of 100, but +100 on supplier invoices paid by the same debit
-            if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/qontoupdater.class.php', 'QontoUpdater');
+            if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
             foreach ($suggested as $type => $docs) {
                 foreach ($docs as $i => $doc) {
                     $suggested[$type][$i]['sign'] = QontoUpdater::docSign($doc['doctype']);
@@ -826,7 +826,7 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'NO_TRANSACTION_FOUND'];
         }
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/qontoupdater.class.php', 'QontoUpdater');
+        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
         $qontoUpdater = new QontoUpdater($this->db, $this->account, $api);
 
         $amounts_array = [];
@@ -916,7 +916,7 @@ class ReconciliationController
         $qontoGed = null;
 
         if ($has_attachment) {
-            if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/qontoged.class.php', 'QontoGed');
+            if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/ged.class.php', 'QontoGed');
             $qontoGed = new QontoGed($this->db, $this->account);
 
             if ($qontoGed->validateAttachment($attached_file) <= 0) {
@@ -930,7 +930,7 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'NO_TRANSACTION_FOUND'];
         }
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/qontoupdater.class.php', 'QontoUpdater');
+        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
         $qontoUpdater = new QontoUpdater($this->db, $this->account, $api);
 
         $this->db->begin();
@@ -1027,7 +1027,7 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'NO_TRANSACTION_FOUND'];
         }
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/qontoupdater.class.php', 'QontoUpdater');
+        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
         $qontoUpdater = new QontoUpdater($this->db, $this->account, $api);
 
         if ($qontoUpdater->createTransfer($selected_trx, $other_account, $label, $payment_type, $other_amount) <= 0) {

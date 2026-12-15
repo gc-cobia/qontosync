@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module
- * @file       class/qontoged.class.php
+ * @file       class/ged.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
@@ -11,7 +11,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/qontoaccount.trait.php');
+if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 
 
@@ -156,7 +156,7 @@ class QontoGed
         }
 
         if ($api === null) {
-            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
             $api = new QontoApi();
         }
 
@@ -349,7 +349,7 @@ class QontoGed
     {
         $this->error = '';
 
-        if (!class_exists('QontoBankAccountLinker')) dol_include_once('/qontosync/class/bankaccount/qontobankaccountlinker.class.php', 'QontoBankAccountLinker');
+        if (!class_exists('QontoBankAccountLinker')) dol_include_once('/qontosync/class/bankaccount/bankaccountlinker.class.php', 'QontoBankAccountLinker');
 
         if (!$this->initAccount($accountId) || !$this->isAccountAllowed()) {
             $this->error = 'BankAccountNotFound';

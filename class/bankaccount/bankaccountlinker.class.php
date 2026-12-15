@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module
- * @file       class/bankaccount/qontobankaccountlinker.class.php
+ * @file       class/bankaccount/bankaccountlinker.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
@@ -12,7 +12,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 }
 
 if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/qontoaccount.trait.php');
+if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/class/account.class.php';
 
 /**
@@ -362,7 +362,7 @@ class QontoBankAccountLinker
             return -1;
         }
 
-        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
         $repository = new QontoRepository($this->db);
         $bankAccounts = $repository->getBankAccountsWithQontoLink();
         if ($bankAccounts === false) {
@@ -548,7 +548,7 @@ class QontoBankAccountLinker
             return 0;
         }
 
-        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
         $repository = new QontoRepository($this->db);
 
         if (isset($changes['label'])) {
@@ -689,7 +689,7 @@ class QontoBankAccountLinker
         }
 
         if ($qontoAccountId === null) {
-            if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+            if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
             $repository = new QontoRepository($this->db);
             $written = $repository->clearQontoAccountLink((int) $this->account->id);
         } else {

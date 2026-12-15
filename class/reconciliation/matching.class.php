@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module 
- * @file       class/reconciliation/qontomatching.class.php
+ * @file       class/reconciliation/matching.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
@@ -11,8 +11,8 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/qontoaccount.trait.php');
-if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/qontotransaction.class.php', 'QontoTransaction');
+if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', 'QontoTransaction');
 if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 
 class QontoMatching
@@ -47,7 +47,7 @@ class QontoMatching
 		}
 
 		if (!isset($this->links_cache[$this->account->id])) {
-			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
             $qontoRepo = new QontoRepository($this->db, $this->account);
 			$links = $qontoRepo->getLinkedQontoIds();
 			if ($links === false) {
@@ -86,7 +86,7 @@ class QontoMatching
 		
 		// REALTIME Mode: Used during insert/update to strictly avoid race conditions
 		} else {
-			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
             $qontoRepo = new QontoRepository($this->db, $this->account);
 			$result = $qontoRepo->getLinkedQontoIds($qonto_id);
 			if ($result === false) {
@@ -116,7 +116,7 @@ class QontoMatching
 			return [];
 		}
 		
-		if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+		if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
 		$qontoRepo = new QontoRepository($this->db, $this->account);
 		
 		/**
@@ -298,7 +298,7 @@ class QontoMatching
 
 		$months_data = [];
 
-		if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+		if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
 		$qontoRepo = new QontoRepository($this->db, $this->account);
 
 		// 1. Retrieving pure Dolibarr balances via the Repository

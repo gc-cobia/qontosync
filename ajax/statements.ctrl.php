@@ -11,7 +11,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/qontoaccount.trait.php');
+if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 
 /**
  * Controller for bank statements AJAX actions.
@@ -75,7 +75,7 @@ class StatementsController
             return ['http_code' => 400, 'error' => 'INVALID_PARAMETERS'];
         }
 
-        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
         $api = new QontoApi();
 
         $dateStart = sprintf("%04d-01-01", $year);
@@ -96,7 +96,7 @@ class StatementsController
             return ['http_code' => 404, 'error' => 'NO_TRANSACTIONS_FOUND'];
         }
 
-        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/qontomatching.class.php', 'QontoMatching');
+        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/matching.class.php', 'QontoMatching');
         $qontoMatching = new QontoMatching($this->db, $this->account);
 
         $months_data = $qontoMatching->matchStatements($year, $transactions, $qonto_statements_raw);
@@ -159,10 +159,10 @@ class StatementsController
             return ['http_code' => 400, 'error' => 'INVALID_PARAMETERS'];
         }
 
-        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/qontoapi.class.php', 'QontoApi');
+        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
         $api = new QontoApi();
 
-        if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/qontoged.class.php', 'QontoGed');
+        if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/ged.class.php', 'QontoGed');
         $qontoGed = new QontoGed($this->db, $this->account);
 
         $sync_result = $qontoGed->syncStatementsGED($year, $api);

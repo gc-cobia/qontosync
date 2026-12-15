@@ -185,7 +185,7 @@ function qontosyncLinkedBankAccountFilter($db): string
 {
     global $langs, $user;
 
-    if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/qontorepository.class.php', 'QontoRepository');
+    if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
     $repository = new QontoRepository($db);
     $rowids = $repository->getLinkedBankAccountIds();
 
