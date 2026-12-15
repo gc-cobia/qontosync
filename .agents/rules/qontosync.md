@@ -17,6 +17,15 @@ These rules apply to the entire QontoSync repository and override conflicting in
   - Interactive actions go through the JSON router `ajax/router.php` -> `ajax/*.ctrl.php` controllers -> domain classes in `class/`.
   - Do not refactor existing AJAX/JS/template flows into monolithic `/* Actions */` + `/* Views */` PHP pages.
 
+## Namespace & Class Names
+- The classes and traits of `class/` live in the `QontoSync` namespace (flat, no sub-namespace), with a short name and a file name without the `qonto` prefix: `QontoSync\Updater` in `class/reconciliation/updater.class.php`. The namespace is what prevents collisions with Dolibarr and other modules, so never declare a new one in the global namespace.
+- These stay global, because something outside the module builds their name: `modQontosync` and `ActionsQontosync` (Dolibarr), the classes of `class/einvoicing/` (EInvoicing finds the file of a provider from its class name), and for now the controllers of `ajax/*.ctrl.php` (`ajax/router.php` builds their name). The functions of `lib/qontosync.lib.php` stay global too, with their `qontosync` prefix.
+- Inside the namespace, write Dolibarr classes fully qualified in place, in code and in docblock types: `\Account`, `new \AccountLine($db)`, `@param \DoliDB $db`. Do not import them with `use`. Functions and constants need nothing (`dol_syslog()`, `LOG_ERR`). A class name in a string is already fully qualified (`'Facture'`).
+- A Dolibarr class left unqualified there does not fail: a `catch` or an `instanceof` on it silently never matches. `dev/checks/phpstan.sh` reports it as an unknown class: run it after any change in a namespaced file.
+- In a global file (page, controller, template, lib, `class/einvoicing/`, test), import the module classes at the top: `use QontoSync\Api;`.
+- Loading stays explicit, with no autoloader: `if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);` (`trait_exists()` for a trait).
+- In a test, the stand-in of a module class is declared in the `QontoSync` namespace, those of Dolibarr classes in the global one.
+
 ## Security & Dolibarr APIs
 - Always enforce multi-entity / bank-account ownership checks via `QontoSync\AccountTrait::isAccountAllowed()` before reading or mutating account data.
 - Enforce Dolibarr permissions (`$user->hasRight('qontosync', ...)`), `socid === 0` checks, and CSRF validation (`currentToken()`).
