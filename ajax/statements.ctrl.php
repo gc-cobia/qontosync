@@ -13,7 +13,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bank/account.trait.php');
 
 /**
  * Controller for bank statements AJAX actions.

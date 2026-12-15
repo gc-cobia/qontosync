@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module
- * @file       class/bankaccount/bankaccountlinker.class.php
+ * @file       class/bank/linker.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
@@ -14,7 +14,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 }
 
 if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
-if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bank/account.trait.php');
 if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/class/account.class.php';
 
 /**
@@ -23,7 +23,7 @@ if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/cla
  * The link is the ID of the Qonto bank account, stored in the extrafield qonto_account_id of the Dolibarr bank account.
  * A Qonto bank account is linked to one Dolibarr bank account at most.
  */
-class BankAccountLinker
+class AccountLinker
 {
     use AccountTrait;
 
@@ -89,7 +89,7 @@ class BankAccountLinker
      * (organization verification pending) matches no Dolibarr bank account.
      *
      * @param  array<int,array<string,mixed>> $qontoAccounts Bank accounts of Api::getBankAccounts()
-     * @param  array<int,object>              $bankAccounts  Bank accounts of Repository::getBankAccountsWithQontoLink()
+     * @param  array<int,object>              $bankAccounts  Bank accounts of AccountRepo::getBankAccountsWithQontoLink()
      * @return int                                           Number of bank accounts linked
      */
     public function autoLink(array $qontoAccounts, array $bankAccounts): int
@@ -130,7 +130,7 @@ class BankAccountLinker
      * Qonto bank accounts that no Dolibarr bank account is linked to.
      *
      * @param  array<int,array<string,mixed>> $qontoAccounts Bank accounts of Api::getBankAccounts()
-     * @param  array<int,object>              $bankAccounts  Bank accounts of Repository::getBankAccountsWithQontoLink()
+     * @param  array<int,object>              $bankAccounts  Bank accounts of AccountRepo::getBankAccountsWithQontoLink()
      * @return array<int,array<string,mixed>>                Qonto bank accounts with an ID and no linked bank account
      */
     public static function getUnlinkedQontoAccounts(array $qontoAccounts, array $bankAccounts): array
@@ -364,8 +364,8 @@ class BankAccountLinker
             return -1;
         }
 
-        if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
-        $repository = new Repository($this->db);
+        if (!class_exists(AccountRepo::class)) dol_include_once('/qontosync/class/bank/repository.class.php', AccountRepo::class);
+        $repository = new AccountRepo($this->db);
         $bankAccounts = $repository->getBankAccountsWithQontoLink();
         if ($bankAccounts === false) {
             $this->error = 'QontoAccountLinkNotRead';
@@ -447,7 +447,7 @@ class BankAccountLinker
      * @param  object              $bankAccount  Dolibarr bank account with label, iban, bic, currency_code, status,
      *                                           address, country_code, state_code, url, owner_name, owner_address and
      *                                           owner_country_code (a row of
-     *                                           Repository::getBankAccountsWithQontoLink(), or an Account after
+     *                                           AccountRepo::getBankAccountsWithQontoLink(), or an Account after
      *                                           loadOwnerCountryCode())
      * @param  array<string,mixed> $organization Organization (Api::getOrganization())
      * @return array<string,array{old:string,new:string}> Changes keyed by field ('label', 'iban', 'bic', 'currency',
@@ -550,8 +550,8 @@ class BankAccountLinker
             return 0;
         }
 
-        if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
-        $repository = new Repository($this->db);
+        if (!class_exists(AccountRepo::class)) dol_include_once('/qontosync/class/bank/repository.class.php', AccountRepo::class);
+        $repository = new AccountRepo($this->db);
 
         if (isset($changes['label'])) {
             // The label is unique in the entity: checked here, as Account::update() prints the SQL error of a duplicate
@@ -675,7 +675,7 @@ class BankAccountLinker
     /**
      * Write or clear the extrafield qonto_account_id of a Dolibarr bank account of an allowed entity.
      *
-     * The link is written with CommonObject::updateExtraField(). It is cleared to NULL by Repository:
+     * The link is written with CommonObject::updateExtraField(). It is cleared to NULL by AccountRepo:
      * updateExtraField() writes nothing for a null value and stores '' for an empty one, and two '' values
      * would break the unique index of the extrafield.
      *
@@ -691,8 +691,8 @@ class BankAccountLinker
         }
 
         if ($qontoAccountId === null) {
-            if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
-            $repository = new Repository($this->db);
+            if (!class_exists(AccountRepo::class)) dol_include_once('/qontosync/class/bank/repository.class.php', AccountRepo::class);
+            $repository = new AccountRepo($this->db);
             $written = $repository->clearQontoAccountLink((int) $this->account->id);
         } else {
             $this->account->array_options['options_' . self::EXTRAFIELD] = $qontoAccountId;

@@ -13,7 +13,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bank/account.trait.php');
 if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 
 
@@ -351,18 +351,18 @@ class Ged
     {
         $this->error = '';
 
-        if (!class_exists(BankAccountLinker::class)) dol_include_once('/qontosync/class/bankaccount/bankaccountlinker.class.php', BankAccountLinker::class);
+        if (!class_exists(AccountLinker::class)) dol_include_once('/qontosync/class/bank/linker.class.php', AccountLinker::class);
 
         if (!$this->initAccount($accountId) || !$this->isAccountAllowed()) {
             $this->error = 'BankAccountNotFound';
             return '';
         }
-        $linkedTo = (string) ($this->account->array_options['options_' . BankAccountLinker::EXTRAFIELD] ?? '');
+        $linkedTo = (string) ($this->account->array_options['options_' . AccountLinker::EXTRAFIELD] ?? '');
         if ($linkedTo === '' || strcasecmp($linkedTo, (string) ($qontoAccount['id'] ?? '')) !== 0) {
             $this->error = 'BankAccountNotLinked';
             return '';
         }
-        if (!BankAccountLinker::canGetIbanCertificate($qontoAccount)) {
+        if (!AccountLinker::canGetIbanCertificate($qontoAccount)) {
             $this->error = 'QontoIbanCertificateUnavailable';
             return '';
         }

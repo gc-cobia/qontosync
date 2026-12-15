@@ -6,7 +6,7 @@
  * @license    GPLv3
  */
 
-use QontoSync\Repository;
+use QontoSync\AccountRepo;
 
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
@@ -187,8 +187,8 @@ function qontosyncLinkedBankAccountFilter($db): string
 {
     global $langs, $user;
 
-    if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
-    $repository = new Repository($db);
+    if (!class_exists(AccountRepo::class)) dol_include_once('/qontosync/class/bank/repository.class.php', AccountRepo::class);
+    $repository = new AccountRepo($db);
     $rowids = $repository->getLinkedBankAccountIds();
 
     if (empty($rowids)) {

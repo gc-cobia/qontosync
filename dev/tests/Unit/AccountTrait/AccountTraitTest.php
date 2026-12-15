@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 use QontoSync\AccountTrait;
 
 // The trait under test, from the working tree
-require_once __DIR__ . '/../../../../class/bankaccount/account.trait.php';
+require_once __DIR__ . '/../../../../class/bank/account.trait.php';
 
 if (!class_exists('Account')) {
     /**

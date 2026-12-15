@@ -18,7 +18,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
  *
  * @var Translate $langs
  * @var array<int,array{accountid:int,label:string,changes:array<string,array{old:string,new:string}>}> $rows
- *      Bank accounts to update, keyed by row number n (1, 2...), with their changes (BankAccountLinker::getQontoChanges())
+ *      Bank accounts to update, keyed by row number n (1, 2...), with their changes (AccountLinker::getQontoChanges())
  */
 $field_labels = array(
     'label' => 'Label', 'iban' => 'IBANNumber', 'bic' => 'BICNumber', 'currency' => 'Currency', 'status' => 'Status',
