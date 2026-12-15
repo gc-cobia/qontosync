@@ -79,6 +79,11 @@ class AdminController
         return ['http_code' => 200];
     }
 
+    /**
+     * Get the list of bank accounts of the Qonto organization.
+     *
+     * @return array Array containing http_code and accounts, or error code
+     */
     public function getBankAccounts(): array
     {
         if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);

@@ -5,13 +5,13 @@
  * @license    GPLv3
  */
 
-// Engine shared by the pages of the module: AJAX calls to the router, error translations, notifications,
-// spinner and alert box. Load it before the scripts of the page ($arrayofjs), which use window.QontoSync.
+// Engine shared by the pages of the module: AJAX calls to the router, error translations, notifications
+// and spinner. Load it before the scripts of the page ($arrayofjs), which use window.QontoSync.
 //
 // Each page using it provides, in its template:
 // - <div id="qontosync-js-translations"> with data-router-url (dol_buildpath() of ajax/router.php) and one
 //   data-error-* attribute per error code the page can receive, translated (see translateError());
-// - the <template> tpl-spinner and tpl-alert-box, for displaySpinner() and displayAlert().
+// - the <template> tpl-spinner, for displaySpinner().
 window.QontoSync = window.QontoSync || {};
 
 (function (QontoSync) {
@@ -163,23 +163,6 @@ window.QontoSync = window.QontoSync || {};
                 blocked.prop('inert', false);
             }
         };
-    };
-
-    // Show the Template Alert Box (type: CSS class of the box, e.g. 'error') with its message in target,
-    // replacing its content. The message is shown as is: translate error codes before.
-    QontoSync.displayAlert = function (target, type, message) {
-        const tpl = document.getElementById('tpl-alert-box');
-        if (!tpl) return;
-        const clone = tpl.content.cloneNode(true);
-        const box = clone.querySelector('.qonto-alert-box');
-        if (box) {
-            box.classList.add(type);
-        }
-        const textSpan = clone.querySelector('.qonto-alert-text');
-        if (textSpan) {
-            textSpan.textContent = message;
-        }
-        $(target).empty().append(clone);
     };
 
     // Default width of the action dialogs (95% of the window on a small screen)
