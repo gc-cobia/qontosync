@@ -6,7 +6,7 @@
  * @license    GPLv3
  */
 
-use QontoSync\Api;
+namespace QontoSync;
 
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
@@ -24,7 +24,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
  */
 class AdminController
 {
-    /** @var DoliDB */
+    /** @var \DoliDB */
     private $db;
     /** @var array */
     private $data;
@@ -36,10 +36,10 @@ class AdminController
     /**
      * AdminController constructor.
      *
-     * @param DoliDB $db   Database handler
-     * @param array  $data Request data
+     * @param \DoliDB $db   Database handler
+     * @param array   $data Request data
      */
-    public function __construct(DoliDB $db, array $data = [])
+    public function __construct(\DoliDB $db, array $data = [])
     {
         global $user;
 

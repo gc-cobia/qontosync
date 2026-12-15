@@ -6,14 +6,7 @@
  * @license    GPLv3
  */
 
-use QontoSync\AccountTrait;
-use QontoSync\Api;
-use QontoSync\Ged;
-use QontoSync\Matching;
-use QontoSync\Repository;
-use QontoSync\Token;
-use QontoSync\Transaction;
-use QontoSync\Updater;
+namespace QontoSync;
 
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
@@ -32,7 +25,7 @@ class ReconciliationController
 {
     use AccountTrait;
     
-    /** @var DoliDB */
+    /** @var \DoliDB */
     private $db;
     /** @var array */
     private $data;
@@ -42,9 +35,9 @@ class ReconciliationController
     /**
      * ReconciliationController constructor.
      * 
-     * @param DoliDB $db Database handler
+     * @param \DoliDB $db Database handler
      */
-    public function __construct(DoliDB $db, array $data = [])
+    public function __construct(\DoliDB $db, array $data = [])
     {
         $this->db = $db;
         $this->data = $data;
@@ -626,7 +619,7 @@ class ReconciliationController
                         'key' => 'cinv_' . $d->rowid,
                         'doctype' => 'cinv',
                         'doctype_label' => $langs->transnoentities("CustomersInvoices"),
-                        'is_credit_note' => ((int) $d->inv_type === CommonInvoice::TYPE_CREDIT_NOTE),
+                        'is_credit_note' => ((int) $d->inv_type === \CommonInvoice::TYPE_CREDIT_NOTE),
                         'credit_note_label' => $langs->transnoentities("CreditNote"),
                         'rowid' => (int) $d->rowid,
                         'date_formatted' => dol_print_date($d->datev, 'day'),
@@ -657,7 +650,7 @@ class ReconciliationController
                         'key' => 'sinv_' . $d->rowid,
                         'doctype' => 'sinv',
                         'doctype_label' => $langs->transnoentities("SupplierInvoices"),
-                        'is_credit_note' => ((int) $d->inv_type === CommonInvoice::TYPE_CREDIT_NOTE),
+                        'is_credit_note' => ((int) $d->inv_type === \CommonInvoice::TYPE_CREDIT_NOTE),
                         'credit_note_label' => $langs->transnoentities("CreditNote"),
                         'rowid' => (int) $d->rowid,
                         'date_formatted' => dol_print_date($d->datev, 'day'),
@@ -1018,7 +1011,7 @@ class ReconciliationController
         }
 
         if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/class/account.class.php';
-        $other_account = new Account($this->db);
+        $other_account = new \Account($this->db);
         if ($other_account->fetch($other_account_id) <= 0) {
             return ['http_code' => 400, 'error' => 'BANK_ACCOUNT_NOT_FOUND'];
         }

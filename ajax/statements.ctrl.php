@@ -6,10 +6,7 @@
  * @license    GPLv3
  */
 
-use QontoSync\AccountTrait;
-use QontoSync\Api;
-use QontoSync\Ged;
-use QontoSync\Matching;
+namespace QontoSync;
 
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
@@ -25,7 +22,7 @@ class StatementsController
 {
     use AccountTrait;
 
-    /** @var DoliDB */
+    /** @var \DoliDB */
     private $db;
     /** @var array */
     private $data;
@@ -35,9 +32,9 @@ class StatementsController
     /**
      * StatementsController constructor.
      * 
-     * @param DoliDB $db Database handler
+     * @param \DoliDB $db Database handler
      */
-    public function __construct(DoliDB $db, array $data = [])
+    public function __construct(\DoliDB $db, array $data = [])
     {
         $this->db = $db;
         $this->data = $data;

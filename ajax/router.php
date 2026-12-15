@@ -79,7 +79,7 @@ $data            = $input['data'] ?? [];
 
 $cleanController = preg_replace('/[^a-zA-Z0-9]/', '', (string) $controllerParam);
 $methodName      = preg_replace('/[^a-zA-Z0-9]/', '', (string) $actionParam);
-$className       = dol_ucfirst($cleanController) . 'Controller';
+$className       = 'QontoSync\\' . dol_ucfirst($cleanController) . 'Controller';
 
 if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 $logAction       = qontosyncLogValue($className . '::' . $methodName, 200);
