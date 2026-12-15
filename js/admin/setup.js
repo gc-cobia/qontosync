@@ -25,7 +25,7 @@ $(document).ready(function () {
             if (data.error) {
                 QontoSync.notifyText(data.error, 'error');
             } else {
-                QontoSync.showMessages(data.messages);
+                QontoSync.notifyText(labels.connected, 'success');
             }
         } catch (error) {
             QontoSync.notifyText(labels.ajaxError + ' : ' + error.message, 'error');
