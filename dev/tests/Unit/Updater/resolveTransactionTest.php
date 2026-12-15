@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Api;
 use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
@@ -63,10 +64,10 @@ if (!function_exists('dol_substr')) {
  */
 final class resolveTransactionTest extends TestCase
 {
-    /** @return array{Updater, \PHPUnit\Framework\MockObject\MockObject&QontoApi} */
+    /** @return array{Updater, \PHPUnit\Framework\MockObject\MockObject&Api} */
     private function updaterWithApi(): array
     {
-        $api = $this->createMock(QontoApi::class);
+        $api = $this->createMock(Api::class);
         $reflection = new ReflectionClass(Updater::class);
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('api')->setValue($updater, $api);

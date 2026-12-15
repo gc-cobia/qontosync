@@ -6,8 +6,7 @@
  * @license    GPLv3
  */
 
-use QontoSync\AccountTrait;
-use QontoSync\BankAccountLinker;
+namespace QontoSync;
 
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
@@ -19,19 +18,19 @@ if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/
 
 
 /**
- * Class QontoGed
+ * Class Ged
  *
  * Centralizes external file downloads (pre-signed S3 URLs for attachments and bank statements)
  * and Dolibarr GED synchronization.
  */
-class QontoGed
+class Ged
 {
     use AccountTrait;
 
     /** @var int Maximum download size in bytes (20 MiB) */
     const MAX_DOWNLOAD_SIZE = 20971520;
 
-    /** @var DoliDB|null */
+    /** @var \DoliDB|null */
     private $db;
     /** @var string */
     public $error = '';
@@ -41,10 +40,10 @@ class QontoGed
     /**
      * Constructor
      *
-     * @param DoliDB|null $db          Database handler
-     * @param mixed       $accountOrId Optional Account object or bank account ID
+     * @param \DoliDB|null $db          Database handler
+     * @param mixed        $accountOrId Optional Account object or bank account ID
      */
-    public function __construct(DoliDB $db, $accountOrId = null)
+    public function __construct(\DoliDB $db, $accountOrId = null)
     {
         $this->db = $db;
         if ($accountOrId !== null) $this->initAccount($accountOrId);
@@ -139,7 +138,7 @@ class QontoGed
      * Download missing statements from Qonto to Dolibarr GED
      *
      * @param int           $year    Year to analyze
-     * @param QontoApi|null $api     Instantiated Qonto API object
+     * @param Api|null      $api     Instantiated Qonto API object
      * @return array                 Array with success, error, skipped counts and api_error flag
      */
     public function syncStatementsGED($year, $api = null): array
@@ -159,8 +158,8 @@ class QontoGed
         }
 
         if ($api === null) {
-            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
-            $api = new QontoApi();
+            if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);
+            $api = new Api();
         }
 
         // 1. Retrieving the list of statements from the Qonto API
@@ -344,11 +343,11 @@ class QontoGed
      * documents of the bank account, replacing the previous one. The file is indexed like an uploaded document.
      *
      * @param  int                 $accountId    Dolibarr bank account ID, linked to $qontoAccount
-     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
-     * @param  QontoApi            $api          Qonto API client
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (Api::getBankAccounts())
+     * @param  Api                 $api          Qonto API client
      * @return string                            Name of the file stored, '' on error ($this->error is set)
      */
-    public function saveIbanCertificate(int $accountId, array $qontoAccount, QontoApi $api): string
+    public function saveIbanCertificate(int $accountId, array $qontoAccount, Api $api): string
     {
         $this->error = '';
 
@@ -409,10 +408,10 @@ class QontoGed
      * Where the Qonto IBAN certificate of a Dolibarr bank account is stored: the directory of its documents (tab
      * "Linked files" of the bank account card) and a file name built from its reference.
      *
-     * @param  Account $bankAccount Dolibarr bank account
+     * @param  \Account $bankAccount Dolibarr bank account
      * @return array{dir:string,file:string} Directory (full path, empty when the bank module has none) and file name
      */
-    private static function getIbanCertificatePath(Account $bankAccount): array
+    private static function getIbanCertificatePath(\Account $bankAccount): array
     {
         global $conf;
 

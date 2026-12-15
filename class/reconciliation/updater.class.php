@@ -32,7 +32,7 @@ class Updater
 
     /** @var \DoliDB */
     private $db;
-	/** @var \QontoApi|null */
+	/** @var Api|null */
 	private $api;
 	/** @var string */
 	public $error = '';
@@ -147,9 +147,9 @@ class Updater
      *
      * @param \DoliDB            $db          Database handler
      * @param \Account|int|null  $accountOrId Account object or ID
-     * @param \QontoApi|null     $api         QontoApi handler
+     * @param Api|null           $api         Api handler
      */
-    public function __construct(\DoliDB $db, $accountOrId = null, ?\QontoApi $api = null) {
+    public function __construct(\DoliDB $db, $accountOrId = null, ?Api $api = null) {
 		$this->db	= $db;
 		$this->api	= $api;
 		if ($accountOrId !== null) $this->initAccount($accountOrId);
@@ -172,8 +172,8 @@ class Updater
 			}
 
 			if ($this->api === null) {
-				if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
-				$this->api = new \QontoApi();
+				if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);
+				$this->api = new Api();
 			}
 
 			$qonto_trx = $this->api->getTransaction($qonto_id);
@@ -901,10 +901,10 @@ class Updater
 				if ($doc === null) return $this->rollbackFail();
 
 				if ($exact) {
-					if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
+					if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
 					$remain = $doc instanceof \ExpenseReport
-						? \QontoRepository::remainToPay((float) $doc->total_ttc, $doc->getSumPayments())
-						: \QontoRepository::remainToPay((float) $doc->amount, $doc->getSommePaiement());
+						? Repository::remainToPay((float) $doc->total_ttc, $doc->getSumPayments())
+						: Repository::remainToPay((float) $doc->amount, $doc->getSommePaiement());
 					if (!self::isSameAmount($remain, $amount)) {
 						return $this->rollbackFail(__METHOD__ . ": The remain to pay of document " . (int) $doc_id . " (" . $type . ") is no longer the amount of the transaction.", LOG_WARNING);
 					}

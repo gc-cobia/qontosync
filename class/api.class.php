@@ -6,6 +6,8 @@
  * @license    GPLv3
  */
 
+namespace QontoSync;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
@@ -16,7 +18,7 @@ if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qont
 /**
  * Client class for interacting with Qonto REST API v2.
  */
-class QontoApi
+class Api
 {
 	/** @var string */
 	const BASE_URL_PROD = "https://thirdparty.qonto.com";
@@ -41,7 +43,7 @@ class QontoApi
 	private $configMissing = false;
 
 	/**
-	 * QontoApi constructor (falls back to Dolibarr module constants when empty/null).
+	 * Api constructor (falls back to Dolibarr module constants when empty/null).
 	 *
 	 * @param string        $apiKey       API key
 	 * @param string        $slug         Organization slug

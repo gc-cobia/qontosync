@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Api;
 use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
@@ -367,14 +368,14 @@ if (!function_exists('isModEnabled')) {
  * The updater is created without its constructor, and the database handler, the bank account and the API are set in
  * its private properties.
  *
- * Each test runs in its own process (class attribute), where stand-ins of PaymentVarious, Matching, QontoApi,
+ * Each test runs in its own process (class attribute), where stand-ins of PaymentVarious, Matching, Api,
  * AccountLine and ExtraFields are defined (the method does not load the real ones when the classes exist), as well as
  * getEntity() (only entity 1 is allowed). linkTransaction(), Transaction and qontosyncStatementRef() are the real
  * ones. The stand-ins take their data from the database handler and record what is done in $db->calls:
  * - $db->linked: what Matching::isLinked() returns (0 = not linked);
  * - $db->createResult, $db->fkBank: what PaymentVarious::create() returns, and the bank line it sets (0 = none);
  * - $db->line: properties set by AccountLine::fetch() (null = the bank line does not exist);
- * - $db->apiTransaction: what QontoApi::getTransaction() returns.
+ * - $db->apiTransaction: what Api::getTransaction() returns.
  * The bank line has no extrafield row yet (fetch_object() returns false), as a line just created by the payment.
  */
 #[RunTestsInSeparateProcesses]
@@ -401,7 +402,7 @@ final class createVariousPaymentTest extends TestCase
         ];
         $GLOBALS['user'] = (object) ['id' => 3];
 
-        // Matching is in the namespace of the module, the other stand-ins in the global one
+        // Matching and Api are in the namespace of the module, the other stand-ins in the global one
         eval('
             namespace QontoSync;
             class Matching {
@@ -413,9 +414,7 @@ final class createVariousPaymentTest extends TestCase
                     return $this->db->linked;
                 }
             }
-        ');
-        eval('
-            class QontoApi {
+            class Api {
                 public $db;
                 public function getTransaction($id)
                 {
@@ -423,6 +422,8 @@ final class createVariousPaymentTest extends TestCase
                     return $this->db->apiTransaction;
                 }
             }
+        ');
+        eval('
             class PaymentVarious {
                 public $db;
                 public $id;
@@ -521,7 +522,7 @@ final class createVariousPaymentTest extends TestCase
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('db')->setValue($updater, $this->db);
         $reflection->getProperty('account')->setValue($updater, $noAccount ? null : ($account ?? (object) ['id' => 7, 'entity' => 1]));
-        $api = new QontoApi();
+        $api = new Api();
         $api->db = $this->db;
         $reflection->getProperty('api')->setValue($updater, $api);
 

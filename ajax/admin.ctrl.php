@@ -6,6 +6,8 @@
  * @license    GPLv3
  */
 
+use QontoSync\Api;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
@@ -26,7 +28,7 @@ class AdminController
     private $db;
     /** @var array */
     private $data;
-    /** @var QontoApi */
+    /** @var Api */
     private $api;
     /** @var array<int,array{type:string,text:string}> Messages to show to the user */
     private $messages = [];
@@ -63,8 +65,8 @@ class AdminController
         $apiKey         = $this->data['api_key'] ?? null;
         $sandboxToken   = $this->data['sandbox_token'] ?? null;
 
-        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
-        $api = new QontoApi($apiKey, $slug, null, $sandboxToken);
+        if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);
+        $api = new Api($apiKey, $slug, null, $sandboxToken);
 
         if ($api->isConfigured() === false) {
             return ['http_code' => 400, 'error' => 'API_NOT_CONFIGURED'];
@@ -79,8 +81,8 @@ class AdminController
 
     public function getBankAccounts(): array
     {
-        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
-        $api = new QontoApi();
+        if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);
+        $api = new Api();
 
         if ($api->isConfigured() === false) {
             return ['http_code' => 400, 'error' => 'API_NOT_CONFIGURED'];

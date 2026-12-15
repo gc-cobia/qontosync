@@ -6,6 +6,9 @@
  * @license    GPLv3
  */
 
+use QontoSync\Api;
+use QontoSync\Ged;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
 	http_response_code(403);
 	exit('Access Forbidden');
@@ -17,9 +20,9 @@ if (!class_exists('EInvoicing')) dol_include_once('/einvoicing/class/einvoicing.
 if (!function_exists('einvoicingReceptionDisabled')) dol_include_once('/einvoicing/lib/einvoicing.lib.php');
 // Needed by AbstractPDPProvider::logCall(), which records the API calls.
 if (!class_exists('Call')) dol_include_once('/einvoicing/class/call.class.php', 'Call');
-if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
+if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);
 if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
-if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/ged.class.php', 'QontoGed');
+if (!class_exists(Ged::class)) dol_include_once('/qontosync/class/ged.class.php', Ged::class);
 
 /**
  * Qonto as a PDP / Access Point provider of the community module EInvoicing.
@@ -28,7 +31,7 @@ if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/ged.class.php'
  * supplier lifecycle statuses Qonto supports (rejection, payment) are sent back. Customer invoices are not
  * sent through Qonto by this provider.
  *
- * There is no OAuth here: the authentication is the Qonto API key managed by QontoSync (QontoApi), which
+ * There is no OAuth here: the authentication is the Qonto API key managed by QontoSync (Api), which
  * stays the single owner of the credentials and of every HTTP call to Qonto.
  */
 class QontoPDPProvider extends AbstractPDPProvider
@@ -68,10 +71,10 @@ class QontoPDPProvider extends AbstractPDPProvider
 	 */
 	const QONTO_REJECTABLE_STATUSES = array('to_review', 'to_pay', 'to_approve', 'awaiting_payment');
 
-	/** @var QontoApi|null Client of the Qonto API (credentials of QontoSync) */
+	/** @var Api|null Client of the Qonto API (credentials of QontoSync) */
 	private $qontoApi = null;
 
-	/** @var QontoGed|null Downloader of the pre-signed attachment URLs */
+	/** @var Ged|null Downloader of the pre-signed attachment URLs */
 	private $qontoGed = null;
 
 
@@ -94,8 +97,8 @@ class QontoPDPProvider extends AbstractPDPProvider
 			'provider_url'  => 'https://qonto.com',
 			'prod_auth_url' => '',
 			'test_auth_url' => '',
-			'prod_api_url'  => QontoApi::BASE_URL_PROD,
-			'test_api_url'  => QontoApi::BASE_URL_SANDBOX,
+			'prod_api_url'  => Api::BASE_URL_PROD,
+			'test_api_url'  => Api::BASE_URL_SANDBOX,
 			'dol_prefix'    => 'EINVOICING_QONTO',
 			'has_validator' => 0,
 			'live'          => getDolGlobalInt('EINVOICING_LIVE', 0),
@@ -107,12 +110,12 @@ class QontoPDPProvider extends AbstractPDPProvider
 	/**
 	 * Get the Qonto API client (created on first use).
 	 *
-	 * @return QontoApi
+	 * @return Api
 	 */
 	private function getApi()
 	{
 		if ($this->qontoApi === null) {
-			$this->qontoApi = new QontoApi();
+			$this->qontoApi = new Api();
 		}
 
 		return $this->qontoApi;
@@ -121,12 +124,12 @@ class QontoPDPProvider extends AbstractPDPProvider
 	/**
 	 * Get the downloader of Qonto attachments (created on first use).
 	 *
-	 * @return QontoGed
+	 * @return Ged
 	 */
 	private function getGed()
 	{
 		if ($this->qontoGed === null) {
-			$this->qontoGed = new QontoGed($this->db);
+			$this->qontoGed = new Ged($this->db);
 		}
 
 		return $this->qontoGed;
@@ -574,7 +577,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 
 		$content = $this->getGed()->downloadUrl($url);
 		if ($content === false || $content === '') {
-			// QontoGed::$error is a translation key of the core, whose texts are about local files: say what happened instead
+			// Ged::$error is a translation key of the core, whose texts are about local files: say what happened instead
 			$causes = array(
 				'ErrorBadUrl' => 'QontoPDPAttachmentBadUrl',
 				'ErrorFileSizeTooLarge' => 'QontoPDPAttachmentTooLarge',
@@ -695,7 +698,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 	}
 
 	/**
-	 * Build a readable error message from a failed call of QontoApi::request().
+	 * Build a readable error message from a failed call of Api::request().
 	 *
 	 * @param array{status_code:int,content:string,data:?array,trace_id:string,error:string} $result Result of the call
 	 * @return string
@@ -722,7 +725,7 @@ class QontoPDPProvider extends AbstractPDPProvider
 			}
 		}
 
-		// QontoApi::$error is a translation key ('ErrorHTTPCode422 (Trace-ID: ...)'), not a message: on an HTTP
+		// Api::$error is a translation key ('ErrorHTTPCode422 (Trace-ID: ...)'), not a message: on an HTTP
 		// error the callers already print the status code, so only the Qonto detail and the trace id are kept.
 		// A transport or configuration error (no HTTP code) keeps its own text, translated when it is a key.
 		global $langs;

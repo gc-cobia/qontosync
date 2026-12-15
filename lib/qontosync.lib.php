@@ -6,6 +6,8 @@
  * @license    GPLv3
  */
 
+use QontoSync\Repository;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
@@ -185,8 +187,8 @@ function qontosyncLinkedBankAccountFilter($db): string
 {
     global $langs, $user;
 
-    if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-    $repository = new QontoRepository($db);
+    if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
+    $repository = new Repository($db);
     $rowids = $repository->getLinkedBankAccountIds();
 
     if (empty($rowids)) {

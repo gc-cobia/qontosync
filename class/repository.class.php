@@ -6,7 +6,7 @@
  * @license    GPLv3
  */
 
-use QontoSync\AccountTrait;
+namespace QontoSync;
 
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
@@ -24,19 +24,19 @@ if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/banka
  * - Arrays/Lists MUST be validated before implode()
  */
 
-class QontoRepository
+class Repository
 {
    	use AccountTrait;
 
-    /** @var DoliDB */
+    /** @var \DoliDB */
     private $db;
 
     /**
      * Constructor
      *
-     * @param DoliDB|null $db Database handler
+     * @param \DoliDB|null $db Database handler
      */
-	public function __construct(DoliDB $db, $accountOrId = null)
+	public function __construct(\DoliDB $db, $accountOrId = null)
 	{
 		$this->db = $db;
 		if ($accountOrId !== null) $this->initAccount($accountOrId);
@@ -88,7 +88,7 @@ class QontoRepository
 			$resql_c_inv = $this->db->query($sql_c_inv);
 			if ($resql_c_inv) {
 				if (!class_exists('Facture')) require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
-				$fact = new Facture($this->db);							
+				$fact = new \Facture($this->db);							
 				
 				while ($obj_c_inv = $this->db->fetch_object($resql_c_inv)) {
 
@@ -143,7 +143,7 @@ class QontoRepository
 			$resql_s_inv = $this->db->query($sql_s_inv);
 			if ($resql_s_inv) {
 				if (!class_exists('FactureFournisseur')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
-				$fact_fourn = new FactureFournisseur($this->db);
+				$fact_fourn = new \FactureFournisseur($this->db);
 				
 				while ($obj_s_inv = $this->db->fetch_object($resql_s_inv)) {
 					$fact_fourn->id = $obj_s_inv->rowid;
@@ -188,7 +188,7 @@ class QontoRepository
 			$resql_vat = $this->db->query($sql_vat);
 			if ($resql_vat) {
 				if (!class_exists('Tva')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/tva.class.php';
-				$vat = new Tva($this->db);
+				$vat = new \Tva($this->db);
 
 				while ($obj_vat = $this->db->fetch_object($resql_vat)) {
 					$vat->id = (int) $obj_vat->rowid;
@@ -217,7 +217,7 @@ class QontoRepository
             $resql_soc = $this->db->query($sql_soc);
             if ($resql_soc) {
                 if (!class_exists('ChargeSociales')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/chargesociales.class.php';
-                $charge = new ChargeSociales($this->db);
+                $charge = new \ChargeSociales($this->db);
 
                 while ($obj_soc = $this->db->fetch_object($resql_soc)) {
                     $charge->id = (int) $obj_soc->rowid;
@@ -249,7 +249,7 @@ class QontoRepository
             $resql_sal = $this->db->query($sql_sal);
             if ($resql_sal) {
                 if (!class_exists('Salary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/salary.class.php';
-                $salary = new Salary($this->db);
+                $salary = new \Salary($this->db);
 
                 while ($obj_sal = $this->db->fetch_object($resql_sal)) {
                     $salary->id = (int) $obj_sal->rowid;
@@ -297,7 +297,7 @@ class QontoRepository
             $resql_exp = $this->db->query($sql_exp);
             if ($resql_exp) {
                 if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
-                $expense = new ExpenseReport($this->db);
+                $expense = new \ExpenseReport($this->db);
 
                 while ($obj_exp = $this->db->fetch_object($resql_exp)) {
                     $expense->id = (int) $obj_exp->rowid;
@@ -436,7 +436,7 @@ class QontoRepository
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
                         if (!class_exists('Facture')) require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
-                        $fact = new Facture($this->db);
+                        $fact = new \Facture($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
                             $fact->id = (int) $doc->rowid;
                             $fact->ref = $doc->ref;
@@ -454,7 +454,7 @@ class QontoRepository
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
                         if (!class_exists('FactureFournisseur')) require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
-                        $fact_fourn = new FactureFournisseur($this->db);
+                        $fact_fourn = new \FactureFournisseur($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
                             $fact_fourn->id = (int) $doc->rowid;
                             $fact_fourn->ref = $doc->ref;
@@ -472,7 +472,7 @@ class QontoRepository
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
                         if (!class_exists('Tva')) require_once DOL_DOCUMENT_ROOT.'/compta/tva/class/tva.class.php';
-                        $vat = new Tva($this->db);
+                        $vat = new \Tva($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
                             $vat->id = (int) $doc->rowid;
                             $vat->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()
@@ -490,7 +490,7 @@ class QontoRepository
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
                         if (!class_exists('ChargeSociales')) require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/chargesociales.class.php';
-                        $charge = new ChargeSociales($this->db);
+                        $charge = new \ChargeSociales($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
                             $charge->id = (int) $doc->rowid;
                             $charge->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()
@@ -508,7 +508,7 @@ class QontoRepository
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
                         if (!class_exists('ExpenseReport')) require_once DOL_DOCUMENT_ROOT.'/expensereport/class/expensereport.class.php';
-                        $expense = new ExpenseReport($this->db);
+                        $expense = new \ExpenseReport($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
                             $expense->id = (int) $doc->rowid;
                             $expense->ref = $doc->ref;
@@ -526,7 +526,7 @@ class QontoRepository
                     $res2 = $this->db->query($sql2);
                     if ($res2) {
                         if (!class_exists('Salary')) require_once DOL_DOCUMENT_ROOT.'/salaries/class/salary.class.php';
-                        $salary = new Salary($this->db);
+                        $salary = new \Salary($this->db);
                         while ($doc = $this->db->fetch_object($res2)) {
                             $salary->id = (int) $doc->rowid;
                             $salary->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()
@@ -548,7 +548,7 @@ class QontoRepository
         
         if ($res_var) {
             if (!class_exists('PaymentVarious')) require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/paymentvarious.class.php';
-            $various = new PaymentVarious($this->db);
+            $various = new \PaymentVarious($this->db);
             while ($doc = $this->db->fetch_object($res_var)) {
                 $various->id = (int) $doc->payment_id;
                 $various->ref = dol_escape_htmltag($doc->ref); // Text of the link, not escaped by getNomUrl()

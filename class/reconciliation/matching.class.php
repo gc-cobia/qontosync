@@ -49,8 +49,8 @@ class Matching
 		}
 
 		if (!isset($this->links_cache[$this->account->id])) {
-			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-            $qontoRepo = new \QontoRepository($this->db, $this->account);
+			if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
+            $qontoRepo = new Repository($this->db, $this->account);
 			$links = $qontoRepo->getLinkedQontoIds();
 			if ($links === false) {
 				return -1;
@@ -88,8 +88,8 @@ class Matching
 		
 		// REALTIME Mode: Used during insert/update to strictly avoid race conditions
 		} else {
-			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-            $qontoRepo = new \QontoRepository($this->db, $this->account);
+			if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
+            $qontoRepo = new Repository($this->db, $this->account);
 			$result = $qontoRepo->getLinkedQontoIds($qonto_id);
 			if ($result === false) {
 				return -2;
@@ -118,8 +118,8 @@ class Matching
 			return [];
 		}
 		
-		if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-		$qontoRepo = new \QontoRepository($this->db, $this->account);
+		if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
+		$qontoRepo = new Repository($this->db, $this->account);
 		
 		/**
 		* Items will be loaded only if at least one transaction is unlinked
@@ -300,8 +300,8 @@ class Matching
 
 		$months_data = [];
 
-		if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-		$qontoRepo = new \QontoRepository($this->db, $this->account);
+		if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
+		$qontoRepo = new Repository($this->db, $this->account);
 
 		// 1. Retrieving pure Dolibarr balances via the Repository
 		$dolibarr_balances = $qontoRepo->getMonthlyBalances($year);

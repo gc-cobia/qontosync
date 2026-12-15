@@ -7,7 +7,10 @@
  */
 
 use QontoSync\AccountTrait;
+use QontoSync\Api;
+use QontoSync\Ged;
 use QontoSync\Matching;
+use QontoSync\Repository;
 use QontoSync\Token;
 use QontoSync\Transaction;
 use QontoSync\Updater;
@@ -114,10 +117,10 @@ class ReconciliationController
      * only if the embedded payload TTL has expired.
      *
      * @param  array         $verifiedResult Result returned by verifyTransactionToken()
-     * @param  QontoApi|null $api            Lazy-initialized QontoApi reference
+     * @param  Api|null      $api            Lazy-initialized Api reference
      * @return array|null                    Transaction array ready for controller/updater, or null on error
      */
-    private function resolveVerifiedTransaction(array $verifiedResult, ?QontoApi &$api = null): ?array
+    private function resolveVerifiedTransaction(array $verifiedResult, ?Api &$api = null): ?array
     {
         $payload = (isset($verifiedResult['payload']) && is_array($verifiedResult['payload'])) ? $verifiedResult['payload'] : null;
         if (empty($payload)) {
@@ -129,8 +132,8 @@ class ReconciliationController
         }
 
         if ($api === null) {
-            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
-            $api = new QontoApi();
+            if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);
+            $api = new Api();
         }
 
         $fresh = $api->getTransaction(Transaction::id($payload));
@@ -212,8 +215,8 @@ class ReconciliationController
         }
 
         if ($transactions === null) {
-            if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
-            $api = new QontoApi();
+            if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);
+            $api = new Api();
 
             $transactions = $api->getTransactions([
                 'bank_account_id'   => $this->qontoAccountId(),
@@ -543,8 +546,8 @@ class ReconciliationController
             return ['http_code' => 404, 'error' => 'TRANSACTION_NOT_FOUND'];
         }
 
-        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-        $qontoRepo = new QontoRepository($this->db, $this->account);
+        if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
+        $qontoRepo = new Repository($this->db, $this->account);
 
         if (!class_exists(Matching::class)) dol_include_once('/qontosync/class/reconciliation/matching.class.php', Matching::class);
         $qontoMatching = new Matching($this->db, $this->account);
@@ -922,8 +925,8 @@ class ReconciliationController
         $qontoGed = null;
 
         if ($has_attachment) {
-            if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/ged.class.php', 'QontoGed');
-            $qontoGed = new QontoGed($this->db, $this->account);
+            if (!class_exists(Ged::class)) dol_include_once('/qontosync/class/ged.class.php', Ged::class);
+            $qontoGed = new Ged($this->db, $this->account);
 
             if ($qontoGed->validateAttachment($attached_file) <= 0) {
                 return ['http_code' => 400, 'error' => 'FAILED_TO_SAVE_ATTACHMENT'];

@@ -88,8 +88,8 @@ class BankAccountLinker
      * A Qonto bank account is linked only when exactly one unlinked Dolibarr bank account has its IBAN. A masked IBAN
      * (organization verification pending) matches no Dolibarr bank account.
      *
-     * @param  array<int,array<string,mixed>> $qontoAccounts Bank accounts of QontoApi::getBankAccounts()
-     * @param  array<int,object>              $bankAccounts  Bank accounts of QontoRepository::getBankAccountsWithQontoLink()
+     * @param  array<int,array<string,mixed>> $qontoAccounts Bank accounts of Api::getBankAccounts()
+     * @param  array<int,object>              $bankAccounts  Bank accounts of Repository::getBankAccountsWithQontoLink()
      * @return int                                           Number of bank accounts linked
      */
     public function autoLink(array $qontoAccounts, array $bankAccounts): int
@@ -129,8 +129,8 @@ class BankAccountLinker
     /**
      * Qonto bank accounts that no Dolibarr bank account is linked to.
      *
-     * @param  array<int,array<string,mixed>> $qontoAccounts Bank accounts of QontoApi::getBankAccounts()
-     * @param  array<int,object>              $bankAccounts  Bank accounts of QontoRepository::getBankAccountsWithQontoLink()
+     * @param  array<int,array<string,mixed>> $qontoAccounts Bank accounts of Api::getBankAccounts()
+     * @param  array<int,object>              $bankAccounts  Bank accounts of Repository::getBankAccountsWithQontoLink()
      * @return array<int,array<string,mixed>>                Qonto bank accounts with an ID and no linked bank account
      */
     public static function getUnlinkedQontoAccounts(array $qontoAccounts, array $bankAccounts): array
@@ -198,7 +198,7 @@ class BankAccountLinker
      * external account (like the bank name, see createFromQonto()) or the name already starts with 'Qonto' (whatever
      * the case), cut to the 50 characters of a Dolibarr label.
      *
-     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (Api::getBankAccounts())
      * @return string                            Label, '' if the Qonto bank account has no name
      */
     public static function suggestLabel(array $qontoAccount): string
@@ -230,7 +230,7 @@ class BankAccountLinker
      * Bank address (domiciliation) of the Dolibarr bank account of a Qonto bank account. The Qonto API does not give
      * it: it is the fixed BANK_ADDRESS. None for an external account, held by another bank.
      *
-     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (Api::getBankAccounts())
      * @return string                            Bank address, '' if there is none
      */
     public static function getBankAddress(array $qontoAccount): string
@@ -247,7 +247,7 @@ class BankAccountLinker
      * None for an external account, held by another bank, nor for a bank account of another country than
      * BANK_ADDRESS: Dolibarr only offers the states of the country of the bank account.
      *
-     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (Api::getBankAccounts())
      * @param  string              $countryCode  Code of the country of the Dolibarr bank account
      * @return string                            State code, '' if there is none
      */
@@ -264,7 +264,7 @@ class BankAccountLinker
      * Web site of the bank of the Dolibarr bank account of a Qonto bank account: the fixed BANK_URL. None for an
      * external account, held by another bank.
      *
-     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (Api::getBankAccounts())
      * @return string                            URL, '' if there is none
      */
     public static function getBankUrl(array $qontoAccount): string
@@ -278,7 +278,7 @@ class BankAccountLinker
      * Dolibarr fields (60 and 255 characters). Qonto gives the address as one text: the zip code and the town of the
      * owner are not set apart.
      *
-     * @param  array<string,mixed> $organization Organization (QontoApi::getOrganization())
+     * @param  array<string,mixed> $organization Organization (Api::getOrganization())
      * @return array{name:string,address:string,country:string} Country: 2-letter code in upper case, '' if it is not one
      */
     public static function getOwner(array $organization): array
@@ -320,8 +320,8 @@ class BankAccountLinker
      * getBankStateCode(), getBankUrl()), the organization as owner (getOwner()), and an initial balance of 0 on
      * January 1st of the current year. Its country is the one of the IBAN, else the legal country of the organization.
      *
-     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
-     * @param  array<string,mixed> $organization Organization (QontoApi::getOrganization())
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (Api::getBankAccounts())
+     * @param  array<string,mixed> $organization Organization (Api::getOrganization())
      * @param  string              $ref          Reference of the bank account (12 characters at most, unique)
      * @param  string              $label        Label of the bank account (50 characters at most, unique)
      * @param  \User               $user         User creating the bank account
@@ -364,8 +364,8 @@ class BankAccountLinker
             return -1;
         }
 
-        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-        $repository = new \QontoRepository($this->db);
+        if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
+        $repository = new Repository($this->db);
         $bankAccounts = $repository->getBankAccountsWithQontoLink();
         if ($bankAccounts === false) {
             $this->error = 'QontoAccountLinkNotRead';
@@ -443,13 +443,13 @@ class BankAccountLinker
      * currency that is not a 3-letter code, an empty bank address, state or web site and an empty value of the owner
      * are not compared.
      *
-     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (Api::getBankAccounts())
      * @param  object              $bankAccount  Dolibarr bank account with label, iban, bic, currency_code, status,
      *                                           address, country_code, state_code, url, owner_name, owner_address and
      *                                           owner_country_code (a row of
-     *                                           QontoRepository::getBankAccountsWithQontoLink(), or an Account after
+     *                                           Repository::getBankAccountsWithQontoLink(), or an Account after
      *                                           loadOwnerCountryCode())
-     * @param  array<string,mixed> $organization Organization (QontoApi::getOrganization())
+     * @param  array<string,mixed> $organization Organization (Api::getOrganization())
      * @return array<string,array{old:string,new:string}> Changes keyed by field ('label', 'iban', 'bic', 'currency',
      *                                           'status', 'address', 'state', 'url', 'owner_name', 'owner_address',
      *                                           'owner_country'); status values are 'open' and 'closed', state ones
@@ -521,8 +521,8 @@ class BankAccountLinker
      * state or the owner country is chosen and Dolibarr does not know it.
      *
      * @param  int                 $accountId    Dolibarr bank account ID, linked to $qontoAccount
-     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
-     * @param  array<string,mixed> $organization Organization (QontoApi::getOrganization())
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (Api::getBankAccounts())
+     * @param  array<string,mixed> $organization Organization (Api::getOrganization())
      * @param  string[]            $fields       Fields to update among 'label', 'iban', 'bic', 'currency', 'status',
      *                                           'address', 'state', 'url', 'owner_name', 'owner_address',
      *                                           'owner_country'
@@ -550,8 +550,8 @@ class BankAccountLinker
             return 0;
         }
 
-        if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-        $repository = new \QontoRepository($this->db);
+        if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
+        $repository = new Repository($this->db);
 
         if (isset($changes['label'])) {
             // The label is unique in the entity: checked here, as Account::update() prints the SQL error of a duplicate
@@ -661,7 +661,7 @@ class BankAccountLinker
      * its IBAN created (not masked). Qonto also requires the organization to have passed its compliance checks, which
      * only the API call tells.
      *
-     * @param  array<string,mixed> $qontoAccount Qonto bank account (QontoApi::getBankAccounts())
+     * @param  array<string,mixed> $qontoAccount Qonto bank account (Api::getBankAccounts())
      * @return bool                              True if the IBAN certificate can be asked for
      */
     public static function canGetIbanCertificate(array $qontoAccount): bool
@@ -675,7 +675,7 @@ class BankAccountLinker
     /**
      * Write or clear the extrafield qonto_account_id of a Dolibarr bank account of an allowed entity.
      *
-     * The link is written with CommonObject::updateExtraField(). It is cleared to NULL by QontoRepository:
+     * The link is written with CommonObject::updateExtraField(). It is cleared to NULL by Repository:
      * updateExtraField() writes nothing for a null value and stores '' for an empty one, and two '' values
      * would break the unique index of the extrafield.
      *
@@ -691,8 +691,8 @@ class BankAccountLinker
         }
 
         if ($qontoAccountId === null) {
-            if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-            $repository = new \QontoRepository($this->db);
+            if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
+            $repository = new Repository($this->db);
             $written = $repository->clearQontoAccountLink((int) $this->account->id);
         } else {
             $this->account->array_options['options_' . self::EXTRAFIELD] = $qontoAccountId;

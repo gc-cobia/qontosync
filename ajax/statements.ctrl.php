@@ -7,6 +7,8 @@
  */
 
 use QontoSync\AccountTrait;
+use QontoSync\Api;
+use QontoSync\Ged;
 use QontoSync\Matching;
 
 if (!defined('DOL_DOCUMENT_ROOT')) {
@@ -78,8 +80,8 @@ class StatementsController
             return ['http_code' => 400, 'error' => 'INVALID_PARAMETERS'];
         }
 
-        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
-        $api = new QontoApi();
+        if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);
+        $api = new Api();
 
         $dateStart = sprintf("%04d-01-01", $year);
         $dateEnd   = sprintf("%04d-12-31", $year);
@@ -162,11 +164,11 @@ class StatementsController
             return ['http_code' => 400, 'error' => 'INVALID_PARAMETERS'];
         }
 
-        if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
-        $api = new QontoApi();
+        if (!class_exists(Api::class)) dol_include_once('/qontosync/class/api.class.php', Api::class);
+        $api = new Api();
 
-        if (!class_exists('QontoGed')) dol_include_once('/qontosync/class/ged.class.php', 'QontoGed');
-        $qontoGed = new QontoGed($this->db, $this->account);
+        if (!class_exists(Ged::class)) dol_include_once('/qontosync/class/ged.class.php', Ged::class);
+        $qontoGed = new Ged($this->db, $this->account);
 
         $sync_result = $qontoGed->syncStatementsGED($year, $api);
 
