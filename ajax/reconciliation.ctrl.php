@@ -6,13 +6,15 @@
  * @license    GPLv3
  */
 
+use QontoSync\Token;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
 }
 
 if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
-if (!class_exists('QontoToken')) dol_include_once('/qontosync/class/reconciliation/token.class.php', 'QontoToken');
+if (!class_exists(Token::class)) dol_include_once('/qontosync/class/reconciliation/token.class.php', Token::class);
 if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', 'QontoTransaction');
 if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
  
@@ -67,7 +69,7 @@ class ReconciliationController
             return '';
         }
 
-        return QontoToken::signPayload(
+        return Token::signPayload(
             'trx_v2',
             (string) ((int) $this->account->id),
             $qontoId,
@@ -89,7 +91,7 @@ class ReconciliationController
             return null;
         }
 
-        $verified = QontoToken::verifyPayload(
+        $verified = Token::verifyPayload(
             'trx_v2',
             (string) ((int) $this->account->id),
             $qontoId,

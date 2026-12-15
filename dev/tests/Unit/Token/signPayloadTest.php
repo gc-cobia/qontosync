@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Token;
 
 // The class under test, from the working tree
 require_once __DIR__ . '/../../../../class/reconciliation/token.class.php';
 
 /**
- * QontoToken::signPayload(): token "<base64url(json)>.<hmac>" carrying a payload, the ID and an expiry.
+ * Token::signPayload(): token "<base64url(json)>.<hmac>" carrying a payload, the ID and an expiry.
  *
  * The signature of the token depends on the time (the expiry is in the payload), so it cannot be a fixed value here:
  * its binding to the entity, the domain, the scope, the ID and the secret is checked through verifyPayload(), whose
@@ -47,7 +48,7 @@ final class signPayloadTest extends TestCase
 
     public function testTokenIsAPayloadAndAHexSignatureSeparatedByADot(): void
     {
-        $token = QontoToken::signPayload('trx_v2', '5', 'abc', ['k' => 'v']);
+        $token = Token::signPayload('trx_v2', '5', 'abc', ['k' => 'v']);
 
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]+\.[0-9a-f]{64}$/', $token);
     }
@@ -55,7 +56,7 @@ final class signPayloadTest extends TestCase
     public function testPayloadIsInTheTokenWithTheIdAndTheExpiry(): void
     {
         $before = time();
-        $token = QontoToken::signPayload('trx_v2', '5', 'abc', ['k' => 'v', 'n' => 3], 100);
+        $token = Token::signPayload('trx_v2', '5', 'abc', ['k' => 'v', 'n' => 3], 100);
         $after = time();
 
         $data = $this->payloadOf($token);
@@ -70,7 +71,7 @@ final class signPayloadTest extends TestCase
     public function testDefaultLifetimeIsTwoHours(): void
     {
         $before = time();
-        $data = $this->payloadOf(QontoToken::signPayload('trx_v2', '5', 'abc', []));
+        $data = $this->payloadOf(Token::signPayload('trx_v2', '5', 'abc', []));
         $after = time();
 
         $this->assertGreaterThanOrEqual($before + 7200, $data['_exp']);
@@ -80,7 +81,7 @@ final class signPayloadTest extends TestCase
     public function testNegativeLifetimeGivesAnExpiryInThePast(): void
     {
         $before = time();
-        $data = $this->payloadOf(QontoToken::signPayload('trx_v2', '5', 'abc', [], -60));
+        $data = $this->payloadOf(Token::signPayload('trx_v2', '5', 'abc', [], -60));
 
         $this->assertLessThanOrEqual($before - 60 + 1, $data['_exp']);
         $this->assertLessThan($before, $data['_exp']);
@@ -88,7 +89,7 @@ final class signPayloadTest extends TestCase
 
     public function testEmptyPayloadStillCarriesTheIdAndTheExpiry(): void
     {
-        $data = $this->payloadOf(QontoToken::signPayload('trx_v2', '5', 'abc', []));
+        $data = $this->payloadOf(Token::signPayload('trx_v2', '5', 'abc', []));
 
         $this->assertSame(['_id', '_exp'], array_keys($data));
     }
@@ -96,7 +97,7 @@ final class signPayloadTest extends TestCase
     public function testIdAndExpiryOfTheCallerPayloadAreReplaced(): void
     {
         $before = time();
-        $data = $this->payloadOf(QontoToken::signPayload('trx_v2', '5', 'abc', ['_id' => 'other', '_exp' => 1], 100));
+        $data = $this->payloadOf(Token::signPayload('trx_v2', '5', 'abc', ['_id' => 'other', '_exp' => 1], 100));
 
         $this->assertSame('abc', $data['_id']);
         $this->assertGreaterThanOrEqual($before + 100, $data['_exp']);
@@ -104,15 +105,15 @@ final class signPayloadTest extends TestCase
 
     public function testSurroundingSpacesAreIgnored(): void
     {
-        $token = QontoToken::signPayload(" trx_v2\n", "\t5 ", ' abc ', []);
+        $token = Token::signPayload(" trx_v2\n", "\t5 ", ' abc ', []);
 
         $this->assertSame('abc', $this->payloadOf($token)['_id']);
-        $this->assertNotNull(QontoToken::verifyPayload('trx_v2', '5', 'abc', $token));
+        $this->assertNotNull(Token::verifyPayload('trx_v2', '5', 'abc', $token));
     }
 
     public function testUnicodeAndSlashesAreKeptAsTheyAre(): void
     {
-        $token = QontoToken::signPayload('trx_v2', '5', 'abc', ['label' => 'Café/été']);
+        $token = Token::signPayload('trx_v2', '5', 'abc', ['label' => 'Café/été']);
         $json = base64_decode(strtr(explode('.', $token, 2)[0], '-_', '+/'), true);
 
         $this->assertStringContainsString('"label":"Café/été"', $json);
@@ -122,7 +123,7 @@ final class signPayloadTest extends TestCase
     {
         // Payloads whose base64 contains '+', '/' and '=' with the standard alphabet
         foreach (['>>>>', '????', '>>>', 'a', 'ab'] as $value) {
-            $token = QontoToken::signPayload('trx_v2', '5', 'abc', ['k' => $value]);
+            $token = Token::signPayload('trx_v2', '5', 'abc', ['k' => $value]);
 
             $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]+\.[0-9a-f]{64}$/', $token, $value);
         }
@@ -141,29 +142,29 @@ final class signPayloadTest extends TestCase
     #[DataProvider('missingParts')]
     public function testMissingDomainScopeOrIdGivesNoToken(string $domain, string $scope, string $id): void
     {
-        $this->assertSame('', QontoToken::signPayload($domain, $scope, $id, ['k' => 'v']));
+        $this->assertSame('', Token::signPayload($domain, $scope, $id, ['k' => 'v']));
     }
 
     public function testNoInstanceSecretGivesNoToken(): void
     {
         $this->conf(1, '');
-        $this->assertSame('', QontoToken::signPayload('trx_v2', '5', 'abc', ['k' => 'v']));
+        $this->assertSame('', Token::signPayload('trx_v2', '5', 'abc', ['k' => 'v']));
 
         $GLOBALS['conf'] = (object) ['entity' => 1, 'file' => (object) []];
-        $this->assertSame('', QontoToken::signPayload('trx_v2', '5', 'abc', ['k' => 'v']));
+        $this->assertSame('', Token::signPayload('trx_v2', '5', 'abc', ['k' => 'v']));
     }
 
     public function testAPayloadThatCannotBeEncodedGivesNoToken(): void
     {
         // Invalid UTF-8: json_encode() fails
-        $this->assertSame('', QontoToken::signPayload('trx_v2', '5', 'abc', ['k' => "\xff"]));
+        $this->assertSame('', Token::signPayload('trx_v2', '5', 'abc', ['k' => "\xff"]));
     }
 
     public function testTokenIsAcceptedByVerifyPayload(): void
     {
-        $token = QontoToken::signPayload('trx_v2', '5', 'abc', ['k' => 'v']);
+        $token = Token::signPayload('trx_v2', '5', 'abc', ['k' => 'v']);
 
-        $this->assertSame(['payload' => ['k' => 'v'], 'expired' => false], QontoToken::verifyPayload('trx_v2', '5', 'abc', $token));
+        $this->assertSame(['payload' => ['k' => 'v'], 'expired' => false], Token::verifyPayload('trx_v2', '5', 'abc', $token));
     }
 
     /** @return array<string, array{int|string, string, string, string, string}> */
@@ -182,22 +183,22 @@ final class signPayloadTest extends TestCase
     #[DataProvider('otherContexts')]
     public function testTokenIsBoundToEntitySecretDomainScopeAndId(int|string $entity, string $secret, string $domain, string $scope, string $id): void
     {
-        $token = QontoToken::signPayload('trx_v2', '5', 'abc', ['k' => 'v']);
+        $token = Token::signPayload('trx_v2', '5', 'abc', ['k' => 'v']);
 
         $this->conf($entity, $secret);
 
-        $this->assertNull(QontoToken::verifyPayload($domain, $scope, $id, $token));
+        $this->assertNull(Token::verifyPayload($domain, $scope, $id, $token));
     }
 
     public function testTokenSignedForAnotherEntityIsRefused(): void
     {
         $this->conf(2);
-        $token = QontoToken::signPayload('trx_v2', '5', 'abc', ['k' => 'v']);
+        $token = Token::signPayload('trx_v2', '5', 'abc', ['k' => 'v']);
 
         $this->conf(1);
-        $this->assertNull(QontoToken::verifyPayload('trx_v2', '5', 'abc', $token));
+        $this->assertNull(Token::verifyPayload('trx_v2', '5', 'abc', $token));
 
         $this->conf(2);
-        $this->assertNotNull(QontoToken::verifyPayload('trx_v2', '5', 'abc', $token));
+        $this->assertNotNull(Token::verifyPayload('trx_v2', '5', 'abc', $token));
     }
 }

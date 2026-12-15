@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Token;
 
 // The class under test, from the working tree
 require_once __DIR__ . '/../../../../class/reconciliation/token.class.php';
 
 /**
- * QontoToken::verifyPayload(): checks a "<base64url(json)>.<hmac>" token and gives back its payload and its expiry state.
+ * Token::verifyPayload(): checks a "<base64url(json)>.<hmac>" token and gives back its payload and its expiry state.
  *
  * Every token below was computed outside PHP (Python hmac) for entity 1, secret 'secret-123', domain 'trx_v2',
  * scope '5' and id 'abc' (unless said otherwise), with
@@ -62,7 +63,7 @@ final class verifyPayloadTest extends TestCase
 
     private function verify(string $token, string $id = 'abc'): ?array
     {
-        return QontoToken::verifyPayload('trx_v2', '5', $id, $token);
+        return Token::verifyPayload('trx_v2', '5', $id, $token);
     }
 
     public function testAValidTokenGivesItsPayloadWithoutIdAndExpiry(): void
@@ -95,15 +96,15 @@ final class verifyPayloadTest extends TestCase
 
     public function testTokenSignedByTheClassIsExpiredOnlyAfterItsLifetime(): void
     {
-        $this->assertFalse($this->verify(QontoToken::signPayload('trx_v2', '5', 'abc', [], 60))['expired']);
-        $this->assertTrue($this->verify(QontoToken::signPayload('trx_v2', '5', 'abc', [], -60))['expired']);
+        $this->assertFalse($this->verify(Token::signPayload('trx_v2', '5', 'abc', [], 60))['expired']);
+        $this->assertTrue($this->verify(Token::signPayload('trx_v2', '5', 'abc', [], -60))['expired']);
     }
 
     public function testSurroundingSpacesOfDomainScopeAndIdAreIgnored(): void
     {
         $this->assertSame(
             ['payload' => ['k' => 'v'], 'expired' => false],
-            QontoToken::verifyPayload(" trx_v2\n", "\t5 ", ' abc ', self::FUTURE)
+            Token::verifyPayload(" trx_v2\n", "\t5 ", ' abc ', self::FUTURE)
         );
     }
 
@@ -167,7 +168,7 @@ final class verifyPayloadTest extends TestCase
     #[DataProvider('otherContexts')]
     public function testAnotherDomainScopeOrIdIsRefused(string $domain, string $scope, string $id): void
     {
-        $this->assertNull(QontoToken::verifyPayload($domain, $scope, $id, self::FUTURE));
+        $this->assertNull(Token::verifyPayload($domain, $scope, $id, self::FUTURE));
     }
 
     public function testATamperedPayloadIsRefused(): void
@@ -224,7 +225,7 @@ final class verifyPayloadTest extends TestCase
     #[DataProvider('missingParts')]
     public function testMissingDomainScopeOrIdIsRefusedEvenWithATokenSignedForIt(string $domain, string $scope, string $id, string $token): void
     {
-        $this->assertNull(QontoToken::verifyPayload($domain, $scope, $id, $token));
+        $this->assertNull(Token::verifyPayload($domain, $scope, $id, $token));
     }
 
     public function testEmptyTokenIsRefused(): void

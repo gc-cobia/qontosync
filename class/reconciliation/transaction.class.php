@@ -501,7 +501,7 @@ final class QontoTransaction
     /**
      * Keep only the fields of the transaction that the reconciliation actions need.
      *
-     * The reconciliation page receives this payload signed (QontoToken, 'trx_v2'),
+     * The reconciliation page receives this payload signed (QontoSync\Token, 'trx_v2'),
      * and sends it back to link the transaction: the server then uses it without
      * calling Qonto again. Amounts are unsigned, like in the Qonto API.
      *

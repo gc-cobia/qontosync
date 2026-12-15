@@ -6,6 +6,8 @@
  * @license    GPLv3
  */
 
+namespace QontoSync;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
@@ -14,7 +16,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 /**
  * Stateless HMAC-SHA256 token signer and verifier bound to Dolibarr entity and scope.
  */
-class QontoToken
+class Token
 {
     /** @var int Default payload token lifetime in seconds (2 hours) */
     const DEFAULT_TTL = 7200;
