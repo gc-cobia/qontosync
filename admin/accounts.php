@@ -6,6 +6,8 @@
  * @license    GPLv3
  */
 
+use QontoSync\BankAccountLinker;
+
 $res = 0;
 if (file_exists("../../main.inc.php")) $res = @include "../../main.inc.php";
 if (! $res && file_exists("../../../main.inc.php")) $res = @include "../../../main.inc.php";
@@ -15,7 +17,7 @@ if (! $res && preg_match('/\/custom\//', $_SERVER["PHP_SELF"])) $res = @include 
 if (!function_exists('qontosyncAdminPrepareHead')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 if (!class_exists('ExtraFields')) require_once DOL_DOCUMENT_ROOT.'/core/class/extrafields.class.php';
 if (!class_exists('QontoApi')) dol_include_once('/qontosync/class/api.class.php', 'QontoApi');
-if (!class_exists('QontoBankAccountLinker')) dol_include_once('/qontosync/class/bankaccount/bankaccountlinker.class.php', 'QontoBankAccountLinker');
+if (!class_exists(BankAccountLinker::class)) dol_include_once('/qontosync/class/bankaccount/bankaccountlinker.class.php', BankAccountLinker::class);
 
 $langs->loadLangs(array("admin", "banks", "bills", "qontosync@qontosync", "qontoadmin@qontosync"));
 
@@ -28,7 +30,7 @@ if (!$user->admin) {
 // module files until the module is disabled and enabled again
 $extrafields = new ExtraFields($db);
 $extrafields->fetch_name_optionals_label('bank_account');
-$extrafield_ok = !empty($extrafields->attributes['bank_account']['label'][QontoBankAccountLinker::EXTRAFIELD]);
+$extrafield_ok = !empty($extrafields->attributes['bank_account']['label'][BankAccountLinker::EXTRAFIELD]);
 
 $api = new QontoApi();
 

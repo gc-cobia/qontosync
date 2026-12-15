@@ -6,6 +6,8 @@
  * @license    GPLv3
  */
 
+namespace QontoSync;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
@@ -17,11 +19,11 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
  *
  * The host class must provide a DoliDB handler in $this->db.
  *
- * @property DoliDB $db Database handler (declared by the host class)
+ * @property \DoliDB $db Database handler (declared by the host class)
  */
-trait QontoAccountTrait
+trait AccountTrait
 {
-    /** @var Account|null */
+    /** @var \Account|null */
     protected $account;
 
     /**
@@ -33,14 +35,14 @@ trait QontoAccountTrait
      * entity scope.
      * Logs the reason on failure, so callers do not need to.
      *
-     * @param  Account|int|null $accountOrId Dolibarr Account object or llx_bank_account rowid
+     * @param  \Account|int|null $accountOrId Dolibarr Account object or llx_bank_account rowid
      * @return bool True if a valid Account was loaded into $this->account, false otherwise
      */
     protected function initAccount($accountOrId): bool
     {
         $this->account = null;
 
-        if ($accountOrId instanceof Account) {
+        if ($accountOrId instanceof \Account) {
             if ((int) $accountOrId->id > 0) {
                 $this->account = $accountOrId;
                 return true;
@@ -51,7 +53,7 @@ trait QontoAccountTrait
 
         if (is_int($accountOrId) && $accountOrId > 0) {
             if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/class/account.class.php';
-            $acc = new Account($this->db);
+            $acc = new \Account($this->db);
             if ($acc->fetch($accountOrId) > 0) {
                 $this->account = $acc;
                 return true;

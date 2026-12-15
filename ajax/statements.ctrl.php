@@ -6,6 +6,7 @@
  * @license    GPLv3
  */
 
+use QontoSync\AccountTrait;
 use QontoSync\Matching;
 
 if (!defined('DOL_DOCUMENT_ROOT')) {
@@ -13,14 +14,14 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 
 /**
  * Controller for bank statements AJAX actions.
  */
 class StatementsController
 {
-    use QontoAccountTrait;
+    use AccountTrait;
 
     /** @var DoliDB */
     private $db;

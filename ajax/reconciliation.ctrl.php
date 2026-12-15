@@ -6,6 +6,7 @@
  * @license    GPLv3
  */
 
+use QontoSync\AccountTrait;
 use QontoSync\Matching;
 use QontoSync\Token;
 use QontoSync\Transaction;
@@ -16,7 +17,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 if (!class_exists(Token::class)) dol_include_once('/qontosync/class/reconciliation/token.class.php', Token::class);
 if (!class_exists(Transaction::class)) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', Transaction::class);
 if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
@@ -26,7 +27,7 @@ if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qont
  */
 class ReconciliationController
 {
-    use QontoAccountTrait;
+    use AccountTrait;
     
     /** @var DoliDB */
     private $db;

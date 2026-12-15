@@ -6,12 +6,14 @@
  * @license    GPLv3
  */
 
+use QontoSync\AccountTrait;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 
 /**
  * SECURITY WARNING - SQL INJECTIONS
@@ -24,7 +26,7 @@ if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/banka
 
 class QontoRepository
 {
-   	use QontoAccountTrait;
+   	use AccountTrait;
 
     /** @var DoliDB */
     private $db;

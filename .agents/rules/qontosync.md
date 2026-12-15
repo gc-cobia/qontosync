@@ -18,7 +18,7 @@ These rules apply to the entire QontoSync repository and override conflicting in
   - Do not refactor existing AJAX/JS/template flows into monolithic `/* Actions */` + `/* Views */` PHP pages.
 
 ## Security & Dolibarr APIs
-- Always enforce multi-entity / bank-account ownership checks via `QontoAccountTrait::isAccountAllowed()` before reading or mutating account data.
+- Always enforce multi-entity / bank-account ownership checks via `QontoSync\AccountTrait::isAccountAllowed()` before reading or mutating account data.
 - Enforce Dolibarr permissions (`$user->hasRight('qontosync', ...)`), `socid === 0` checks, and CSRF validation (`currentToken()`).
 - Prevent SQL injection strictly: cast integers with `(int)`, floats with `(float)`, escape strings with `$this->db->escape()`, and always use `$this->db->prefix()`.
 - Escape dynamic HTML output and attributes with `dol_escape_htmltag()`.

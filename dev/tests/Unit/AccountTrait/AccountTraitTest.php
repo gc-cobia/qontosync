@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use QontoSync\AccountTrait;
 
 // The trait under test, from the working tree
 require_once __DIR__ . '/../../../../class/bankaccount/account.trait.php';
@@ -56,9 +57,9 @@ if (!function_exists('getEntity')) {
 }
 
 /**
- * QontoAccountTrait: loading of the bank account and check of its entity scope.
+ * AccountTrait: loading of the bank account and check of its entity scope.
  */
-final class QontoAccountTraitTest extends TestCase
+final class AccountTraitTest extends TestCase
 {
     private object $host;
     private object $db;
@@ -76,7 +77,7 @@ final class QontoAccountTraitTest extends TestCase
 
         // Host class: gives the trait its $db and opens its protected methods
         $this->host = new class($this->db) {
-            use QontoAccountTrait;
+            use AccountTrait;
 
             public mixed $db = null;
 

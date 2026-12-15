@@ -6,12 +6,15 @@
  * @license    GPLv3
  */
 
+use QontoSync\AccountTrait;
+use QontoSync\BankAccountLinker;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 
 
@@ -23,7 +26,7 @@ if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/
  */
 class QontoGed
 {
-    use QontoAccountTrait;
+    use AccountTrait;
 
     /** @var int Maximum download size in bytes (20 MiB) */
     const MAX_DOWNLOAD_SIZE = 20971520;
@@ -349,18 +352,18 @@ class QontoGed
     {
         $this->error = '';
 
-        if (!class_exists('QontoBankAccountLinker')) dol_include_once('/qontosync/class/bankaccount/bankaccountlinker.class.php', 'QontoBankAccountLinker');
+        if (!class_exists(BankAccountLinker::class)) dol_include_once('/qontosync/class/bankaccount/bankaccountlinker.class.php', BankAccountLinker::class);
 
         if (!$this->initAccount($accountId) || !$this->isAccountAllowed()) {
             $this->error = 'BankAccountNotFound';
             return '';
         }
-        $linkedTo = (string) ($this->account->array_options['options_' . QontoBankAccountLinker::EXTRAFIELD] ?? '');
+        $linkedTo = (string) ($this->account->array_options['options_' . BankAccountLinker::EXTRAFIELD] ?? '');
         if ($linkedTo === '' || strcasecmp($linkedTo, (string) ($qontoAccount['id'] ?? '')) !== 0) {
             $this->error = 'BankAccountNotLinked';
             return '';
         }
-        if (!QontoBankAccountLinker::canGetIbanCertificate($qontoAccount)) {
+        if (!BankAccountLinker::canGetIbanCertificate($qontoAccount)) {
             $this->error = 'QontoIbanCertificateUnavailable';
             return '';
         }

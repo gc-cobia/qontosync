@@ -19,7 +19,7 @@ if (!class_exists('CommonObject')) {
 
 if (!function_exists('getEntity')) {
     /**
-     * Stand-in for the Dolibarr function, with its signature, the same as in QontoAccountTraitTest (the real one
+     * Stand-in for the Dolibarr function, with its signature, the same as in AccountTraitTest (the real one
      * cannot be copied as is: it needs the globals $hookmanager and $conf, which the tests do not have). It only gives
      * the entities allowed by the current scope, set by $GLOBALS['entities_test'] (Dolibarr gives a comma list), and
      * only for the bank accounts: any other element gets an empty scope.

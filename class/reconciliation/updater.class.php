@@ -13,7 +13,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
     exit('Access Forbidden');
 }
 
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 if (!class_exists(Transaction::class)) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', Transaction::class);
 
@@ -28,7 +28,7 @@ if (!class_exists(Transaction::class)) dol_include_once('/qontosync/class/reconc
 
 class Updater
 {
-	use \QontoAccountTrait;
+	use AccountTrait;
 
     /** @var \DoliDB */
     private $db;

@@ -6,13 +6,15 @@
  * @license    GPLv3
  */
 
+namespace QontoSync;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
 }
 
 if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
-if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
+if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/class/account.class.php';
 
 /**
@@ -21,9 +23,9 @@ if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/cla
  * The link is the ID of the Qonto bank account, stored in the extrafield qonto_account_id of the Dolibarr bank account.
  * A Qonto bank account is linked to one Dolibarr bank account at most.
  */
-class QontoBankAccountLinker
+class BankAccountLinker
 {
-    use QontoAccountTrait;
+    use AccountTrait;
 
     /** @var string Name of the extrafield holding the ID of the Qonto bank account */
     const EXTRAFIELD = 'qonto_account_id';
@@ -40,7 +42,7 @@ class QontoBankAccountLinker
     /** @var string Web site of Qonto, for the Web field of the Qonto bank accounts */
     const BANK_URL = 'https://qonto.com/';
 
-    /** @var DoliDB */
+    /** @var \DoliDB */
     private $db;
 
     /** @var string Translation key of the last error */
@@ -49,9 +51,9 @@ class QontoBankAccountLinker
     /**
      * Constructor
      *
-     * @param DoliDB $db Database handler
+     * @param \DoliDB $db Database handler
      */
-    public function __construct(DoliDB $db)
+    public function __construct(\DoliDB $db)
     {
         $this->db = $db;
     }
@@ -298,10 +300,10 @@ class QontoBankAccountLinker
      * Set the owner country code of a bank account from its owner country ID: Account::fetch() does not load it, and
      * getQontoChanges() compares it.
      *
-     * @param  Account $account Bank account, fetched
+     * @param  \Account $account Bank account, fetched
      * @return void
      */
-    public static function loadOwnerCountryCode(Account $account): void
+    public static function loadOwnerCountryCode(\Account $account): void
     {
         if (!function_exists('getCountry')) require_once DOL_DOCUMENT_ROOT . '/core/lib/company.lib.php';
 
@@ -322,10 +324,10 @@ class QontoBankAccountLinker
      * @param  array<string,mixed> $organization Organization (QontoApi::getOrganization())
      * @param  string              $ref          Reference of the bank account (12 characters at most, unique)
      * @param  string              $label        Label of the bank account (50 characters at most, unique)
-     * @param  User                $user         User creating the bank account
+     * @param  \User               $user         User creating the bank account
      * @return int                               ID of the bank account created, -1 on error ($this->error is set)
      */
-    public function createFromQonto(array $qontoAccount, array $organization, string $ref, string $label, User $user): int
+    public function createFromQonto(array $qontoAccount, array $organization, string $ref, string $label, \User $user): int
     {
         global $langs;
 
@@ -363,7 +365,7 @@ class QontoBankAccountLinker
         }
 
         if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-        $repository = new QontoRepository($this->db);
+        $repository = new \QontoRepository($this->db);
         $bankAccounts = $repository->getBankAccountsWithQontoLink();
         if ($bankAccounts === false) {
             $this->error = 'QontoAccountLinkNotRead';
@@ -396,11 +398,11 @@ class QontoBankAccountLinker
         $owner = self::getOwner($organization);
         $ownerCountryId = ($owner['country'] !== '') ? (int) getCountry($owner['country'], '3') : 0;
 
-        $account = new Account($this->db);
+        $account = new \Account($this->db);
         $account->ref = $ref;
         $account->label = $label;
-        $account->type = Account::TYPE_CURRENT;
-        $account->status = (($qontoAccount['status'] ?? '') === 'closed') ? Account::STATUS_CLOSED : Account::STATUS_OPEN;
+        $account->type = \Account::TYPE_CURRENT;
+        $account->status = (($qontoAccount['status'] ?? '') === 'closed') ? \Account::STATUS_CLOSED : \Account::STATUS_OPEN;
         $account->clos = $account->status;
         $account->rappro = 1;
         $account->bank = empty($qontoAccount['is_external_account']) ? 'Qonto' : '';
@@ -477,7 +479,7 @@ class QontoBankAccountLinker
             $changes['currency'] = array('old' => (string) $bankAccount->currency_code, 'new' => $currency);
         }
 
-        $closedInDolibarr = ((int) $bankAccount->status === Account::STATUS_CLOSED);
+        $closedInDolibarr = ((int) $bankAccount->status === \Account::STATUS_CLOSED);
         $closedInQonto = (($qontoAccount['status'] ?? '') === 'closed');
         if ($closedInDolibarr !== $closedInQonto) {
             $changes['status'] = array('old' => $closedInDolibarr ? 'closed' : 'open', 'new' => $closedInQonto ? 'closed' : 'open');
@@ -524,10 +526,10 @@ class QontoBankAccountLinker
      * @param  string[]            $fields       Fields to update among 'label', 'iban', 'bic', 'currency', 'status',
      *                                           'address', 'state', 'url', 'owner_name', 'owner_address',
      *                                           'owner_country'
-     * @param  User                $user         User updating the bank account
+     * @param  \User               $user         User updating the bank account
      * @return int                               Number of fields updated, -1 on error ($this->error is set)
      */
-    public function applyQontoChanges(int $accountId, array $qontoAccount, array $organization, array $fields, User $user): int
+    public function applyQontoChanges(int $accountId, array $qontoAccount, array $organization, array $fields, \User $user): int
     {
         $this->error = '';
 
@@ -549,7 +551,7 @@ class QontoBankAccountLinker
         }
 
         if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-        $repository = new QontoRepository($this->db);
+        $repository = new \QontoRepository($this->db);
 
         if (isset($changes['label'])) {
             // The label is unique in the entity: checked here, as Account::update() prints the SQL error of a duplicate
@@ -624,7 +626,7 @@ class QontoBankAccountLinker
         }
 
         if (isset($changes['status'])) {
-            $status = ($changes['status']['new'] === 'closed') ? Account::STATUS_CLOSED : Account::STATUS_OPEN;
+            $status = ($changes['status']['new'] === 'closed') ? \Account::STATUS_CLOSED : \Account::STATUS_OPEN;
             if ($this->account->setStatut($status, null, '', 'BANKACCOUNT_MODIFY') < 0) {
                 $this->rollbackTo($transactionLevel);
                 $this->error = $this->account->error !== '' ? dol_html_entity_decode($this->account->error, ENT_QUOTES) : 'QontoAccountNotUpdated';
@@ -690,7 +692,7 @@ class QontoBankAccountLinker
 
         if ($qontoAccountId === null) {
             if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-            $repository = new QontoRepository($this->db);
+            $repository = new \QontoRepository($this->db);
             $written = $repository->clearQontoAccountLink((int) $this->account->id);
         } else {
             $this->account->array_options['options_' . self::EXTRAFIELD] = $qontoAccountId;
