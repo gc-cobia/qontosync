@@ -6,6 +6,8 @@
  * @license    GPLv3
  */
 
+use QontoSync\Matching;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
@@ -96,8 +98,8 @@ class StatementsController
             return ['http_code' => 404, 'error' => 'NO_TRANSACTIONS_FOUND'];
         }
 
-        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/matching.class.php', 'QontoMatching');
-        $qontoMatching = new QontoMatching($this->db, $this->account);
+        if (!class_exists(Matching::class)) dol_include_once('/qontosync/class/reconciliation/matching.class.php', Matching::class);
+        $qontoMatching = new Matching($this->db, $this->account);
 
         $months_data = $qontoMatching->matchStatements($year, $transactions, $qonto_statements_raw);
 

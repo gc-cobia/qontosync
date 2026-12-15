@@ -8,6 +8,8 @@
 
 declare(strict_types=1);
 
+namespace QontoSync;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
@@ -30,7 +32,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
  *
  * @link https://docs.qonto.com/api-reference/business-api/transactions-statements/transactions/retrieve-a-transaction
  */
-final class QontoTransaction
+final class Transaction
 {
     /** @var int Size of the Dolibarr payment number columns (llx_bank.num_chq, num_payment...) */
     private const NUMBER_LENGTH = 50;

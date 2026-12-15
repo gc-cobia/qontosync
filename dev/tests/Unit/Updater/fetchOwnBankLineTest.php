@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
@@ -13,7 +14,7 @@ require_once __DIR__ . '/../../../../class/reconciliation/transaction.class.php'
 require_once __DIR__ . '/../../../../class/reconciliation/updater.class.php';
 
 /**
- * QontoUpdater::fetchOwnBankLine(): fetch a bank line and check that it belongs to the current bank account.
+ * Updater::fetchOwnBankLine(): fetch a bank line and check that it belongs to the current bank account.
  *
  * The method is private: the updater is created without its constructor, the database handler and the bank account
  * are set in its private properties, and the method is called through reflection.
@@ -68,7 +69,7 @@ final class fetchOwnBankLineTest extends TestCase
 
     private function fetchOwnBankLine(mixed $bankLineId = 42, mixed $accountId = 7, bool $noAccount = false, int $entity = 1): ?object
     {
-        $reflection = new ReflectionClass(QontoUpdater::class);
+        $reflection = new ReflectionClass(Updater::class);
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('db')->setValue($updater, $this->db);
         $reflection->getProperty('account')->setValue($updater, $noAccount ? null : (object) ['id' => $accountId, 'entity' => $entity]);

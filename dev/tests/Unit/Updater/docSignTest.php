@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
@@ -13,7 +14,7 @@ require_once __DIR__ . '/../../../../class/reconciliation/transaction.class.php'
 require_once __DIR__ . '/../../../../class/reconciliation/updater.class.php';
 
 /**
- * QontoUpdater::docSign(): sign turning a signed Qonto amount into the amount imputed on a document of a type.
+ * Updater::docSign(): sign turning a signed Qonto amount into the amount imputed on a document of a type.
  */
 final class docSignTest extends TestCase
 {
@@ -34,13 +35,13 @@ final class docSignTest extends TestCase
     #[DataProvider('typeProvider')]
     public function testSignOfEachType(string $type, int $expected): void
     {
-        $this->assertSame($expected, QontoUpdater::docSign($type));
+        $this->assertSame($expected, Updater::docSign($type));
     }
 
     /** @return array<string, array{string}> */
     public static function declaredTypeProvider(): array
     {
-        $types = (new ReflectionClassConstant(QontoUpdater::class, 'DOC_TYPES'))->getValue();
+        $types = (new ReflectionClassConstant(Updater::class, 'DOC_TYPES'))->getValue();
 
         return array_map(static fn(string $type): array => [$type], array_combine(array_keys($types), array_keys($types)));
     }
@@ -49,7 +50,7 @@ final class docSignTest extends TestCase
     #[DataProvider('declaredTypeProvider')]
     public function testEveryDeclaredTypeHasASignOfOneOrMinusOne(string $type): void
     {
-        $this->assertContains(QontoUpdater::docSign($type), [1, -1]);
+        $this->assertContains(Updater::docSign($type), [1, -1]);
     }
 
     /** @return array<string, array{string}> */
@@ -66,6 +67,6 @@ final class docSignTest extends TestCase
     #[DataProvider('unknownTypeProvider')]
     public function testUnknownTypeGivesZero(string $type): void
     {
-        $this->assertSame(0, QontoUpdater::docSign($type));
+        $this->assertSame(0, Updater::docSign($type));
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
@@ -14,7 +15,7 @@ require_once __DIR__ . '/../../../../class/reconciliation/transaction.class.php'
 require_once __DIR__ . '/../../../../class/reconciliation/updater.class.php';
 
 /**
- * QontoUpdater::fetchPayableDoc(): fetch a document to pay and refuse it when it is missing, in another entity, already
+ * Updater::fetchPayableDoc(): fetch a document to pay and refuse it when it is missing, in another entity, already
  * paid, or not in its payable status.
  *
  * The method is private and only needs the database handler: the updater is created without its constructor, the
@@ -76,7 +77,7 @@ final class fetchPayableDocTest extends TestCase
 
     private function fetchPayableDoc(string $type, int $id = 12): ?object
     {
-        $reflection = new ReflectionClass(QontoUpdater::class);
+        $reflection = new ReflectionClass(Updater::class);
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('db')->setValue($updater, $this->db);
 

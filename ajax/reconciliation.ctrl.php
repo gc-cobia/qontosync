@@ -6,7 +6,10 @@
  * @license    GPLv3
  */
 
+use QontoSync\Matching;
 use QontoSync\Token;
+use QontoSync\Transaction;
+use QontoSync\Updater;
 
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
@@ -15,7 +18,7 @@ if (!defined('DOL_DOCUMENT_ROOT')) {
 
 if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
 if (!class_exists(Token::class)) dol_include_once('/qontosync/class/reconciliation/token.class.php', Token::class);
-if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', 'QontoTransaction');
+if (!class_exists(Transaction::class)) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', Transaction::class);
 if (!function_exists('qontosyncLogValue')) dol_include_once('/qontosync/lib/qontosync.lib.php');
  
 /**
@@ -64,7 +67,7 @@ class ReconciliationController
      */
     private function signTransaction(array $rawTrx): string
     {
-        $qontoId = QontoTransaction::id($rawTrx);
+        $qontoId = Transaction::id($rawTrx);
         if ($qontoId === '' || empty($this->account) || $this->account->id <= 0) {
             return '';
         }
@@ -73,7 +76,7 @@ class ReconciliationController
             'trx_v2',
             (string) ((int) $this->account->id),
             $qontoId,
-            QontoTransaction::minimalPayload($rawTrx)
+            Transaction::minimalPayload($rawTrx)
         );
     }
 
@@ -129,7 +132,7 @@ class ReconciliationController
             $api = new QontoApi();
         }
 
-        $fresh = $api->getTransaction(QontoTransaction::id($payload));
+        $fresh = $api->getTransaction(Transaction::id($payload));
         return (is_array($fresh) && !empty($fresh)) ? $fresh : null;
     }
     
@@ -227,8 +230,8 @@ class ReconciliationController
         }
 
         // Match Qonto transactions with Dolibarr bank lines and unpaid documents
-        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/matching.class.php', 'QontoMatching');
-        $qontoMatching = new QontoMatching($this->db, $this->account);
+        if (!class_exists(Matching::class)) dol_include_once('/qontosync/class/reconciliation/matching.class.php', Matching::class);
+        $qontoMatching = new Matching($this->db, $this->account);
 
         $transactions = $qontoMatching->matchTransactions($transactions);
         if ($transactions === false) {
@@ -241,16 +244,16 @@ class ReconciliationController
 
             $trx_item = [
                 'transaction'       => [
-                    'id'                => QontoTransaction::id($t),
-                    'sig'               => $sigs[QontoTransaction::id($t)] ?? $this->signTransaction($t),
-                    'label'             => QontoTransaction::label($t),
-                    'reference'         => QontoTransaction::reference($t),
-                    'date_formatted'    => QontoTransaction::formattedSettledDate($t),
-                    'amount'            => QontoTransaction::formattedAmount($t),
-                    'currency'          => QontoTransaction::currency($t),
-                    'local_amount'      => QontoTransaction::formattedLocalAmount($t),
-                    'local_currency'    => QontoTransaction::localCurrency($t),
-                    'side'              => QontoTransaction::side($t)
+                    'id'                => Transaction::id($t),
+                    'sig'               => $sigs[Transaction::id($t)] ?? $this->signTransaction($t),
+                    'label'             => Transaction::label($t),
+                    'reference'         => Transaction::reference($t),
+                    'date_formatted'    => Transaction::formattedSettledDate($t),
+                    'amount'            => Transaction::formattedAmount($t),
+                    'currency'          => Transaction::currency($t),
+                    'local_amount'      => Transaction::formattedLocalAmount($t),
+                    'local_currency'    => Transaction::localCurrency($t),
+                    'side'              => Transaction::side($t)
                 ],
                 'trx_status'        => !empty($t['trx_status']) ? $t['trx_status'] : 'unlinked',
                 'linked'            => [
@@ -414,8 +417,8 @@ class ReconciliationController
 
         $api = null;
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
-        $qontoUpdater = new QontoUpdater($this->db, $this->account);
+        if (!class_exists(Updater::class)) dol_include_once('/qontosync/class/reconciliation/updater.class.php', Updater::class);
+        $qontoUpdater = new Updater($this->db, $this->account);
         
         $success_count = 0;
         $error_count = 0;
@@ -437,8 +440,8 @@ class ReconciliationController
             }
 
             // Emulation of imputation based on the document type and transaction amount (debit/credit) 1:1
-            $amount = QontoTransaction::signedAmount($selected_trx); // Signed amount: negative for a debit
-            $amount *= QontoUpdater::docSign($type); // Adapt sign to the document type
+            $amount = Transaction::signedAmount($selected_trx); // Signed amount: negative for a debit
+            $amount *= Updater::docSign($type); // Adapt sign to the document type
 
             if (empty($amount)) {
                 $error_count++;
@@ -489,8 +492,8 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'INVALID_PARAMETERS'];
         }
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
-        $updater = new QontoUpdater($this->db, $this->account);
+        if (!class_exists(Updater::class)) dol_include_once('/qontosync/class/reconciliation/updater.class.php', Updater::class);
+        $updater = new Updater($this->db, $this->account);
 
         $res = $updater->unlinkTransaction($bank_line_id);
         if ($res <= 0) {
@@ -542,8 +545,8 @@ class ReconciliationController
         if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
         $qontoRepo = new QontoRepository($this->db, $this->account);
 
-        if (!class_exists('QontoMatching')) dol_include_once('/qontosync/class/reconciliation/matching.class.php', 'QontoMatching');
-        $qontoMatching = new QontoMatching($this->db, $this->account);
+        if (!class_exists(Matching::class)) dol_include_once('/qontosync/class/reconciliation/matching.class.php', Matching::class);
+        $qontoMatching = new Matching($this->db, $this->account);
 
         // Verify if the transaction is linked with a bank entry
         $linked = $qontoMatching->isLinked($qonto_id, false);
@@ -552,7 +555,7 @@ class ReconciliationController
         }
 
         // Payment type label determination
-        $mop = QontoTransaction::paymentModeId($raw_trx);
+        $mop = Transaction::paymentModeId($raw_trx);
         $payment_label = '';
         if (!empty($mop)) {
             $payment_code = $langs->getLabelFromKey($this->db, $mop, 'c_paiement', 'id', 'code');
@@ -609,7 +612,7 @@ class ReconciliationController
                     $amt_display = price($d->amount) . ' ' . $conf->currency;
 
                     if (!empty($d->mc_code) && $d->mc_code != $conf->currency) {
-                        if ($d->mc_code == QontoTransaction::currency($raw_trx)) {
+                        if ($d->mc_code == Transaction::currency($raw_trx)) {
                             $remain_for_js = (float) $d->mc_amount;
                         }
                         $amt_display = price($d->mc_amount) . ' ' . $d->mc_code . '<br><span class="opacitymedium small">' . price($d->amount) . ' ' . $conf->currency . '</span>';
@@ -640,7 +643,7 @@ class ReconciliationController
                     $amt_display = price($d->amount) . ' ' . $conf->currency;
 
                     if (!empty($d->mc_code) && $d->mc_code != $conf->currency) {
-                        if ($d->mc_code == QontoTransaction::currency($raw_trx)) {
+                        if ($d->mc_code == Transaction::currency($raw_trx)) {
                             $remain_for_js = (float) $d->mc_amount;
                         }
                         $amt_display = price($d->mc_amount) . ' ' . $d->mc_code . '<br><span class="opacitymedium small">' . price($d->amount) . ' ' . $conf->currency . '</span>';
@@ -749,12 +752,12 @@ class ReconciliationController
             }
 
             // Sign turning the signed transaction amount into the total to impute on each document type, as checked
-            // by QontoUpdater::imputationMatches(): the advanced modal (advanced/imputation.js) aims at the same total, e.g. -100 on
+            // by Updater::imputationMatches(): the advanced modal (advanced/imputation.js) aims at the same total, e.g. -100 on
             // customer credit notes refunded by a debit of 100, but +100 on supplier invoices paid by the same debit
-            if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
+            if (!class_exists(Updater::class)) dol_include_once('/qontosync/class/reconciliation/updater.class.php', Updater::class);
             foreach ($suggested as $type => $docs) {
                 foreach ($docs as $i => $doc) {
-                    $suggested[$type][$i]['sign'] = QontoUpdater::docSign($doc['doctype']);
+                    $suggested[$type][$i]['sign'] = Updater::docSign($doc['doctype']);
                 }
             }
         } else {
@@ -763,18 +766,18 @@ class ReconciliationController
 
         $transaction_data = [
             'transaction'       => [
-                'id'                => QontoTransaction::id($raw_trx),
+                'id'                => Transaction::id($raw_trx),
                 'sig'               => $this->signTransaction($raw_trx),
-                'label'             => QontoTransaction::label($raw_trx),
-                'date_formatted'    => QontoTransaction::formattedSettledDate($raw_trx),
-                'amount'            => QontoTransaction::formattedAmount($raw_trx),
-                'amount_signed'     => QontoTransaction::signedAmount($raw_trx),
-                'currency'          => QontoTransaction::currency($raw_trx),
-                'local_amount'      => QontoTransaction::formattedLocalAmount($raw_trx),
-                'local_currency'    => QontoTransaction::localCurrency($raw_trx),
-                'side'              => QontoTransaction::side($raw_trx),
+                'label'             => Transaction::label($raw_trx),
+                'date_formatted'    => Transaction::formattedSettledDate($raw_trx),
+                'amount'            => Transaction::formattedAmount($raw_trx),
+                'amount_signed'     => Transaction::signedAmount($raw_trx),
+                'currency'          => Transaction::currency($raw_trx),
+                'local_amount'      => Transaction::formattedLocalAmount($raw_trx),
+                'local_currency'    => Transaction::localCurrency($raw_trx),
+                'side'              => Transaction::side($raw_trx),
                 'type_label'        => $payment_label,
-                'reference'         => QontoTransaction::reference($raw_trx)
+                'reference'         => Transaction::reference($raw_trx)
             ],
             'linked'            => [
                 'rowid'     => $linked,
@@ -828,8 +831,8 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'NO_TRANSACTION_FOUND'];
         }
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
-        $qontoUpdater = new QontoUpdater($this->db, $this->account, $api);
+        if (!class_exists(Updater::class)) dol_include_once('/qontosync/class/reconciliation/updater.class.php', Updater::class);
+        $qontoUpdater = new Updater($this->db, $this->account, $api);
 
         $amounts_array = [];
         $doc_type = '';
@@ -860,8 +863,8 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'ERROR_NO_AMOUNT_SPECIFIED'];
         }
 
-        // The total must EXACTLY match the transaction amount to be compatible with QontoUpdater::update()
-        if (!QontoUpdater::imputationMatches($doc_type, $amounts_array, $selected_trx)) {
+        // The total must EXACTLY match the transaction amount to be compatible with Updater::update()
+        if (!Updater::imputationMatches($doc_type, $amounts_array, $selected_trx)) {
             return ['http_code' => 400, 'error' => 'ERROR_IMPUTED_AMOUNT_MISMATCH'];
         }
 
@@ -932,8 +935,8 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'NO_TRANSACTION_FOUND'];
         }
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
-        $qontoUpdater = new QontoUpdater($this->db, $this->account, $api);
+        if (!class_exists(Updater::class)) dol_include_once('/qontosync/class/reconciliation/updater.class.php', Updater::class);
+        $qontoUpdater = new Updater($this->db, $this->account, $api);
 
         $this->db->begin();
 
@@ -1029,8 +1032,8 @@ class ReconciliationController
             return ['http_code' => 400, 'error' => 'NO_TRANSACTION_FOUND'];
         }
 
-        if (!class_exists('QontoUpdater')) dol_include_once('/qontosync/class/reconciliation/updater.class.php', 'QontoUpdater');
-        $qontoUpdater = new QontoUpdater($this->db, $this->account, $api);
+        if (!class_exists(Updater::class)) dol_include_once('/qontosync/class/reconciliation/updater.class.php', Updater::class);
+        $qontoUpdater = new Updater($this->db, $this->account, $api);
 
         if ($qontoUpdater->createTransfer($selected_trx, $other_account, $label, $payment_type, $other_amount) <= 0) {
             return ['http_code' => 400, 'error' => 'FAILED_TO_CREATE_TRANSFER'];

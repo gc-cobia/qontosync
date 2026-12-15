@@ -6,20 +6,22 @@
  * @license    GPLv3
  */
 
+namespace QontoSync;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
     http_response_code(403);
     exit('Access Forbidden');
 }
 
 if (!trait_exists('QontoAccountTrait')) dol_include_once('/qontosync/class/bankaccount/account.trait.php');
-if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', 'QontoTransaction');
+if (!class_exists(Transaction::class)) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', Transaction::class);
 if (!function_exists('qontosyncStatementRef')) dol_include_once('/qontosync/lib/qontosync.lib.php');
 
-class QontoMatching
+class Matching
 {
-	use QontoAccountTrait;
+	use \QontoAccountTrait;
 
-    /** @var DoliDB */
+    /** @var \DoliDB */
     private $db;
     /** @var array */
 	private $links_cache = []; // PHP cache to store already linked Qonto IDs
@@ -27,9 +29,9 @@ class QontoMatching
     /**
      * Constructor
      *
-     * @param DoliDB|null $db Database handler
+     * @param \DoliDB|null $db Database handler
      */
-	public function __construct(DoliDB $db, $accountOrId = null)
+	public function __construct(\DoliDB $db, $accountOrId = null)
 	{
 		$this->db = $db;
 		if ($accountOrId !== null) $this->initAccount($accountOrId);
@@ -48,7 +50,7 @@ class QontoMatching
 
 		if (!isset($this->links_cache[$this->account->id])) {
 			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-            $qontoRepo = new QontoRepository($this->db, $this->account);
+            $qontoRepo = new \QontoRepository($this->db, $this->account);
 			$links = $qontoRepo->getLinkedQontoIds();
 			if ($links === false) {
 				return -1;
@@ -87,7 +89,7 @@ class QontoMatching
 		// REALTIME Mode: Used during insert/update to strictly avoid race conditions
 		} else {
 			if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-            $qontoRepo = new QontoRepository($this->db, $this->account);
+            $qontoRepo = new \QontoRepository($this->db, $this->account);
 			$result = $qontoRepo->getLinkedQontoIds($qonto_id);
 			if ($result === false) {
 				return -2;
@@ -117,7 +119,7 @@ class QontoMatching
 		}
 		
 		if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-		$qontoRepo = new QontoRepository($this->db, $this->account);
+		$qontoRepo = new \QontoRepository($this->db, $this->account);
 		
 		/**
 		* Items will be loaded only if at least one transaction is unlinked
@@ -142,7 +144,7 @@ class QontoMatching
 		}
 
 		foreach($transactions as $t) {
-			$qonto_id = QontoTransaction::id($t);
+			$qonto_id = Transaction::id($t);
 			if ($qonto_id === '') {
 				continue;
 			}
@@ -151,9 +153,9 @@ class QontoMatching
 			$t['trx'] = [];
 			
 			// Signed amounts (negative for a debit), compared with the Dolibarr amounts
-			$qonto_amount = QontoTransaction::signedAmount($t);
-			$qonto_local_amount = QontoTransaction::signedLocalAmount($t);
-			$qonto_local_currency = QontoTransaction::localCurrency($t);
+			$qonto_amount = Transaction::signedAmount($t);
+			$qonto_local_amount = Transaction::signedLocalAmount($t);
+			$qonto_local_currency = Transaction::localCurrency($t);
 
 			// Verify if transaction is already linked using the cached data
 			$link_status = $this->isLinked($qonto_id);
@@ -182,7 +184,7 @@ class QontoMatching
                 }
 								
 				// Compare transactions with unlinked bank lines (only when the settlement date is known)
-				$settled_at = QontoTransaction::settledAt($t);
+				$settled_at = Transaction::settledAt($t);
 				if ($settled_at !== null) {
 					// Normalize Qonto date to midnight to calculate full days difference
 					$qonto_time = strtotime(date('Y-m-d', $settled_at));
@@ -299,7 +301,7 @@ class QontoMatching
 		$months_data = [];
 
 		if (!class_exists('QontoRepository')) dol_include_once('/qontosync/class/repository.class.php', 'QontoRepository');
-		$qontoRepo = new QontoRepository($this->db, $this->account);
+		$qontoRepo = new \QontoRepository($this->db, $this->account);
 
 		// 1. Retrieving pure Dolibarr balances via the Repository
 		$dolibarr_balances = $qontoRepo->getMonthlyBalances($year);
@@ -308,7 +310,7 @@ class QontoMatching
 		$transactions_by_month = array_fill(1, 12, array());
 		if (is_array($transactions)) {
 			foreach ($transactions as $t) {
-				$settled_at = QontoTransaction::settledAt($t);
+				$settled_at = Transaction::settledAt($t);
 				if ($settled_at !== null) {
 					$transactions_by_month[(int) date('n', $settled_at)][] = $t;
 				}
@@ -323,11 +325,11 @@ class QontoMatching
 				$month_trxs = $transactions_by_month[$m];
 				
 				$newest_trx = $month_trxs[0];
-				$qonto_month_closing[$m] = QontoTransaction::settledBalance($newest_trx);
+				$qonto_month_closing[$m] = Transaction::settledBalance($newest_trx);
 				
 				$oldest_trx = $month_trxs[count($month_trxs) - 1];
-				$oldest_balance = QontoTransaction::settledBalance($oldest_trx);
-				$oldest_amount = QontoTransaction::signedAmount($oldest_trx);
+				$oldest_balance = Transaction::settledBalance($oldest_trx);
+				$oldest_amount = Transaction::signedAmount($oldest_trx);
 				$qonto_month_opening[$m] = $oldest_balance - $oldest_amount;
 			}
 		}

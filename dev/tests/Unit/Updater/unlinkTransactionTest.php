@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
@@ -14,7 +15,7 @@ require_once __DIR__ . '/../../../../class/reconciliation/transaction.class.php'
 require_once __DIR__ . '/../../../../class/reconciliation/updater.class.php';
 
 /**
- * QontoUpdater::unlinkTransaction(): remove the Qonto transaction ID from the extrafield of a bank line and reset its
+ * Updater::unlinkTransaction(): remove the Qonto transaction ID from the extrafield of a bank line and reset its
  * reconciliation, in its own SQL transaction.
  *
  * The updater is created without its constructor, and the database handler and the bank account are set in its
@@ -86,7 +87,7 @@ final class unlinkTransactionTest extends TestCase
 
     private function unlinkTransaction(int $bankLineId = 42, ?object $account = null, bool $noAccount = false): int
     {
-        $reflection = new ReflectionClass(QontoUpdater::class);
+        $reflection = new ReflectionClass(Updater::class);
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('db')->setValue($updater, $this->db);
         $reflection->getProperty('account')->setValue($updater, $noAccount ? null : ($account ?? (object) ['id' => 7, 'entity' => 1]));

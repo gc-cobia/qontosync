@@ -32,7 +32,7 @@ QontoSync.trxSignedCents = function (form) {
     return Math.round((parseFloat($(form).find("#qonto_trx_amount").val()) || 0) * 100);
 };
 
-// Sign of the checked documents' type (data-sign, QontoUpdater::docSign()), turning the signed transaction amount into
+// Sign of the checked documents' type (data-sign, Updater::docSign()), turning the signed transaction amount into
 // the total to impute on them and back: all checked documents share one type. 0 when none is checked.
 QontoSync.checkedDocSign = function (form) {
     const sign = parseInt($(form).find(".check_link_doc:checked").first().attr("data-sign"), 10);
@@ -48,7 +48,7 @@ QontoSync.formatAmount = function (amount, dec, thousand) {
 
 // Refresh the imputation summary of the advanced modal form: transaction amount, total imputed on the checked
 // documents and what remains, all with the sign of the transaction. The server only accepts a total equal to the
-// transaction amount (QontoUpdater::imputationMatches()), so compared in integer cents like it, and the Validate button
+// transaction amount (Updater::imputationMatches()), so compared in integer cents like it, and the Validate button
 // stays disabled until then.
 // Also called by advanced/modal.js once the form is rendered.
 QontoSync.updateImputationSummary = function (form) {
@@ -65,7 +65,7 @@ QontoSync.updateImputationSummary = function (form) {
 
     // Shown with the sign of the transaction, like the header of the modal (negative for a debit): the amounts typed
     // on the documents (+ invoice, - credit note) are turned into the bank movement they stand for, e.g. 35.67 typed
-    // on a supplier invoice counts -35.67 on a debit. Same check as QontoUpdater::imputationMatches(): balanced when
+    // on a supplier invoice counts -35.67 on a debit. Same check as Updater::imputationMatches(): balanced when
     // the typed total times the documents' sign equals the signed transaction amount.
     const totalCents = QontoSync.trxSignedCents(form);
     const docSign = QontoSync.checkedDocSign(form);

@@ -1,4 +1,4 @@
-# Recette de `QontoUpdater` dans le lab
+# Recette de `Updater` dans le lab
 
 Procédure manuelle couvrant `update()`, `createVariousPayment()` et `unlinkTransaction()` de
 `class/reconciliation/updater.class.php`, à travers l'écran **Rapprochement** (`reconciliation.php` →
@@ -36,7 +36,7 @@ Après un rapprochement **réussi** :
 | Logs | `dev/lab/var/log/php-error.log` vide ou absent |
 
 Pour lire le motif d'un refus, activer le module **Journaux** (sortie fichier, niveau debug) : les messages de
-`QontoUpdater` arrivent dans `dev/lab/var/documents/dolibarr.log`.
+`Updater` arrivent dans `dev/lab/var/documents/dolibarr.log`.
 
 Après un **échec** : aucune nouvelle ligne bancaire, aucun paiement, aucun `qonto_id`, document toujours
 impayé.

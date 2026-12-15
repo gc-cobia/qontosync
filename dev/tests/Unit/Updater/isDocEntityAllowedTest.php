@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
+use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
@@ -34,7 +35,7 @@ if (!function_exists('getEntity')) {
 }
 
 /**
- * QontoUpdater::isDocEntityAllowed(): whether a fetched document belongs to the current entity or to an entity shared
+ * Updater::isDocEntityAllowed(): whether a fetched document belongs to the current entity or to an entity shared
  * with it, reading the entity in the database when the fetch() of the document did not load it.
  *
  * The method is private and only needs the database handler: the updater is created without its constructor, the
@@ -94,7 +95,7 @@ final class isDocEntityAllowedTest extends TestCase
 
     private function allowed(CommonObject $doc, string $element = 'bank_account'): bool
     {
-        $reflection = new ReflectionClass(QontoUpdater::class);
+        $reflection = new ReflectionClass(Updater::class);
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('db')->setValue($updater, $this->db);
 

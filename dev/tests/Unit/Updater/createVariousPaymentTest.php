@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
@@ -13,7 +14,7 @@ require_once __DIR__ . '/../../../../class/reconciliation/transaction.class.php'
 // The class under test, from the working tree
 require_once __DIR__ . '/../../../../class/reconciliation/updater.class.php';
 
-// Dolibarr functions that the method and the real QontoTransaction and qontosyncStatementRef() call, copied as is from
+// Dolibarr functions that the method and the real Transaction and qontosyncStatementRef() call, copied as is from
 // dev/dolibarr/htdocs/core/lib/functions.lib.php (the whole file cannot be loaded: it redefines dol_syslog() and
 // getEntity(), and needs a running Dolibarr). They read the setup and the enabled modules in the global $conf, which
 // each test sets.
@@ -360,17 +361,17 @@ if (!function_exists('isModEnabled')) {
 }
 
 /**
- * QontoUpdater::createVariousPayment(): create a Dolibarr various payment from a Qonto transaction and link its bank
+ * Updater::createVariousPayment(): create a Dolibarr various payment from a Qonto transaction and link its bank
  * line to the transaction, in one SQL transaction.
  *
  * The updater is created without its constructor, and the database handler, the bank account and the API are set in
  * its private properties.
  *
- * Each test runs in its own process (class attribute), where stand-ins of PaymentVarious, QontoMatching, QontoApi,
+ * Each test runs in its own process (class attribute), where stand-ins of PaymentVarious, Matching, QontoApi,
  * AccountLine and ExtraFields are defined (the method does not load the real ones when the classes exist), as well as
- * getEntity() (only entity 1 is allowed). linkTransaction(), QontoTransaction and qontosyncStatementRef() are the real
+ * getEntity() (only entity 1 is allowed). linkTransaction(), Transaction and qontosyncStatementRef() are the real
  * ones. The stand-ins take their data from the database handler and record what is done in $db->calls:
- * - $db->linked: what QontoMatching::isLinked() returns (0 = not linked);
+ * - $db->linked: what Matching::isLinked() returns (0 = not linked);
  * - $db->createResult, $db->fkBank: what PaymentVarious::create() returns, and the bank line it sets (0 = none);
  * - $db->line: properties set by AccountLine::fetch() (null = the bank line does not exist);
  * - $db->apiTransaction: what QontoApi::getTransaction() returns.
@@ -400,8 +401,10 @@ final class createVariousPaymentTest extends TestCase
         ];
         $GLOBALS['user'] = (object) ['id' => 3];
 
+        // Matching is in the namespace of the module, the other stand-ins in the global one
         eval('
-            class QontoMatching {
+            namespace QontoSync;
+            class Matching {
                 private $db;
                 public function __construct($db, $account) { $this->db = $db; }
                 public function isLinked(string $qonto_id, bool $cache = true)
@@ -410,6 +413,8 @@ final class createVariousPaymentTest extends TestCase
                     return $this->db->linked;
                 }
             }
+        ');
+        eval('
             class QontoApi {
                 public $db;
                 public function getTransaction($id)
@@ -512,7 +517,7 @@ final class createVariousPaymentTest extends TestCase
 
     private function createVariousPayment(mixed $qontoData, string $accountancyCode = '', ?object $account = null, bool $noAccount = false): int
     {
-        $reflection = new ReflectionClass(QontoUpdater::class);
+        $reflection = new ReflectionClass(Updater::class);
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('db')->setValue($updater, $this->db);
         $reflection->getProperty('account')->setValue($updater, $noAccount ? null : ($account ?? (object) ['id' => 7, 'entity' => 1]));

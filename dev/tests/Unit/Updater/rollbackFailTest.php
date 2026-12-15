@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
+use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
@@ -12,7 +13,7 @@ require_once __DIR__ . '/../../../../class/reconciliation/transaction.class.php'
 require_once __DIR__ . '/../../../../class/reconciliation/updater.class.php';
 
 /**
- * QontoUpdater::rollbackFail(): roll back the current SQL transaction and fail.
+ * Updater::rollbackFail(): roll back the current SQL transaction and fail.
  *
  * The method is private and only needs the database handler: the updater is created without its constructor, the
  * handler is set in its private property, and the method is called through reflection. The handler is a stand-in
@@ -33,7 +34,7 @@ final class rollbackFailTest extends TestCase
 
     private function rollbackFail(object $db, mixed ...$arguments): int
     {
-        $reflection = new ReflectionClass(QontoUpdater::class);
+        $reflection = new ReflectionClass(Updater::class);
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('db')->setValue($updater, $db);
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
+use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
@@ -12,7 +13,7 @@ require_once __DIR__ . '/../../../../class/reconciliation/transaction.class.php'
 require_once __DIR__ . '/../../../../class/reconciliation/updater.class.php';
 
 /**
- * QontoUpdater::readBankLineExtrafield(): read the Qonto ID extrafield row of a bank line.
+ * Updater::readBankLineExtrafield(): read the Qonto ID extrafield row of a bank line.
  *
  * The method is private and only needs the database handler: the updater is created without its constructor, the
  * handler is set in its private property, and the method is called through reflection. The handler is a stand-in
@@ -57,7 +58,7 @@ final class readBankLineExtrafieldTest extends TestCase
 
     private function readBankLineExtrafield(object $db, int $bankLineId = 42): object|false|null
     {
-        $reflection = new ReflectionClass(QontoUpdater::class);
+        $reflection = new ReflectionClass(Updater::class);
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('db')->setValue($updater, $db);
 

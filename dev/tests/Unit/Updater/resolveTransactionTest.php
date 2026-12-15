@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
@@ -55,25 +56,25 @@ if (!function_exists('dol_substr')) {
 }
 
 /**
- * QontoUpdater::resolveTransaction(): the Qonto transaction of an array (used as is) or of an ID (fetched from the API).
+ * Updater::resolveTransaction(): the Qonto transaction of an array (used as is) or of an ID (fetched from the API).
  *
  * The method is private and only needs the API handler: the updater is created without its constructor (which asks for
  * a database handler), the mocked API is set in its private property, and the method is called through reflection.
  */
 final class resolveTransactionTest extends TestCase
 {
-    /** @return array{QontoUpdater, \PHPUnit\Framework\MockObject\MockObject&QontoApi} */
+    /** @return array{Updater, \PHPUnit\Framework\MockObject\MockObject&QontoApi} */
     private function updaterWithApi(): array
     {
         $api = $this->createMock(QontoApi::class);
-        $reflection = new ReflectionClass(QontoUpdater::class);
+        $reflection = new ReflectionClass(Updater::class);
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('api')->setValue($updater, $api);
 
         return [$updater, $api];
     }
 
-    private function resolve(QontoUpdater $updater, array|string $qonto_data): ?array
+    private function resolve(Updater $updater, array|string $qonto_data): ?array
     {
         return (new ReflectionMethod($updater, 'resolveTransaction'))->invoke($updater, $qonto_data);
     }

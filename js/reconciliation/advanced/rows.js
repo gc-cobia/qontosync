@@ -28,7 +28,7 @@ $(document).ready(function () {
         const docType = firstChecked.data("doctype");
         const thirdParty = firstChecked.data("thirdparty");
 
-        // Definition of strictly "1 to 1" document types: the types with 'single' => true in QontoUpdater::DOC_TYPES
+        // Definition of strictly "1 to 1" document types: the types with 'single' => true in Updater::DOC_TYPES
         // (class/reconciliation/updater.class.php), whose update() refuses more than one document. Keep both in sync.
         const isStrictlyOneToOne = ['vat', 'social', 'salary', 'expense'].includes(docType);
 

@@ -6,6 +6,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use QontoSync\Updater;
 
 // The updater loads these three with dol_include_once() when they are missing, which does not exist here
 require_once __DIR__ . '/../../../../lib/qontosync.lib.php';
@@ -15,7 +16,7 @@ require_once __DIR__ . '/../../../../class/reconciliation/transaction.class.php'
 require_once __DIR__ . '/../../../../class/reconciliation/updater.class.php';
 
 /**
- * QontoUpdater::newDoc(): a new empty document object of a type, its class loaded from DOC_TYPES.
+ * Updater::newDoc(): a new empty document object of a type, its class loaded from DOC_TYPES.
  *
  * The method is private and only needs the database handler: the updater is created without its constructor, the
  * handler is set in its private property, and the method is called through reflection.
@@ -28,7 +29,7 @@ final class newDocTest extends TestCase
 {
     private function newDoc(object $db, string $type): object
     {
-        $reflection = new ReflectionClass(QontoUpdater::class);
+        $reflection = new ReflectionClass(Updater::class);
         $updater = $reflection->newInstanceWithoutConstructor();
         $reflection->getProperty('db')->setValue($updater, $db);
 

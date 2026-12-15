@@ -6,22 +6,24 @@
  * @license    GPLv3
  */
 
+namespace QontoSync;
+
 if (!defined('DOL_DOCUMENT_ROOT')) {
 	http_response_code(403);
 	exit('Access Forbidden');
 }
 
-if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', 'QontoTransaction');
+if (!class_exists(Transaction::class)) dol_include_once('/qontosync/class/reconciliation/transaction.class.php', Transaction::class);
 
 /**
  * Multicurrency handling of the invoices paid by a Qonto transaction
  *
- * The payment is always created in the main currency by QontoUpdater, with the amount of the bank line,
+ * The payment is always created in the main currency by Updater, with the amount of the bank line,
  * so that it matches the bank statement. When the invoices are in the currency the operation was made in
  * (`local_currency` of the transaction), this class imputes the amount in that currency on each invoice
  * line of the payment, then closes the invoices paid in full in their currency.
  *
- * Use by QontoUpdater, inside its SQL transaction:
+ * Use by Updater, inside its SQL transaction:
  * 1. prepare() before the payment is created: self::MIXED is to refuse, self::ALL means the payment must
  *    be created without closing the invoices (Dolibarr closes them on the remain to pay in the main currency);
  * 2. imputeAndClose() right after the payment is created, when prepare() returned self::ALL.
@@ -29,12 +31,12 @@ if (!class_exists('QontoTransaction')) dol_include_once('/qontosync/class/reconc
  *
  * The static methods are pure computations, used by these two.
  */
-final class QontoMulticurrency
+final class Multicurrency
 {
-	/** @var DoliDB */
+	/** @var \DoliDB */
 	private $db;
 
-	/** @var array<int, Facture|FactureFournisseur> Invoices to pay by invoice ID, set by prepare() */
+	/** @var array<int, \Facture|\FactureFournisseur> Invoices to pay by invoice ID, set by prepare() */
 	private $invoices = [];
 	/** @var array<int, float|string> Imputed amount in the main currency by invoice ID, set by prepare() */
 	private $amounts = [];
@@ -58,9 +60,9 @@ final class QontoMulticurrency
 	/**
 	 * Constructor
 	 *
-	 * @param DoliDB $db Database handler
+	 * @param \DoliDB $db Database handler
 	 */
-	public function __construct(DoliDB $db)
+	public function __construct(\DoliDB $db)
 	{
 		$this->db = $db;
 	}
@@ -69,7 +71,7 @@ final class QontoMulticurrency
 	 * Check the currency of the invoices to pay and, when they are all in the local currency of the transaction,
 	 * compute the amount in that currency imputed on each of them (currencyAmount())
 	 *
-	 * @param array<int, Facture|FactureFournisseur> $invoices Fetched invoices to pay by invoice ID
+	 * @param array<int, \Facture|\FactureFournisseur> $invoices Fetched invoices to pay by invoice ID
 	 * @param array<int, float|string>   $amounts   Imputed amount in the main currency by invoice ID (+ for an invoice, - for a credit note), in payment order
 	 * @param array                      $qonto_trx Qonto transaction
 	 * @return int self::NONE (Multicurrency module disabled, or plain payment), self::ALL or self::MIXED
@@ -110,7 +112,7 @@ final class QontoMulticurrency
 
 		// Each amount is rounded to the cent, so together they can miss the local amount of the transaction by a cent or so:
 		// the difference goes to the first invoice it is missing from, otherwise to the first invoice
-		$local_cents = QontoTransaction::localAmountCents($qonto_trx);
+		$local_cents = Transaction::localAmountCents($qonto_trx);
 		$diff_cents = ($amounts_cents < 0 ? -$local_cents : $local_cents) - $lines_cents;
 		if ($diff_cents !== 0) {
 			$target_id = array_key_first($amounts);
@@ -134,12 +136,12 @@ final class QontoMulticurrency
 	 * the invoices, when prepare() returned self::ALL. It does not roll back itself: on error the caller rolls back.
 	 *
 	 * @param array{payment_table: string, payment_link_table: string, payment_link_fk_payment: string, payment_link_fk_doc: string, sign: int} $doc_cfg
-	 *                           Document type of QontoUpdater: payment table, table linking it to the invoices with its foreign keys, sign of the document type
-	 * @param int  $payment_id   ID of the payment just created
-	 * @param User $user         User closing the invoices
+	 *                           Document type of Updater: payment table, table linking it to the invoices with its foreign keys, sign of the document type
+	 * @param int   $payment_id   ID of the payment just created
+	 * @param \User $user         User closing the invoices
 	 * @return int 1 on success (also when there is nothing to impute), -1 on error
 	 */
-	public function imputeAndClose(array $doc_cfg, int $payment_id, User $user): int
+	public function imputeAndClose(array $doc_cfg, int $payment_id, \User $user): int
 	{
 		if (empty($this->currency_amounts)) {
 			return 1;
@@ -169,7 +171,7 @@ final class QontoMulticurrency
 
 		// Local amount of the transaction on the payment
 		$sql = "UPDATE " . $this->db->prefix() . $doc_cfg['payment_table'];
-		$sql .= " SET multicurrency_amount = " . (float) ($doc_cfg['sign'] * QontoTransaction::signedLocalAmount($this->qonto_trx));
+		$sql .= " SET multicurrency_amount = " . (float) ($doc_cfg['sign'] * Transaction::signedLocalAmount($this->qonto_trx));
 		$sql .= " WHERE rowid = " . (int) $payment_id;
 		if (!$this->db->query($sql)) {
 			dol_syslog(__METHOD__ . ": Error while imputing the currency amount of payment " . (int) $payment_id . ".", LOG_ERR);
@@ -204,7 +206,7 @@ final class QontoMulticurrency
 	 */
 	public static function isInLocalCurrency(string $invoice_currency, string $main_currency, array $qonto_trx): bool
 	{
-		$local_currency = QontoTransaction::localCurrency($qonto_trx);
+		$local_currency = Transaction::localCurrency($qonto_trx);
 
 		return $invoice_currency !== $main_currency
 			&& $local_currency !== ''
@@ -221,7 +223,7 @@ final class QontoMulticurrency
 	 */
 	public static function check(array $invoice_currencies, string $main_currency, array $qonto_trx): int
 	{
-		if (empty($invoice_currencies) || QontoTransaction::localAmountCents($qonto_trx) === 0) {
+		if (empty($invoice_currencies) || Transaction::localAmountCents($qonto_trx) === 0) {
 			return self::NONE;
 		}
 
@@ -250,12 +252,12 @@ final class QontoMulticurrency
 	 */
 	public static function currencyAmount(float|string $amount, array $qonto_trx): float
 	{
-		$total_cents = QontoTransaction::amountCents($qonto_trx);
+		$total_cents = Transaction::amountCents($qonto_trx);
 		if ($total_cents === 0) {
 			return 0.0;
 		}
 
-		return round(self::cents($amount) * QontoTransaction::localAmountCents($qonto_trx) / $total_cents) / 100;
+		return round(self::cents($amount) * Transaction::localAmountCents($qonto_trx) / $total_cents) / 100;
 	}
 
 	/**
