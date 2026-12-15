@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 use QontoSync\Token;
 
 // The class under test, from the working tree
-require_once __DIR__ . '/../../../../class/reconciliation/token.class.php';
+require_once __DIR__ . '/../../../../class/token.class.php';
 
 /**
  * Token::signPayload(): token "<base64url(json)>.<hmac>" carrying a payload, the ID and an expiry.

@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module
- * @file       class/reconciliation/token.class.php
+ * @file       class/token.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
