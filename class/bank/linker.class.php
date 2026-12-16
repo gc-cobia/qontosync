@@ -19,10 +19,17 @@ if (!class_exists(Account::class)) dol_include_once('/qontosync/class/bank/accou
 if (!class_exists('Account')) require_once DOL_DOCUMENT_ROOT . '/compta/bank/class/account.class.php';
 
 /**
- * Links Dolibarr bank accounts to the bank accounts of the Qonto organization.
+ * Links a Dolibarr bank account to a bank account of the Qonto organization.
  *
  * The link is the ID of the Qonto bank account, stored in the extrafield qonto_account_id of the Dolibarr bank account.
  * A Qonto bank account is linked to one Dolibarr bank account at most.
+ *
+ * SECURITY WARNING - SQL INJECTIONS
+ * As this module relies on standard Dolibarr $db abstraction (no prepared statements),
+ * ANY dynamic variable injected in SQL strings MUST strictly follow these rules:
+ * - Numerical IDs MUST be casted to integer: (int)$id
+ * - Strings MUST be escaped: $this->db->escape($string)
+ * - Arrays/Lists MUST be validated before implode()
  */
 class AccountLinker
 {
@@ -40,24 +47,75 @@ class AccountLinker
     /**
      * Constructor
      *
-     * @param \DoliDB $db Database handler
+     * @param \DoliDB           $db          Database handler
+     * @param \Account|int|null $accountOrId Account object or ID
      */
-    public function __construct(\DoliDB $db)
+    public function __construct(\DoliDB $db, $accountOrId = null)
     {
         $this->db = $db;
+        if ($accountOrId !== null) $this->initAccount($accountOrId);
     }
 
     /**
-     * Remove the link between a Dolibarr bank account and its Qonto bank account.
+     * Link the bank account to a Qonto bank account, in place of the one it was linked to if any.
      *
-     * @param  int  $accountId Dolibarr bank account ID
-     * @return bool            True if unlinked, false otherwise ($this->error is set)
+     * The same Qonto bank account on two bank accounts is refused by the database: the extrafield is declared unique in
+     * modQontosync::init() (addExtraField() with $unique = 1), so the save fails and the method returns -1.
+     *
+     * @param  string $qontoAccountId ID of the Qonto bank account
+     * @return int                    1 on success, -1 on error
      */
-    public function unlink(int $accountId): bool
+    public function link(string $qontoAccountId): int
     {
-        $this->error = '';
+        if (!$this->isAccountAllowed()) {
+            return -1;
+        }
 
-        return $this->writeLink($accountId, null);
+        // An empty link is NULL, written by unlink(): two '' values would break the unique index of the extrafield
+        if ($qontoAccountId === '') {
+            dol_syslog(__METHOD__ . ": Error on input parameters", LOG_ERR);
+            return -1;
+        }
+
+        // Read before the write (it loads the extrafields of an Account given without them), to restore it on error
+        $previous = $this->qontoAccountId();
+
+        $this->account->array_options['options_' . self::EXTRAFIELD] = $qontoAccountId;
+        // 0: nothing written (extrafield not defined or extrafields disabled)
+        if ($this->account->updateExtraField(self::EXTRAFIELD) <= 0) {
+            $this->account->array_options['options_' . self::EXTRAFIELD] = ($previous !== '') ? $previous : null;
+            dol_syslog(__METHOD__ . ": Unable to write the Qonto link of bank account " . (int) $this->account->id, LOG_ERR);
+            return -1;
+        }
+
+        dol_syslog(__METHOD__ . ": Bank account " . (int) $this->account->id . " linked to Qonto bank account " . qontosyncLogValue($qontoAccountId, 36), LOG_INFO);
+        return 1;
+    }
+
+    /**
+     * Remove the link between the bank account and its Qonto bank account.
+     *
+     * @return int 1 on success (also when the bank account had no link), -1 on error
+     */
+    public function unlink(): int
+    {
+        if (!$this->isAccountAllowed()) {
+            return -1;
+        }
+
+        // Direct SQL to force NULL: CommonObject::updateExtraField() writes nothing for a null value and stores '' for
+        // an empty one, and two '' values would break the unique index of the extrafield
+        $sql = "UPDATE " . $this->db->prefix() . "bank_account_extrafields";
+        $sql .= " SET qonto_account_id = NULL";
+        $sql .= " WHERE fk_object = " . (int) $this->account->id;
+        if (!$this->db->query($sql)) {
+            dol_syslog(__METHOD__ . ": Unable to clear the Qonto link of bank account " . (int) $this->account->id, LOG_ERR);
+            return -1;
+        }
+        $this->account->array_options['options_' . self::EXTRAFIELD] = null;
+
+        dol_syslog(__METHOD__ . ": Bank account " . (int) $this->account->id . " unlinked from Qonto", LOG_INFO);
+        return 1;
     }
 
     /**
@@ -95,7 +153,7 @@ class AccountLinker
             if (count($unlinkedByIban[$iban] ?? array()) !== 1) {
                 continue;
             }
-            if ($this->writeLink($unlinkedByIban[$iban][0], $qontoAccountId)) {
+            if ($this->initAccount($unlinkedByIban[$iban][0]) && $this->link($qontoAccountId) > 0) {
                 unset($unlinkedByIban[$iban]);
                 $count++;
             }
@@ -490,43 +548,5 @@ class AccountLinker
         while ((int) $this->db->transaction_opened > $level) {
             $this->db->rollback();
         }
-    }
-
-    /**
-     * Write or clear the extrafield qonto_account_id of a Dolibarr bank account of an allowed entity.
-     *
-     * The link is written with CommonObject::updateExtraField(). It is cleared to NULL by AccountRepo:
-     * updateExtraField() writes nothing for a null value and stores '' for an empty one, and two '' values
-     * would break the unique index of the extrafield.
-     *
-     * @param  int         $accountId      Dolibarr bank account ID
-     * @param  string|null $qontoAccountId ID of the Qonto bank account, null to remove the link
-     * @return bool                        True if written, false otherwise ($this->error is set)
-     */
-    private function writeLink(int $accountId, ?string $qontoAccountId): bool
-    {
-        if (!$this->initAccount($accountId) || !$this->isAccountAllowed()) {
-            $this->error = 'BankAccountNotFound';
-            return false;
-        }
-
-        if ($qontoAccountId === null) {
-            if (!class_exists(AccountRepo::class)) dol_include_once('/qontosync/class/bank/repository.class.php', AccountRepo::class);
-            $repository = new AccountRepo($this->db);
-            $written = $repository->clearQontoAccountLink((int) $this->account->id);
-        } else {
-            $this->account->array_options['options_' . self::EXTRAFIELD] = $qontoAccountId;
-            // 0: nothing written (extrafield not defined or extrafields disabled)
-            $written = $this->account->updateExtraField(self::EXTRAFIELD) > 0;
-        }
-
-        if (!$written) {
-            dol_syslog(__METHOD__ . ": Unable to write the Qonto link of bank account " . (int) $accountId, LOG_ERR);
-            $this->error = 'QontoAccountLinkNotSaved';
-            return false;
-        }
-
-        dol_syslog(__METHOD__ . ": Bank account " . (int) $accountId . ($qontoAccountId === null ? " unlinked from Qonto" : " linked to Qonto bank account " . qontosyncLogValue($qontoAccountId, 36)), LOG_INFO);
-        return true;
     }
 }

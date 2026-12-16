@@ -107,27 +107,6 @@ class AccountRepo
     }
 
     /**
-     * Clear the link between a Dolibarr bank account and its Qonto bank account (extrafield qonto_account_id set to NULL).
-     * The caller must have checked that the bank account belongs to an allowed entity.
-     *
-     * @param  int  $accountId Dolibarr bank account ID
-     * @return bool            True on success (also when the bank account had no link), false on SQL error
-     */
-    public function clearQontoAccountLink(int $accountId): bool
-    {
-        $sql = "UPDATE " . $this->db->prefix() . "bank_account_extrafields";
-        $sql .= " SET qonto_account_id = NULL";
-        $sql .= " WHERE fk_object = " . (int) $accountId;
-
-        if (!$this->db->query($sql)) {
-            dol_syslog(__METHOD__ . ": Unable to clear the Qonto link of bank account " . (int) $accountId, LOG_ERR);
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
      * ID of a state (department) of a country, among the ones the State field of a Dolibarr card offers: active
      * state, region and country.
      *
