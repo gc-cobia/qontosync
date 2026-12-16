@@ -352,6 +352,7 @@ class Ged
         $this->error = '';
 
         if (!class_exists(AccountLinker::class)) dol_include_once('/qontosync/class/bank/linker.class.php', AccountLinker::class);
+        if (!class_exists(Account::class)) dol_include_once('/qontosync/class/bank/account.class.php', Account::class);
 
         if (!$this->initAccount($accountId) || !$this->isAccountAllowed()) {
             $this->error = 'BankAccountNotFound';
@@ -362,7 +363,7 @@ class Ged
             $this->error = 'BankAccountNotLinked';
             return '';
         }
-        if (!AccountLinker::canGetIbanCertificate($qontoAccount)) {
+        if (!Account::canGetIbanCertificate($qontoAccount)) {
             $this->error = 'QontoIbanCertificateUnavailable';
             return '';
         }
