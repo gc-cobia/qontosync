@@ -286,7 +286,7 @@ parameters:
 			message: '#^PHPDoc tag @param for parameter \$db with type DoliDB\|null is not subtype of native type DoliDB\.$#'
 			identifier: parameter.phpDocType
 			count: 1
-			path: ../../class/repository.class.php
+			path: ../../class/reconciliation/repository.class.php
 
 		-
 			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'

@@ -539,8 +539,8 @@ class ReconciliationController
             return ['http_code' => 404, 'error' => 'TRANSACTION_NOT_FOUND'];
         }
 
-        if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
-        $qontoRepo = new Repository($this->db, $this->account);
+        if (!class_exists(ReconciliationRepo::class)) dol_include_once('/qontosync/class/reconciliation/repository.class.php', ReconciliationRepo::class);
+        $qontoRepo = new ReconciliationRepo($this->db, $this->account);
 
         if (!class_exists(Matching::class)) dol_include_once('/qontosync/class/reconciliation/matching.class.php', Matching::class);
         $qontoMatching = new Matching($this->db, $this->account);

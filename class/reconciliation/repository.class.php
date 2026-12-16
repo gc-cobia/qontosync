@@ -1,7 +1,7 @@
 <?php
 /*
  * QontoSync dolibarr module 
- * @file       class/repository.class.php
+ * @file       class/reconciliation/repository.class.php
  * @author     Gaëtan COURTOIS
  * @license    GPLv3
  */
@@ -24,7 +24,7 @@ if (!trait_exists(AccountTrait::class)) dol_include_once('/qontosync/class/bank/
  * - Arrays/Lists MUST be validated before implode()
  */
 
-class Repository
+class ReconciliationRepo
 {
    	use AccountTrait;
 

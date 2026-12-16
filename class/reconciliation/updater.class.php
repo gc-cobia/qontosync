@@ -901,10 +901,10 @@ class Updater
 				if ($doc === null) return $this->rollbackFail();
 
 				if ($exact) {
-					if (!class_exists(Repository::class)) dol_include_once('/qontosync/class/repository.class.php', Repository::class);
+					if (!class_exists(ReconciliationRepo::class)) dol_include_once('/qontosync/class/reconciliation/repository.class.php', ReconciliationRepo::class);
 					$remain = $doc instanceof \ExpenseReport
-						? Repository::remainToPay((float) $doc->total_ttc, $doc->getSumPayments())
-						: Repository::remainToPay((float) $doc->amount, $doc->getSommePaiement());
+						? ReconciliationRepo::remainToPay((float) $doc->total_ttc, $doc->getSumPayments())
+						: ReconciliationRepo::remainToPay((float) $doc->amount, $doc->getSommePaiement());
 					if (!self::isSameAmount($remain, $amount)) {
 						return $this->rollbackFail(__METHOD__ . ": The remain to pay of document " . (int) $doc_id . " (" . $type . ") is no longer the amount of the transaction.", LOG_WARNING);
 					}
