@@ -119,50 +119,6 @@ class AccountLinker
     }
 
     /**
-     * Link the Qonto bank accounts that are not linked yet to the unlinked Dolibarr bank account having the same IBAN.
-     *
-     * A Qonto bank account is linked only when exactly one unlinked Dolibarr bank account has its IBAN. A masked IBAN
-     * (organization verification pending) matches no Dolibarr bank account.
-     *
-     * @param  array<int,array<string,mixed>> $qontoAccounts Bank accounts of Api::getBankAccounts()
-     * @param  array<int,object>              $bankAccounts  Bank accounts of AccountRepo::getBankAccountsWithQontoLink()
-     * @return int                                           Number of bank accounts linked
-     */
-    public function autoLink(array $qontoAccounts, array $bankAccounts): int
-    {
-        $linkedQontoIds = array();
-        $unlinkedByIban = array();
-        foreach ($bankAccounts as $rowid => $bankAccount) {
-            if ($bankAccount->qonto_account_id !== '') {
-                $linkedQontoIds[dol_strtolower($bankAccount->qonto_account_id)] = true;
-                continue;
-            }
-            $iban = Account::normalizeIban((string) $bankAccount->iban);
-            if ($iban !== '') {
-                $unlinkedByIban[$iban][] = (int) $rowid;
-            }
-        }
-
-        $count = 0;
-        foreach ($qontoAccounts as $qontoAccount) {
-            $qontoAccountId = (string) ($qontoAccount['id'] ?? '');
-            $iban = Account::normalizeIban((string) ($qontoAccount['iban'] ?? ''));
-            if ($qontoAccountId === '' || $iban === '' || isset($linkedQontoIds[dol_strtolower($qontoAccountId)])) {
-                continue;
-            }
-            if (count($unlinkedByIban[$iban] ?? array()) !== 1) {
-                continue;
-            }
-            if ($this->initAccount($unlinkedByIban[$iban][0]) && $this->link($qontoAccountId) > 0) {
-                unset($unlinkedByIban[$iban]);
-                $count++;
-            }
-        }
-
-        return $count;
-    }
-
-    /**
      * Qonto bank accounts that no Dolibarr bank account is linked to.
      *
      * @param  array<int,array<string,mixed>> $qontoAccounts Bank accounts of Api::getBankAccounts()

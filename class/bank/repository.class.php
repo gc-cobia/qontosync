@@ -107,6 +107,63 @@ class AccountRepo
     }
 
     /**
+     * Retrieve the Qonto bank accounts that the bank accounts of the allowed entities are linked to.
+     *
+     * @return array<string,int>|false Bank account IDs keyed by the ID of their Qonto bank account, false on SQL error
+     */
+    public function getLinkedQontoAccountIds()
+    {
+        $sql = "SELECT ef.qonto_account_id, ba.rowid";
+        $sql .= " FROM " . $this->db->prefix() . "bank_account as ba";
+        $sql .= " INNER JOIN " . $this->db->prefix() . "bank_account_extrafields as ef ON ef.fk_object = ba.rowid";
+        $sql .= " WHERE ba.entity IN (" . getEntity('bank_account') . ")";
+        $sql .= " AND ef.qonto_account_id IS NOT NULL AND ef.qonto_account_id <> ''";
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ": Unable to read the linked Qonto bank accounts", LOG_ERR);
+            return false;
+        }
+
+        $ids = array();
+        while ($obj = $this->db->fetch_object($resql)) {
+            $ids[(string) $obj->qonto_account_id] = (int) $obj->rowid;
+        }
+        $this->db->free($resql);
+
+        return $ids;
+    }
+
+    /**
+     * Retrieve the IBAN of the bank accounts of the allowed entities that are not linked to a Qonto bank account.
+     *
+     * @return array<int,string>|false IBANs as stored ('' if the bank account has none) keyed by bank account ID,
+     *                                 false on SQL error
+     */
+    public function getUnlinkedBankAccountIbans()
+    {
+        $sql = "SELECT ba.rowid, ba.iban_prefix as iban";
+        $sql .= " FROM " . $this->db->prefix() . "bank_account as ba";
+        $sql .= " LEFT JOIN " . $this->db->prefix() . "bank_account_extrafields as ef ON ef.fk_object = ba.rowid";
+        $sql .= " WHERE ba.entity IN (" . getEntity('bank_account') . ")";
+        $sql .= " AND (ef.qonto_account_id IS NULL OR ef.qonto_account_id = '')";
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            dol_syslog(__METHOD__ . ": Unable to read the unlinked bank accounts", LOG_ERR);
+            return false;
+        }
+
+        $ibans = array();
+        while ($obj = $this->db->fetch_object($resql)) {
+            $ibans[(int) $obj->rowid] = (string) $obj->iban;
+        }
+        $this->db->free($resql);
+
+        return $ibans;
+    }
+
+    /**
      * ID of a state (department) of a country, among the ones the State field of a Dolibarr card offers: active
      * state, region and country.
      *
